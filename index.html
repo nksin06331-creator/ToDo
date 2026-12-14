@@ -70,10 +70,15 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
 .sync.is-warn{background:#111111;color:#FFFFFF}
 .sync.is-busy svg{animation:sync-p 1.2s ease-in-out infinite}
 @keyframes sync-p{50%{opacity:.35}}
-.drive-box{grid-column:1/-1}
-.drive-box .st{display:flex;align-items:center;gap:8px;margin:0 0 12px;color:var(--text)}
-.drive-box .st svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.drive-box .note{font-size:12px;color:var(--text-muted)}
+.sheet-box{grid-column:1/-1}
+.sheet-form{display:grid;gap:12px;max-width:640px;margin:0 0 4px}
+.sheet-form label{display:grid;gap:4px}
+.sheet-form label span{font-size:12px;color:var(--text-sub)}
+.sheet-form .btns{margin-top:4px}
+.sheet-box a.btn{text-decoration:none}
+.sheet-box .st{display:flex;align-items:center;gap:8px;margin:0 0 12px;color:var(--text)}
+.sheet-box .st svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sheet-box .note{font-size:12px;color:var(--text-muted)}
 @media (prefers-reduced-motion:reduce){.sync.is-busy svg{animation:none}}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border:1px solid var(--inner-edge);border-radius:999px;background:var(--glass);color:var(--text);font-size:14px;font-weight:500;white-space:nowrap}
 .btn:hover{background:#EBEBEB}
@@ -621,11 +626,16 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
   <!-- ===== 保存と読み込み ===== -->
   <section id="v-data" data-title="保存と読み込み" hidden>
     <div class="side-grid">
-      <div class="main drive-box" id="driveBox">
-        <div class="sec-h"><h2>Google ドライブと同期</h2></div>
-        <p class="st" id="driveSt"></p>
-        <p id="driveText"></p>
-        <div class="btns" id="driveBtns"></div>
+      <div class="main sheet-box" id="sheetBox">
+        <div class="sec-h"><h2>Google スプレッドシートと同期</h2></div>
+        <p class="st" id="sheetSt"></p>
+        <p id="sheetText"></p>
+        <form class="sheet-form" id="sheetForm" hidden>
+          <label><span>プログラムの URL（…/exec）</span><input class="field" id="sheetUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
+          <label><span>合言葉</span><input class="field" id="sheetKey" type="password" autocomplete="off" spellcheck="false"></label>
+          <div class="btns"><button type="submit" class="btn btn-main" id="sheetConnect">接続</button><a class="btn" href="https://github.com/nksin06331-creator/ToDo#google-スプレッドシートと同期" target="_blank" rel="noopener">設定の手順</a></div>
+        </form>
+        <div class="btns" id="sheetBtns"></div>
       </div>
       <div class="main">
         <div class="sec-h"><h2>書き出す</h2></div>
@@ -1517,11 +1527,15 @@ var GN = (function () {
   if (!localStorage.getItem(KEY) && data.tasks.length) store(); /* 以前のボードから引き継いだ分をすぐ保存 */
   /* 毎日のチェック：日付が変わったとき、8:30 と 22:00 に外す（デスクトップ版と同じ規則） */
   function stat() { return { completed: data.routines.filter(function (r) { return r.checked; }).length, total: data.routines.length }; }
+  /* チェックを外す。更新時刻は「外すと決まった時刻」にする（ほかの PC でその後に付けたチェックを消さないため） */
+  function uncheckAll(at) {
+    data.routines.forEach(function (r) { r.checked = false; if (String(r.updated_at || '') < at) r.updated_at = at; });
+  }
   function rollDaily() {
     var t = ymd(new Date()), prev = data.last_open_date || t;
     if (prev === t) return false;
     if (!data.daily_history[prev]) data.daily_history[prev] = stat();
-    data.routines.forEach(function (r) { r.checked = false; });
+    uncheckAll(t + 'T00:00:00');
     data.last_open_date = t; return true;
   }
   function resetKey() {
@@ -1533,7 +1547,7 @@ var GN = (function () {
     var k = resetKey();
     if (!k || data.last_reset === k) return false;
     if (/_2200$/.test(k)) data.daily_history[k.slice(0, 10)] = stat();
-    data.routines.forEach(function (r) { r.checked = false; });
+    uncheckAll(k.slice(0, 10) + (/_2200$/.test(k) ? 'T22:00:00' : 'T08:30:00'));
     data.last_reset = k; return true;
   }
   function tick() { var a = rollDaily(), b = resetChecks(); if (a || b) commit(); }
@@ -1611,6 +1625,14 @@ var GN = (function () {
     snapshot: function () { return JSON.stringify(data); },
     restore: function (s) { data = normalize(JSON.parse(s)); commit(); },
     replace: function (d) { data = normalize(d); rollDaily(); resetChecks(); commit(); },
+    nowIso: nowIso, save: store,
+    /* スプレッドシートから届いた分で置き換える。変わりがなければ何もしない（入力中の画面を描き直さない） */
+    applyRemote: function (r) {
+      var d = normalize(Object.assign({}, data, { tasks: r.tasks, routines: r.routines, notes: r.notes, calendar_events: r.events, daily_history: r.history }));
+      var pick = function (x) { return JSON.stringify([x.tasks, x.routines, x.notes, x.calendar_events, x.daily_history]); };
+      if (pick(d) === pick(data)) return false;
+      data = d; commit(); return true;
+    },
     tick: tick,
     addTask: function (cat, p) {
       var t = Object.assign({ id: newId(), text: '', category: cat, priority: '中', scheduled_at: '', due: '', done: false, memo: '', created_at: nowIso(), completed_at: '' }, p || {});
@@ -1634,7 +1656,7 @@ var GN = (function () {
     removeEvent: function (id) { data.calendar_events = data.calendar_events.filter(function (e) { return e.id !== id; }); commit(); },
     routines: function () { return data.routines.slice().sort(byOrder); },
     addRoutine: function (text) { data.routines.push({ id: newId(), text: text, checked: false, order: data.routines.length }); commit(); },
-    updateRoutine: function (id, patch) { data.routines.forEach(function (r) { if (r.id === id) Object.assign(r, patch); }); commit(); },
+    updateRoutine: function (id, patch) { data.routines.forEach(function (r) { if (r.id === id) { Object.assign(r, patch); r.updated_at = nowIso(); } }); commit(); },
     removeRoutine: function (id) { data.routines = data.routines.filter(function (r) { return r.id !== id; }); api.routines().forEach(function (r, i) { r.order = i; }); commit(); },
     moveRoutine: function (id, dir) {
       var l = api.routines(), i = l.findIndex(function (r) { return r.id === id; }), j = i + dir;
@@ -1689,120 +1711,146 @@ var GN = (function () {
   return api;
 })();
 
-/* ===== Google ドライブとの同期：自作 =====
-   ドライブの work_memo_data.json（このアプリが作ったファイルだけを扱う権限 drive.file）に保存する。
-   データはあなたの Google ドライブとこのブラウザにだけ置かれる。 */
-var GOOGLE_CLIENT_ID = ''; /* Google Cloud で作った OAuth クライアント ID（〜.apps.googleusercontent.com）。公開してよい値 */
-var GNDrive = (function () {
-  var SCOPE = 'https://www.googleapis.com/auth/drive.file', NAME = 'work_memo_data.json', MK = 'gyomu-note.drive';
-  var D = 'https://www.googleapis.com/drive/v3/files', U = 'https://www.googleapis.com/upload/drive/v3/files';
-  var meta = (function () { try { return JSON.parse(localStorage.getItem(MK)) || {}; } catch (e) { return {}; } })();
-  var token = null, exp = 0, state = 'off', busy = false, again = false, timer = 0, applying = false, conflict = null, lastMsg = '';
-  function save() { localStorage.setItem(MK, JSON.stringify(meta)); }
-  function set(s, msg) { state = s; lastMsg = msg || ''; GN.emit('gn:sync', info()); }
-  function info() { return { ready: !!GOOGLE_CLIENT_ID, state: state, on: !!meta.on, at: meta.at || '', dirty: !!meta.dirty, conflict: conflict, msg: lastMsg }; }
-  function authErr() { var e = new Error('auth'); e.auth = true; return e; }
-  function gis() {
-    return new Promise(function (res, rej) {
-      if (window.google && google.accounts && google.accounts.oauth2) return res();
-      var sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
-      sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('Google のログイン画面を読み込めませんでした。ネットワークの制限がないか確認してください')); };
-      document.head.appendChild(sc);
-    });
+/* ===== Google スプレッドシートとの同期：自作 =====
+   スプレッドシートに置いた小さなプログラム（apps-script/Code.gs）と 1 件ずつやり取りし、新しい方を残す。
+   URL と合言葉はこのブラウザにだけ保存する。 */
+var GNSheet = (function () {
+  var CK = 'gyomu-note.sheet', BK = 'gyomu-note.sheet-base', TYPES = ['tasks', 'routines', 'notes', 'events', 'history'];
+  var POLL = 60000, WAIT = 3000;
+  function readJ(k) { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } }
+  var cfg = readJ(CK) || {}, base = readJ(BK) || {};
+  var state = 'off', msg = '', busy = false, again = false, timer = 0, applying = false, choice = null;
+  function saveCfg() { localStorage.setItem(CK, JSON.stringify(cfg)); }
+  function saveBase() { localStorage.setItem(BK, JSON.stringify(base)); }
+  /* 手元の全件を「種類:id」で引けるようにする */
+  function collect() {
+    var d = GN.data(), m = {};
+    d.tasks.forEach(function (o) { m['tasks:' + o.id] = { t: 'tasks', id: o.id, o: o }; });
+    d.routines.forEach(function (o) { m['routines:' + o.id] = { t: 'routines', id: o.id, o: o }; });
+    d.notes.forEach(function (o) { m['notes:' + o.id] = { t: 'notes', id: o.id, o: o }; });
+    d.calendar_events.forEach(function (o) { m['events:' + o.id] = { t: 'events', id: o.id, o: o }; });
+    Object.keys(d.daily_history).forEach(function (k) { var o = d.daily_history[k]; if (o && typeof o === 'object') m['history:' + k] = { t: 'history', id: k, o: o }; });
+    return m;
   }
-  function login() {
-    return gis().then(function () {
-      return new Promise(function (res, rej) {
-        var c = google.accounts.oauth2.initTokenClient({
-          client_id: GOOGLE_CLIENT_ID, scope: SCOPE,
-          callback: function (r) { if (r.error) { rej(new Error('ログインできませんでした（' + r.error + '）')); return; } token = r.access_token; exp = Date.now() + (Number(r.expires_in || 3600) - 60) * 1000; res(); },
-          error_callback: function (e) { rej(new Error(e && e.type === 'popup_closed' ? 'ログインの画面が閉じられました' : 'ログインの画面を開けませんでした。ポップアップを許可してください')); }
-        });
-        c.requestAccessToken({ prompt: meta.on ? '' : 'consent' });
+  function wire(e) { return e.t === 'history' ? Object.assign({ id: e.id }, e.o) : e.o; }
+  function js(e) { return JSON.stringify(wire(e)); }
+  function dirty() {
+    if (!cfg.on) return false;
+    var m = collect(), k;
+    for (k in m) if (!base[k] || base[k].l !== js(m[k])) return true;
+    for (k in base) if (!m[k]) return true;
+    return false;
+  }
+  function info() { return { state: state, on: !!cfg.on, at: cfg.at || '', dirty: dirty(), msg: msg }; }
+  function set(s, m) { state = s; msg = m || ''; GN.emit('gn:sync', info()); }
+  var ERR = {
+    net: 'スプレッドシートにつながりません。ネットワークを確かめてください',
+    html: 'スプレッドシートから正しい返事がありません。デプロイの「アクセスできるユーザー」が「全員」か確かめてください',
+    key: '合言葉が違います',
+    setup: 'スプレッドシート側で setup がまだ実行されていません'
+  };
+  function errText(e) { return ERR[e.message] || 'スプレッドシート側でエラーが起きました（' + e.message + '）'; }
+  function post(changes) {
+    return fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: cfg.key, changes: changes }) })
+      .then(function (r) { return r.text(); }, function () { throw new Error('net'); })
+      .then(function (t) {
+        var v; try { v = JSON.parse(t); } catch (e) { throw new Error('html'); }
+        if (!v || !v.ok) throw new Error(v && v.error || 'bad');
+        return v.data || {};
+      });
+  }
+  function fromWire(t, s) { var o = Object.assign({}, s); delete o.deleted; if (t === 'history') delete o.id; return o; }
+  /* 届いた全件と手元を合わせる。送ったあとに手元で変えたものは手元を残し、次の同期で送る */
+  function merge(srv, sent) {
+    var cur = collect(), out = { tasks: [], routines: [], notes: [], events: [], history: {} }, nb = {}, seen = {}, adopt = [];
+    function put(t, id, o) { if (t === 'history') out.history[id] = o; else out[t].push(o); }
+    TYPES.forEach(function (t) {
+      (srv[t] || []).forEach(function (s) {
+        var id = String(s.id), k = t + ':' + id, c = cur[k];
+        seen[k] = 1;
+        if (c ? js(c) !== sent[k] : k in sent) {
+          if (c) put(t, id, c.o);
+          if (c || !s.deleted) nb[k] = { l: 'x', u: String(s.updated_at || '') };
+          return;
+        }
+        if (s.deleted) return;
+        put(t, id, fromWire(t, s)); adopt.push(k); nb[k] = { l: '', u: String(s.updated_at || '') };
       });
     });
+    Object.keys(cur).forEach(function (k) { if (!seen[k] && !(k in sent)) put(cur[k].t, cur[k].id, cur[k].o); });
+    applying = true;
+    try { GN.applyRemote(out); } finally { applying = false; }
+    var now = collect();
+    adopt.forEach(function (k) { if (now[k]) nb[k].l = js(now[k]); else delete nb[k]; });
+    base = nb; saveBase();
   }
-  function hasToken() { return token && Date.now() < exp; }
-  function api(method, url, body, type) {
-    var h = { Authorization: 'Bearer ' + token }; if (type) h['Content-Type'] = type;
-    return fetch(url, { method: method, headers: h, body: body }).then(function (r) {
-      if (r.status === 401) { token = null; throw authErr(); }
-      if (r.status === 404) { var e = new Error('not found'); e.notFound = true; throw e; }
-      if (!r.ok) throw new Error('ドライブとの通信に失敗しました（' + r.status + '）');
-      return r.json();
-    });
-  }
-  function find() {
-    var byName = function () { return api('GET', D + '?q=' + encodeURIComponent("name='" + NAME + "' and trashed=false") + '&orderBy=modifiedTime%20desc&fields=files(id,modifiedTime)').then(function (r) { return (r.files || [])[0] || null; }); };
-    if (!meta.fileId) return byName();
-    return api('GET', D + '/' + meta.fileId + '?fields=id,modifiedTime,trashed').then(function (f) { return f.trashed ? byName() : f; }, function (e) { if (e.notFound) { delete meta.fileId; return byName(); } throw e; });
-  }
-  function create() {
-    var b = 'gn' + Date.now().toString(16);
-    var body = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: NAME, mimeType: 'application/json' }) +
-      '\r\n--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + GN.exportDoc() + '\r\n--' + b + '--';
-    return api('POST', U + '?uploadType=multipart&fields=id,modifiedTime', body, 'multipart/related; boundary=' + b);
-  }
-  function upload() { return api('PATCH', U + '/' + meta.fileId + '?uploadType=media&fields=id,modifiedTime', GN.exportDoc(), 'application/json; charset=UTF-8'); }
-  function done(f) { meta.on = true; meta.fileId = f.id; meta.remote = f.modifiedTime; meta.dirty = false; meta.at = new Date().toISOString(); conflict = null; save(); set('ok'); }
-  function pull(f, quiet) {
-    return api('GET', D + '/' + f.id + '?alt=media').then(function (d) {
-      applying = true; try { GN.replace(d); } finally { applying = false; }
-      done(f);
-      if (!quiet) GN.emit('gn:toast', { msg: 'ドライブの最新のデータを読み込みました' });
-    });
-  }
-  function localEmpty() { var d = GN.data(); return !d.tasks.length && !d.routines.length && !d.notes.length && !d.calendar_events.length; }
-  /* interactive：ボタンを押したとき（ログインの画面を出してよいとき） */
-  function sync(interactive) {
-    if (!GOOGLE_CLIENT_ID) return Promise.resolve();
+  function sync() {
+    if (!cfg.on || choice) return Promise.resolve();
     if (busy) { again = true; return Promise.resolve(); }
-    if (!hasToken() && !interactive) { set(meta.on ? 'auth' : 'off'); return Promise.resolve(); }
-    busy = true; set('busy');
-    return (hasToken() ? Promise.resolve() : login()).then(find).then(function (f) {
-      if (!f) return create().then(done);
-      var changed = f.modifiedTime !== meta.remote;
-      if (!meta.on) { if (localEmpty()) return pull(f); conflict = { remote: f.modifiedTime, id: f.id }; set('conflict'); return; }
-      if (changed && meta.dirty) { conflict = { remote: f.modifiedTime, id: f.id }; set('conflict'); return; }
-      if (changed) return pull(f);
-      if (meta.dirty) { meta.fileId = f.id; return upload().then(done); }
-      done(f);
-    }).catch(function (e) {
-      if (e.auth) set('auth'); else set('error', e.message);
-    }).then(function () {
-      busy = false;
-      if (again) { again = false; if (state === 'ok') sync(false); }
+    clearTimeout(timer); busy = true; set('busy');
+    var now = GN.nowIso(), m = collect(), sent = {}, ch = {}, stamped = false;
+    TYPES.forEach(function (t) { ch[t] = []; });
+    Object.keys(m).forEach(function (k) {
+      var e = m[k], b = base[k];
+      if (!b || b.l !== js(e)) {
+        /* 手元で変えたものに更新時刻を付ける（自分で新しい時刻を持っているものはそのまま） */
+        if (!(String(e.o.updated_at || '') > (b ? b.u : ''))) { e.o.updated_at = now; stamped = true; }
+        ch[e.t].push(wire(e));
+      }
+      sent[k] = js(e);
+    });
+    Object.keys(base).forEach(function (k) {
+      if (m[k]) return;
+      var i = k.indexOf(':');
+      ch[k.slice(0, i)].push({ id: k.slice(i + 1), deleted: true, updated_at: now });
+    });
+    if (stamped) { applying = true; try { GN.save(); } finally { applying = false; } }
+    return post(ch).then(function (srv) {
+      merge(srv, sent); cfg.at = GN.nowIso(); saveCfg(); busy = false; set('ok');
+    }, function (e) { busy = false; set('error', errText(e)); }).then(function () {
+      if (again) { again = false; sync(); }
     });
   }
-  function resolve(useRemote) {
-    if (!conflict) return;
-    var c = conflict; busy = true; set('busy');
-    (hasToken() ? Promise.resolve() : login()).then(function () {
-      meta.fileId = c.id;
-      if (useRemote) return pull({ id: c.id, modifiedTime: c.remote });
-      return upload().then(done);
-    }).catch(function (e) { if (e.auth) set('auth'); else set('error', e.message); }).then(function () { busy = false; });
+  function schedule() { clearTimeout(timer); timer = setTimeout(sync, WAIT); }
+  /* 最初の接続：スプレッドシートの中身を見てから、どう合わせるかを決める */
+  function connect(url, key) {
+    url = String(url || '').trim(); key = String(key || '').trim();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) { set('off', 'URL の形が違います。https://script.google.com/macros/s/…/exec の形の URL を貼ってください'); return Promise.resolve(); }
+    if (!key) { set('off', '合言葉を入れてください'); return Promise.resolve(); }
+    if (busy) return Promise.resolve();
+    cfg = { url: url, key: key }; base = {}; busy = true; set('busy');
+    var empty = {}; TYPES.forEach(function (t) { empty[t] = []; });
+    return post(empty).then(function (srv) {
+      busy = false; cfg.on = true; saveCfg(); saveBase();
+      var sEmpty = TYPES.every(function (t) { return !(srv[t] || []).some(function (x) { return !x.deleted; }); });
+      if (sEmpty || !Object.keys(collect()).length) return sync();
+      choice = srv; set('choose');
+    }, function (e) { busy = false; cfg = {}; set('off', errText(e)); });
+  }
+  /* 両方にデータがあったとき：merge＝両方を合わせる／sheet＝スプレッドシートを使う／local＝このブラウザの内容に置き換える */
+  function resolve(how) {
+    var srv = choice; if (!srv) return Promise.resolve();
+    choice = null; base = {};
+    if (how === 'sheet') { applying = true; try { GN.applyRemote({ tasks: [], routines: [], notes: [], events: [], history: {} }); } finally { applying = false; } }
+    if (how === 'local') {
+      var m = collect();
+      Object.keys(m).forEach(function (k) { base[k] = { l: 'x', u: '9999' }; });
+      TYPES.forEach(function (t) { (srv[t] || []).forEach(function (s) { var k = t + ':' + s.id; if (!s.deleted && !m[k]) base[k] = { l: 'x', u: '' }; }); });
+    }
+    saveBase();
+    return sync();
   }
   function disconnect() {
-    if (token && window.google && google.accounts && google.accounts.oauth2) try { google.accounts.oauth2.revoke(token, function () {}); } catch (e) {}
-    token = null; meta = {}; conflict = null; save(); set('off');
-    GN.emit('gn:toast', { msg: 'ドライブとの接続をやめました。データはこのブラウザとドライブに残ります' });
+    clearTimeout(timer); cfg = {}; base = {}; choice = null;
+    localStorage.removeItem(CK); localStorage.removeItem(BK); set('off');
   }
-  document.addEventListener('gn:stored', function () {
-    if (applying || !GOOGLE_CLIENT_ID) return;
-    meta.dirty = true; save();
-    if (!meta.on || conflict) return;
-    clearTimeout(timer);
-    timer = setTimeout(function () { sync(false); }, 2000);
-    if (state === 'ok') set('ok');
-  });
-  /* 別の PC で変えた分を、画面に戻ってきたときに取りに行く */
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && meta.on && hasToken() && !conflict) sync(false); });
-  window.addEventListener('beforeunload', function (e) { if (meta.on && meta.dirty && hasToken()) { e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('gn:stored', function () { if (cfg.on && !applying && !choice) { set(state, msg); schedule(); } });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && cfg.on) sync(); });
+  setInterval(function () { if (document.visibilityState === 'visible' && cfg.on && !busy) sync(); }, POLL);
+  window.addEventListener('beforeunload', function (e) { if (cfg.on && (busy || dirty())) { e.preventDefault(); e.returnValue = ''; } });
   return {
-    init: function () { set(GOOGLE_CLIENT_ID && meta.on ? 'auth' : 'off'); },
-    connect: function () { return sync(true); }, syncNow: function () { return sync(true); },
-    resolve: resolve, disconnect: disconnect, info: info
+    init: function () { if (cfg.on) { set('ok'); sync(); } else set('off'); },
+    connect: connect, syncNow: sync, resolve: resolve, disconnect: disconnect, info: info
   };
 })();
 
@@ -2125,48 +2173,45 @@ var GNDrive = (function () {
     GN.emit('gn:toast', { msg: 'CSV を書き出しました' });
   });
 
-  /* --- Google ドライブの表示 --- */
-  var CLOUD = '<path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4-1.6A4.6 4.6 0 0 1 17.5 18.5z"/>';
-  var ICON_S = { ok: CLOUD + '<path d="m9.5 13.5 2 2 3.5-3.5"/>', busy: CLOUD, warn: CLOUD + '<path d="M12 11v3M12 16.5h.01"/>', off: CLOUD };
+  /* --- スプレッドシートとの同期の表示 --- */
+  var GRID = '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/>';
+  var ICON_S = { ok: '<path d="M4 12.5 9 17.5 20 6.5"/>', busy: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/>', warn: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5M12 16h.01"/>', off: GRID };
   function hm(iso) { var d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function syncUi(s) {
-    var sb = $('syncBtn'), warn = s.state === 'auth' || s.state === 'error' || s.state === 'conflict';
-    sb.hidden = !s.ready || !(s.on || s.state === 'conflict');
-    var label = s.state === 'busy' ? '同期中' : s.state === 'auth' ? 'ドライブに再接続' : s.state === 'error' ? '同期できません' : s.state === 'conflict' ? '同期の確認が必要' : s.dirty ? '同期待ち' : '同期済み ' + (s.at ? hm(s.at) : '');
+    var sb = $('syncBtn'), warn = s.state === 'error' || s.state === 'choose';
+    sb.hidden = !(s.on || s.state === 'choose');
+    var label = s.state === 'busy' ? '同期中' : s.state === 'error' ? '同期できません' : s.state === 'choose' ? '同期の確認が必要' : s.dirty ? '同期待ち' : '同期済み ' + (s.at ? hm(s.at) : '');
     sb.className = 'sync' + (warn ? ' is-warn' : '') + (s.state === 'busy' ? ' is-busy' : '');
-    sb.querySelector('svg').innerHTML = warn ? ICON_S.warn : s.state === 'ok' && !s.dirty ? ICON_S.ok : ICON_S.busy;
+    sb.querySelector('svg').innerHTML = warn ? ICON_S.warn : s.state === 'busy' ? ICON_S.busy : s.dirty ? ICON_S.off : ICON_S.ok;
     sb.querySelector('.sync-t').textContent = label;
-    sb.setAttribute('aria-label', 'Google ドライブ：' + label);
-    var st = $('driveSt'), tx = $('driveText'), bt = $('driveBtns');
+    sb.setAttribute('aria-label', 'スプレッドシート：' + label);
+    var st = $('sheetSt'), tx = $('sheetText'), bt = $('sheetBtns'), form = $('sheetForm');
     bt.innerHTML = '';
-    function b(label, main, fn) { var x = document.createElement('button'); x.type = 'button'; x.className = 'btn' + (main ? ' btn-main' : ''); x.textContent = label; x.addEventListener('click', fn); bt.appendChild(x); }
+    function b(text, main, fn) { var x = document.createElement('button'); x.type = 'button'; x.className = 'btn' + (main ? ' btn-main' : ''); x.textContent = text; x.addEventListener('click', fn); bt.appendChild(x); }
     function stLine(icon, text) { st.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg><span></span>'; st.querySelector('span').textContent = text; }
-    if (!s.ready) {
-      stLine(ICON_S.off, '準備中');
-      tx.textContent = 'Google Cloud で作るログイン用の ID（クライアント ID）をアプリに入れると使えるようになります。';
-      return;
-    }
-    if (s.state === 'conflict') {
-      stLine(ICON_S.warn, 'ドライブにも別のデータがあります（ドライブ側の更新 ' + hm(s.conflict.remote) + '）');
-      tx.textContent = 'どちらを残すか選んでください。選ばなかった方は上書きされます。迷ったら、先に下の「JSON で書き出す」で控えを取ってください。';
-      b('ドライブのデータを使う', true, function () { GNDrive.resolve(true); });
-      b('このブラウザのデータで上書き', false, function () { GNDrive.resolve(false); });
+    form.hidden = s.on || s.state === 'choose';
+    if (s.state === 'choose') {
+      stLine(ICON_S.warn, 'スプレッドシートにも別のデータがあります');
+      tx.textContent = 'どう合わせるか選んでください。「両方を合わせる」は両方の項目を残し、同じ項目はこのブラウザの内容にします。';
+      b('両方を合わせる', true, function () { GNSheet.resolve('merge'); });
+      b('スプレッドシートのデータを使う', false, function () { GNSheet.resolve('sheet'); });
+      b('このブラウザのデータに置き換える', false, function () { GNSheet.resolve('local'); });
       return;
     }
     if (!s.on) {
-      stLine(ICON_S.off, s.state === 'busy' ? '接続中' : '未接続');
-      tx.textContent = 'Google アカウントでログインすると、ドライブの work_memo_data.json に自動で保存されます。別の PC やスマホでも、同じアカウントでログインすれば同じデータを使えます。';
-      if (s.state === 'error') tx.textContent = s.msg;
-      b('Google アカウントで接続', true, GNDrive.connect);
+      stLine(s.msg ? ICON_S.warn : ICON_S.off, s.state === 'busy' ? '接続中' : s.msg || '未接続');
+      tx.textContent = 'スプレッドシートに置いたプログラムの URL と合言葉を入れると、データがスプレッドシートに保存されます。別の PC でも、同じ URL と合言葉で同じデータを使えます。';
+      $('sheetConnect').disabled = s.state === 'busy';
       return;
     }
-    stLine(warn ? ICON_S.warn : ICON_S.ok, s.state === 'auth' ? '再接続が必要です（ログインは約1時間で切れます）' : s.state === 'error' ? s.msg : s.state === 'busy' ? '同期中' : s.dirty ? '変更をドライブへ送る準備中' : '同期済み（' + (s.at ? hm(s.at) : '') + '）');
-    tx.textContent = '変更は数秒後にドライブへ送られます。別の PC で変えた分は、この画面に戻ってきたときに読み込みます。';
-    b(s.state === 'auth' ? '再接続して同期' : '今すぐ同期', true, GNDrive.syncNow);
-    b('接続をやめる', false, GNDrive.disconnect);
+    stLine(warn ? ICON_S.warn : s.state === 'busy' ? ICON_S.busy : ICON_S.ok, s.state === 'error' ? s.msg : s.state === 'busy' ? '同期中' : s.dirty ? '変更を送る準備中' : '同期済み（' + (s.at ? hm(s.at) : '') + '）');
+    tx.textContent = '変更は数秒後にスプレッドシートへ送られます。ほかの PC で変えた分は 1 分ごとに取り込みます。';
+    b('今すぐ同期', true, GNSheet.syncNow);
+    b('接続をやめる', false, function () { GNSheet.disconnect(); GN.emit('gn:toast', { msg: '接続をやめました。データはこのブラウザとスプレッドシートの両方に残っています' }); });
   }
   document.addEventListener('gn:sync', function (e) { syncUi(e.detail); });
-  $('syncBtn').addEventListener('click', function () { if (GNDrive.info().state === 'conflict') location.hash = 'data'; else GNDrive.syncNow(); });
+  $('syncBtn').addEventListener('click', function () { var s = GNSheet.info(); if (s.state === 'choose' || s.state === 'error') location.hash = 'data'; if (s.state !== 'choose') GNSheet.syncNow(); });
+  $('sheetForm').addEventListener('submit', function (e) { e.preventDefault(); GNSheet.connect($('sheetUrl').value, $('sheetKey').value).then(function () { if (GNSheet.info().on) $('sheetKey').value = ''; }); });
 
   /* 別のタブで変わったら読み直す */
   window.addEventListener('storage', function (e) { if (e.key === 'gyomu-note.v1') location.reload(); });
@@ -2175,7 +2220,7 @@ var GNDrive = (function () {
   GN.tick();
   setInterval(GN.tick, 30000);
   setView(location.hash.slice(1));
-  GNDrive.init();
+  GNSheet.init();
 })();
 </script>
 </body>
