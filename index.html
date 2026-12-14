@@ -1912,7 +1912,7 @@ var GNSheet = (function () {
   /* Google カレンダーの読み取り結果（古い Code.gs には無い） */
   var gstate = null;
   function gcalInfo(g) {
-    if (!g) { gstate = null; return; }
+    if (!g) { gstate = { ok: false, old: true, msg: '' }; return; }
     if (g.ok) { GN.setGcal(g.events); gstate = { ok: true, n: (g.events || []).length }; }
     else gstate = { ok: false, msg: String(g.error || '') };
   }
@@ -2374,7 +2374,7 @@ var GNSheet = (function () {
     tx.textContent = '変更は数秒後にスプレッドシートへ送られます。ほかの PC で変えた分は 1 分ごとに取り込みます。';
     var gn = $('gcalNote');
     gn.hidden = !s.gcal;
-    if (s.gcal) gn.textContent = s.gcal.ok ? 'Google カレンダーの予定 ' + s.gcal.n + ' 件をカレンダーに表示しています（読むだけ・5 分ごとに更新）' : 'Google カレンダーを読めませんでした。Apps Script で setup を実行して、カレンダーの読み取りを許可してください（' + s.gcal.msg.slice(0, 60) + '）';
+    if (s.gcal) gn.textContent = s.gcal.ok ? 'Google カレンダーの予定 ' + s.gcal.n + ' 件をカレンダーに表示しています（読むだけ・5 分ごとに更新）' : s.gcal.old ? 'Google カレンダーは表示していません。スプレッドシート側のプログラムが古い版のままです。Code.gs を貼り替えて、「デプロイを管理」から新バージョンとしてデプロイしてください' : 'Google カレンダーを読めませんでした。Apps Script で setup を実行して、カレンダーの読み取りを許可してください（' + s.gcal.msg.slice(0, 60) + '）';
     b('今すぐ同期', true, GNSheet.syncNow);
     b('携帯で接続する（QR コード）', false, showQr);
     b('接続をやめる', false, function () { GNSheet.disconnect(); GN.emit('gn:toast', { msg: '接続をやめました。データはこのブラウザとスプレッドシートの両方に残っています' }); });
