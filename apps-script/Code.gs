@@ -13,7 +13,7 @@
  * このファイルに合言葉や個人の情報は入っていません。合言葉は setup を実行したときに作られ、
  * このスクリプトのプロパティにだけ保存されます。
  */
-var VERSION = 3;
+var VERSION = 4;
 var PHOTO_DIR_NAME = '業務ノートの写真';
 var DRIVE = 'https://www.googleapis.com/drive/v3/files', UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
 var TOMBSTONE_DAYS = 30; /* 削除の印を残しておく日数（ほかの PC に削除を伝えるため） */
@@ -37,6 +37,10 @@ var SHEETS = {
     ['削除', 'deleted', 'bool'], ['その他', '_json']] },
   history: { name: 'チェックの記録', cols: [
     ['日付', 'id'], ['完了数', 'completed', 'num'], ['件数', 'total', 'num'], ['更新', 'updated_at'], ['削除', 'deleted', 'bool'], ['その他', '_json']] },
+  ai: { name: 'AIメモ', cols: [
+    ['id', 'id'], ['日付', 'date'], ['時間帯', 'slot'], ['書いた人', 'author'], ['種類', 'kind'], ['見出し', 'title'], ['内容', 'body'],
+    ['出どころ', 'source'], ['重複キー', 'dedup_key'], ['状態', 'status'], ['作成', 'created_at'], ['更新', 'updated_at'],
+    ['削除', 'deleted', 'bool'], ['その他', '_json']] },
   links: { name: 'リンク', cols: [
     ['id', 'id'], ['名前', 'title'], ['URL', 'url'], ['グループ', 'group'], ['並び順', 'order', 'num'], ['作成', 'created_at'], ['更新', 'updated_at'],
     ['削除', 'deleted', 'bool'], ['その他', '_json']] },

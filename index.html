@@ -268,6 +268,25 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
 .notes{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,4fr);gap:24px;align-items:start}
 .note-list{display:flex;flex-direction:column;gap:4px;margin-top:12px}
 .up-h{margin-top:24px}
+.ai-tabs{margin-bottom:8px}
+.ai-lead{margin:0 0 8px;font-size:12px;line-height:1.6;color:var(--text-muted)}
+.ai-day{margin:16px 0 0}
+.ai-slot{margin:8px 0 4px;font-size:12px;font-weight:500;color:var(--text-sub);font-variant-numeric:tabular-nums}
+.ai-it{display:flex;gap:12px;padding:12px;margin-bottom:4px;border:1px solid var(--inner-edge);border-radius:12px;background:var(--glass)}
+.ai-it.is-new{border-left:4px solid var(--text)}
+.ai-it .bd{flex:1;min-width:0}
+.ai-it .hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.ai-it .kd{flex:none;padding:0 8px;border-radius:999px;font-size:12px;line-height:24px;background:var(--inner);color:var(--text-sub)}
+.ai-it .ti{font-size:14px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.ai-it .tx{margin:4px 0 0;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-it .ft{margin-top:4px;font-size:12px;line-height:1.4;color:var(--text-muted)}
+.ai-it .ok{flex:none;align-self:flex-start}
+.ai-it .st{flex:none;align-self:flex-start;padding:0 8px;font-size:12px;line-height:24px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--inner-edge);color:var(--text-sub)}
+.ai-more{display:block;margin:12px auto 0}
+.ai-sum{display:flex;flex-direction:column;gap:4px;margin-bottom:16px}
+.ai-sum a{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--inner-edge);border-left:4px solid var(--text);border-radius:12px;background:var(--glass);color:var(--text);text-decoration:none;font-size:14px}
+.ai-sum a .kd{flex:none;padding:0 8px;border-radius:999px;font-size:12px;line-height:24px;background:var(--inner);color:var(--text-sub)}
+.ai-sum a span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .up-day{margin:8px 0 4px;font-size:12px;font-weight:500;color:var(--text-sub);font-variant-numeric:tabular-nums}
 .up-day:first-child{margin-top:0}
 .up-more{display:flex;align-items:center;min-height:44px;padding:0 12px;font-size:12px;color:var(--text-sub)}
@@ -367,6 +386,7 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
       <li><a class="u417-it" href="#projects" data-v="projects"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.5" width="14" height="13" rx="2"/><path d="M8 3.5v13M13 3.5v8"/></svg><span class="u417-lb">案件</span></a></li>
       <li><a class="u417-it" href="#calendar" data-v="calendar"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg><span class="u417-lb">カレンダー</span></a></li>
       <li><a class="u417-it" href="#notes" data-v="notes"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h7l3 3v11H5z"/><path d="M8 9h5M8 12h5"/></svg><span class="u417-lb">ノート</span></a></li>
+      <li><a class="u417-it" href="#ai" data-v="ai"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v8.5H9.5L6 16v-3H4z"/><path d="M7.5 8.5h5M7.5 11h3"/></svg><span class="u417-lb">AIメモ</span></a></li>
       <li><a class="u417-it" href="#links" data-v="links"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1"/><path d="M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1"/></svg><span class="u417-lb">リンク集</span></a></li>
       <li><a class="u417-it" href="#history" data-v="history"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M4 3.5V6h2.5M10 7v3.5l2 1.5"/></svg><span class="u417-lb">完了履歴</span></a></li>
       <li><a class="u417-it" href="#data" data-v="data"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v9M6.5 9 10 12.5 13.5 9M4 16h12"/></svg><span class="u417-lb">保存と読み込み</span></a></li>
@@ -469,7 +489,7 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
     note: '<path d="M6 3.5h8l4 4V20.5H6z"/><path d="M9 11h6M9 14.5h6"/>', ev: '<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1 1"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1-1"/>'
   };
-  var VIEWS = [['today', '今日'], ['tasks', 'タスク'], ['projects', '案件'], ['calendar', 'カレンダー'], ['notes', 'ノート'], ['links', 'リンク集'], ['history', '完了履歴'], ['data', '保存と読み込み']];
+  var VIEWS = [['today', '今日'], ['tasks', 'タスク'], ['projects', '案件'], ['calendar', 'カレンダー'], ['notes', 'ノート'], ['ai', 'AIメモ'], ['links', 'リンク集'], ['history', '完了履歴'], ['data', '保存と読み込み']];
   var NEWS = [['タスク', 'task'], ['案件', 'project'], ['予定', 'event'], ['ノート', 'note'], ['リンク', 'link']];
   var opts = [], items = [], act = 0, back = null;
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -488,7 +508,8 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
       d.notes.forEach(function (n) { if (m(n.title) || m(n.body) || n.items.some(function (i) { return m(i.text); })) found.push({ g: 'ノート', n: n.title || '無題のノート', ic: 'note', run: function () { location.hash = 'notes'; setTimeout(function () { GN.emit('gn:pick-note', { id: n.id }); }, 50); } }); });
       d.calendar_events.forEach(function (e) { if (m(e.title) || m(e.details)) found.push({ g: '予定', n: e.title || '（無題）', sub: e.start_at.slice(5, 10).replace('-', '/'), ic: 'ev', run: function () { location.hash = 'calendar'; setTimeout(function () { GN.emit('gn:open', { kind: 'event', id: e.id, ids: [e.id] }); }, 50); } }); });
       (d.links || []).forEach(function (l) { if (m(l.title) || m(l.url) || m(l.group)) found.push({ g: 'リンク', n: l.title || l.url, sub: l.group, ic: 'link', run: function () { if (/^https?:\/\//i.test(l.url)) window.open(l.url, '_blank', 'noopener'); else { location.hash = 'links'; } } }); });
-      var order = ['タスク', '案件', 'ノート', '予定', 'リンク', '完了したもの'];
+      (d.ai || []).forEach(function (a) { if (m(a.title) || m(a.body) || m(a.kind)) found.push({ g: 'AIメモ', n: a.title || a.body.slice(0, 40) || '（無題）', sub: a.author + '　' + a.date.slice(5).replace('-', '/'), ic: 'note', run: function () { location.hash = 'ai'; } }); });
+      var order = ['タスク', '案件', 'ノート', '予定', 'AIメモ', 'リンク', '完了したもの'];
       found.sort(function (a, b) { return order.indexOf(a.g) - order.indexOf(b.g); });
       out = found.slice(0, 30).concat(out);
     }
@@ -578,6 +599,7 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
     <li><button class="u041-tab" type="button" data-v="more" aria-expanded="false" aria-controls="u041-more"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="5" cy="10" r="1.2"/><circle cx="10" cy="10" r="1.2"/><circle cx="15" cy="10" r="1.2"/></svg></span><span class="u041-lab">その他</span></button></li>
   </ul>
   <ul class="u041-more" id="u041-more" hidden>
+    <li><a href="#ai" data-v="ai">AIメモ</a></li>
     <li><a href="#history" data-v="history">完了履歴</a></li>
     <li><a href="#links" data-v="links">リンク集</a></li>
     <li><a href="#data" data-v="data">保存と読み込み</a></li>
@@ -845,6 +867,7 @@ window.GNView = (function () {
     </div>
     <div class="grid-today">
       <div class="sec">
+        <div id="aiToday"></div>
         <div class="ux u014" id="routineBox"></div>
         <div class="sec-h up-h"><h2>この先の予定</h2><small>今日から 7 日間</small><a class="btn-q" href="#calendar">カレンダー</a></div>
         <div id="upList"></div>
@@ -1158,6 +1181,20 @@ GNPill(document.currentScript.previousElementSibling, 'gn:filter', 'gn:counts');
   </section>
 
   <!-- ===== 完了履歴 ===== -->
+  <section id="v-ai" data-title="AIメモ" hidden>
+    <div class="ux u039 ai-tabs">
+      <div class="u039-tabs" role="tablist" aria-label="AIメモの絞り込み">
+        <span class="u039-pill" aria-hidden="true"></span>
+        <button class="u039-tab" type="button" role="tab" aria-selected="true" data-f="all">すべて<b></b></button>
+        <button class="u039-tab" type="button" role="tab" aria-selected="false" data-f="new">未確認<b></b></button>
+        <button class="u039-tab" type="button" role="tab" aria-selected="false" data-f="work">AIの作業<b></b></button>
+      </div>
+    </div>
+    <script>GNPill(document.currentScript.previousElementSibling, 'gn:aif', 'gn:aicounts');</script>
+    <p class="ai-lead">Claude Duet・Claude・Muse が、平日の朝と仕事終わりに書き込みます。整理は Claude Duet の担当です。読んだら「確認した」を押してください。</p>
+    <div id="aiList"></div>
+  </section>
+
   <section id="v-links" data-title="リンク集" hidden>
     <form class="main link-form" id="linkForm">
       <div class="lf-grid">
@@ -2172,7 +2209,7 @@ var GN = (function () {
   function normSched(s) { s = String(s || '').trim().replace('T', ' '); var m = s.match(/^(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}))?/); return m ? m[1] + (m[2] ? ' ' + m[2] : '') : ''; }
   function emit(n, d) { document.dispatchEvent(new CustomEvent(n, { detail: d || {} })); }
   function blank() {
-    return { version: 1, last_open_date: ymd(new Date()), last_reset: '', routines: [], tasks: [], notes: [], calendar_events: [], daily_history: {}, links: [], photos: [], shortcut_settings: { names: {}, order: [] }, imported_legacy: true };
+    return { version: 1, last_open_date: ymd(new Date()), last_reset: '', routines: [], tasks: [], notes: [], calendar_events: [], daily_history: {}, links: [], photos: [], ai: [], shortcut_settings: { names: {}, order: [] }, imported_legacy: true };
   }
   function arr(v) { return Array.isArray(v) ? v.filter(function (x) { return x && typeof x === 'object'; }) : []; }
   function byOrder(a, b) { return (Number.isInteger(a.order) ? a.order : 1e9) - (Number.isInteger(b.order) ? b.order : 1e9); }
@@ -2212,6 +2249,8 @@ var GN = (function () {
     d.links = arr(d.links);
     d.links.forEach(function (l) { l.id = String(l.id || newId()); l.title = String(l.title || ''); l.url = String(l.url || ''); l.group = String(l.group || ''); l.created_at = String(l.created_at || nowIso()); });
     d.links.sort(byOrder).forEach(function (l, i) { l.order = i; });
+    d.ai = arr(d.ai);
+    d.ai.forEach(function (a) { a.id = String(a.id || newId()); ['date', 'slot', 'author', 'kind', 'title', 'body', 'source', 'dedup_key', 'status'].forEach(function (f) { a[f] = String(a[f] == null ? '' : a[f]); }); a.date = a.date.slice(0, 10); if (!a.status) a.status = '未確認'; a.created_at = String(a.created_at || nowIso()); });
     d.photos = arr(d.photos).filter(function (x) { return x && x.owner; });
     d.photos.forEach(function (x) { x.id = String(x.id || newId()); x.owner = String(x.owner); x.owner_type = x.owner_type === 'note' ? 'note' : 'task'; x.file_id = String(x.file_id || ''); x.name = String(x.name || ''); x.taken_at = String(x.taken_at || ''); x.created_at = String(x.created_at || nowIso()); });
     return d;
@@ -2344,10 +2383,11 @@ var GN = (function () {
     applyRemote: function (r) {
       var p = { tasks: r.tasks, routines: r.routines, notes: r.notes, calendar_events: r.events, daily_history: r.history };
       if (Array.isArray(r.links)) p.links = r.links;
+      if (Array.isArray(r.ai)) p.ai = r.ai;
       /* 写真：送り終わっていない手元の写真（file_id が空）は、届いた分に足して残す */
       if (Array.isArray(r.photos)) { var got = {}; r.photos.forEach(function (x) { got[x.id] = 1; }); p.photos = r.photos.concat(data.photos.filter(function (x) { return !x.file_id && !got[x.id]; })); }
       var d = normalize(Object.assign({}, data, p));
-      var pick = function (x) { return JSON.stringify([x.tasks, x.routines, x.notes, x.calendar_events, x.daily_history, x.links, x.photos]); };
+      var pick = function (x) { return JSON.stringify([x.tasks, x.routines, x.notes, x.calendar_events, x.daily_history, x.links, x.photos, x.ai]); };
       if (pick(d) === pick(data)) return false;
       data = d; commit(); return true;
     },
@@ -2409,6 +2449,8 @@ var GN = (function () {
     findLink: function (id) { return data.links.filter(function (l) { return l.id === id; })[0]; },
     addLink: function (p) { var l = Object.assign({ id: newId(), title: '', url: '', group: '', order: data.links.length, created_at: nowIso() }, p); data.links.push(l); commit(); return l; },
     updateLink: function (id, p) { var l = api.findLink(id); if (l) { Object.assign(l, p); commit(); } },
+    ai: function () { return data.ai.slice(); },
+    updateAi: function (id, p) { data.ai.forEach(function (a) { if (a.id === id) Object.assign(a, p); }); commit(); },
     removeLink: function (id) { data.links = data.links.filter(function (l) { return l.id !== id; }); commit(); },
     /* カレンダーに並べるもの：タスク・案件の予定日、予定日と違う期限、予定（デスクトップ版と同じ） */
     /* Google カレンダーの予定（読むだけ。保存データには入れない） */
@@ -2582,7 +2624,7 @@ var GNSheet = (function () {
   function readJ(k) { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } }
   var cfg = readJ(CK) || {}, base = readJ(BK) || {};
   /* リンク集は新しい Code.gs だけが扱う。スプレッドシート側が「リンク」を返してくるまでは送らず、手元のリンクもそのまま残す */
-  function types() { var t = TYPES.slice(); if (cfg.links) t.push('links'); if (cfg.photos) t.push('photos'); return t; }
+  function types() { var t = TYPES.slice(); if (cfg.links) t.push('links'); if (cfg.photos) t.push('photos'); if (cfg.ai) t.push('ai'); return t; }
   var state = 'off', msg = '', busy = false, again = false, timer = 0, applying = false, choice = null;
   function saveCfg() { localStorage.setItem(CK, JSON.stringify(cfg)); }
   function saveBase() { localStorage.setItem(BK, JSON.stringify(base)); }
@@ -2595,6 +2637,7 @@ var GNSheet = (function () {
     d.calendar_events.forEach(function (o) { m['events:' + o.id] = { t: 'events', id: o.id, o: o }; });
     Object.keys(d.daily_history).forEach(function (k) { var o = d.daily_history[k]; if (o && typeof o === 'object') m['history:' + k] = { t: 'history', id: k, o: o }; });
     if (cfg.links) d.links.forEach(function (o) { m['links:' + o.id] = { t: 'links', id: o.id, o: o }; });
+    if (cfg.ai) d.ai.forEach(function (o) { m['ai:' + o.id] = { t: 'ai', id: o.id, o: o }; });
     /* 写真はドライブに送り終わったもの（file_id があるもの）だけを記録として送る */
     if (cfg.photos) d.photos.forEach(function (o) { if (o.file_id) m['photos:' + o.id] = { t: 'photos', id: o.id, o: o }; });
     return m;
@@ -2647,6 +2690,7 @@ var GNSheet = (function () {
     var cur = collect(), out = { tasks: [], routines: [], notes: [], events: [], history: {} }, nb = {}, seen = {}, adopt = [];
     if (cfg.links) out.links = [];
     if (cfg.photos) out.photos = [];
+    if (cfg.ai) out.ai = [];
     function put(t, id, o) { if (t === 'history') out.history[id] = o; else out[t].push(o); }
     types().forEach(function (t) {
       (srv[t] || []).forEach(function (s) {
@@ -2668,6 +2712,7 @@ var GNSheet = (function () {
     adopt.forEach(function (k) { if (now[k]) nb[k].l = js(now[k]); else delete nb[k]; });
     base = nb; saveBase();
     if (!cfg.links && Array.isArray(srv.links)) { cfg.links = true; saveCfg(); again = true; }
+    if (!cfg.ai && Array.isArray(srv.ai)) { cfg.ai = true; saveCfg(); again = true; }
     if (!cfg.photos && Array.isArray(srv.photos)) { cfg.photos = true; saveCfg(); again = true; GN.emit('gn:photos'); }
   }
   function sync() {
@@ -2709,6 +2754,7 @@ var GNSheet = (function () {
     return post(empty).then(function (srv) {
       busy = false; cfg.on = true; saveCfg(); saveBase();
       if (Array.isArray(srv.links)) { cfg.links = true; saveCfg(); }
+      if (Array.isArray(srv.ai)) { cfg.ai = true; saveCfg(); }
       if (Array.isArray(srv.photos)) { cfg.photos = true; saveCfg(); }
       var sEmpty = types().every(function (t) { return !(srv[t] || []).some(function (x) { return !x.deleted; }); });
       if (sEmpty || !Object.keys(collect()).length) return sync();
@@ -2719,7 +2765,7 @@ var GNSheet = (function () {
   function resolve(how) {
     var srv = choice; if (!srv) return Promise.resolve();
     choice = null; base = {};
-    if (how === 'sheet') { applying = true; try { GN.applyRemote({ tasks: [], routines: [], notes: [], events: [], history: {}, links: cfg.links ? [] : undefined, photos: cfg.photos ? [] : undefined }); } finally { applying = false; } }
+    if (how === 'sheet') { applying = true; try { GN.applyRemote({ tasks: [], routines: [], notes: [], events: [], history: {}, links: cfg.links ? [] : undefined, photos: cfg.photos ? [] : undefined, ai: cfg.ai ? [] : undefined }); } finally { applying = false; } }
     if (how === 'local') {
       var m = collect();
       Object.keys(m).forEach(function (k) { base[k] = { l: 'x', u: '9999' }; });
@@ -2901,7 +2947,7 @@ var GNPhoto = (function () {
 
 /* ===== 各画面の描画とつなぎ：自作 ===== */
 (function () {
-  var VIEWS = ['today', 'tasks', 'projects', 'calendar', 'notes', 'links', 'history', 'data'];
+  var VIEWS = ['today', 'tasks', 'projects', 'calendar', 'notes', 'ai', 'links', 'history', 'data'];
   var view = 'today', taskFilter = 'all', taskQ = '';
   var $ = function (id) { return document.getElementById(id); };
   var acts = $('viewActs');
@@ -3010,7 +3056,7 @@ var GNPhoto = (function () {
     var d = GN.data(), isEmpty = !d.tasks.length && !d.routines.length && !d.notes.length && !d.calendar_events.length;
     if (isEmpty && !emptyEl) { emptyEl = GNEmpty.make(); $('v-today').insertBefore(emptyEl, $('v-today').firstChild); }
     if (!isEmpty && emptyEl) { emptyEl.remove(); emptyEl = null; }
-    band(); routines(); todayList(); upcoming(); projectsNow();
+    band(); aiToday(); routines(); todayList(); upcoming(); projectsNow();
   }
   /* 今日から 7 日間の予定（Google カレンダーと業務ノートの予定） */
   function upcoming() {
@@ -3328,6 +3374,76 @@ var GNPhoto = (function () {
     linkForm(null); $('linkTitle').focus();
   });
   $('linkCancel').addEventListener('click', function () { linkForm(null); });
+  /* ===== AIメモ：AI（Claude Duet・Claude・Muse）がスプレッドシートの「AIメモ」シートに書いたもの。ここでは読むことと「確認した」だけ ===== */
+  var aiF = 'all', aiDays = 14;
+  var SLOT = { '朝': 0, '夕': 1 };
+  document.addEventListener('gn:aif', function (e) { aiF = e.detail.key; aiDays = 14; renderAi(); });
+  function aiOpen(a) { return a.kind === 'AIの作業' ? a.status !== '完了' : a.status === '未確認'; }
+  function aiItem(a) {
+    var it = document.createElement('div'); it.className = 'ai-it' + (a.kind !== 'AIの作業' && a.status === '未確認' ? ' is-new' : '');
+    it.innerHTML = '<div class="bd"><div class="hd"><span class="kd"></span><span class="ti"></span></div><p class="tx"></p><div class="ft"></div></div>';
+    it.querySelector('.kd').textContent = a.kind || 'メモ';
+    it.querySelector('.ti').textContent = a.title;
+    var tx = it.querySelector('.tx'); if (a.body) tx.textContent = a.body; else tx.remove();
+    it.querySelector('.ft').textContent = [a.author, a.source ? '出どころ：' + a.source : ''].filter(Boolean).join('　');
+    if (a.kind === 'AIの作業') {
+      var st = document.createElement('span'); st.className = 'st'; st.textContent = a.status === '未確認' ? '未着手' : a.status; it.appendChild(st);
+    } else {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn-q ok';
+      b.textContent = a.status === '未確認' ? '確認した' : '未確認に戻す';
+      b.setAttribute('aria-label', (a.status === '未確認' ? '確認した：' : '未確認に戻す：') + (a.title || a.kind));
+      b.addEventListener('click', function () { GN.updateAi(a.id, { status: a.status === '未確認' ? '確認済み' : '未確認' }); });
+      it.appendChild(b);
+    }
+    return it;
+  }
+  function aiSort(a, b) { return a.date !== b.date ? (a.date < b.date ? 1 : -1) : (SLOT[b.slot] || 0) - (SLOT[a.slot] || 0) || (a.created_at < b.created_at ? -1 : 1); }
+  function renderAi() {
+    var all = GN.ai(), box = $('aiList'); box.innerHTML = '';
+    var work = all.filter(function (a) { return a.kind === 'AIの作業'; });
+    GN.emit('gn:aicounts', { all: all.filter(function (a) { return a.kind !== 'AIの作業'; }).length, 'new': all.filter(function (a) { return a.kind !== 'AIの作業' && a.status === '未確認'; }).length, work: work.filter(aiOpen).length });
+    if (aiF === 'work') {
+      var w = work.slice().sort(function (a, b) { return (a.status === '完了') - (b.status === '完了') || aiSort(a, b); });
+      if (!w.length) { box.innerHTML = '<p class="empty-s">AI の残っている作業はありません。AI が「AIの作業」として書き込むと、ここに出ます</p>'; return; }
+      w.forEach(function (a) { box.appendChild(aiItem(a)); });
+      return;
+    }
+    var list = all.filter(function (a) { return a.kind !== 'AIの作業' && (aiF !== 'new' || a.status === '未確認'); }).sort(aiSort);
+    if (!list.length) { box.innerHTML = '<p class="empty-s">' + (aiF === 'new' ? '未確認のメモはありません' : 'まだ AI からのメモはありません。朝と仕事終わりに、AI がスプレッドシートの「AIメモ」シートに書き込むと、ここに出ます') + '</p>'; return; }
+    var dates = []; list.forEach(function (a) { if (dates.indexOf(a.date) < 0) dates.push(a.date); });
+    var shown = dates.slice(0, aiDays), today = GN.ymd(new Date());
+    shown.forEach(function (dt) {
+      var sec = document.createElement('div'); sec.className = 'ai-day';
+      var h = document.createElement('div'); h.className = 'grp-h'; h.innerHTML = '<span></span><b></b>';
+      var its = list.filter(function (a) { return a.date === dt; });
+      h.firstChild.textContent = dt === today ? '今日' : (dt ? dt.slice(5).replace('-', '/') : '日付なし'); h.lastChild.textContent = its.length + '件'; sec.appendChild(h);
+      var slots = []; its.forEach(function (a) { if (slots.indexOf(a.slot) < 0) slots.push(a.slot); });
+      slots.forEach(function (sl) {
+        var t = document.createElement('div'); t.className = 'ai-slot'; t.textContent = sl === '朝' ? '朝イチ' : sl === '夕' ? '仕事終わり' : (sl || 'そのほか'); sec.appendChild(t);
+        its.filter(function (a) { return a.slot === sl; }).forEach(function (a) { sec.appendChild(aiItem(a)); });
+      });
+      box.appendChild(sec);
+    });
+    if (dates.length > aiDays) {
+      var more = document.createElement('button'); more.type = 'button'; more.className = 'btn ai-more'; more.textContent = 'もっと前を見る（あと ' + (dates.length - aiDays) + ' 日分）';
+      more.addEventListener('click', function () { aiDays += 14; renderAi(); }); box.appendChild(more);
+    }
+  }
+  /* 今日の画面：今日の未確認のメモを 4 件まで */
+  function aiToday() {
+    var box = $('aiToday'), today = GN.ymd(new Date());
+    var list = GN.ai().filter(function (a) { return a.kind !== 'AIの作業' && a.status === '未確認' && a.date === today; }).sort(aiSort);
+    box.innerHTML = ''; box.className = list.length ? '' : 'is-none';
+    if (!list.length) return;
+    var h = document.createElement('div'); h.className = 'sec-h'; h.innerHTML = '<h2>AIから</h2><small></small><a class="btn-q" href="#ai">AIメモを開く</a>';
+    h.querySelector('small').textContent = '未確認 ' + list.length + '件'; box.appendChild(h);
+    var w = document.createElement('div'); w.className = 'ai-sum';
+    list.slice(0, 4).forEach(function (a) {
+      var l = document.createElement('a'); l.href = '#ai'; l.innerHTML = '<span class="kd"></span><span></span>';
+      l.firstChild.textContent = a.kind || 'メモ'; l.lastChild.textContent = a.title || a.body; w.appendChild(l);
+    });
+    box.appendChild(w);
+  }
   function renderLinks() {
     var box = $('linkList'); box.innerHTML = '';
     var list = GN.links(), groups = [];
@@ -3395,6 +3511,7 @@ var GNPhoto = (function () {
     else if (view === 'notes') txt = 'ノート ' + d.notes.length + '件';
     else if (view === 'history') { var wk = GN.ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7)); txt = '今週の完了 ' + d.tasks.filter(function (t) { return t.done && (t.completed_at || '').slice(0, 10) >= wk; }).length + '件'; }
     else if (view === 'links') txt = 'リンク ' + (d.links || []).length + '件';
+    else if (view === 'ai') txt = '未確認 ' + d.ai.filter(function (a) { return a.kind !== 'AIの作業' && a.status === '未確認'; }).length + '件・AIの作業 ' + d.ai.filter(function (a) { return a.kind === 'AIの作業' && a.status !== '完了'; }).length + '件';
     else if (view === 'data') txt = GNSheet.info().on ? 'スプレッドシートと同期中' : 'このブラウザだけに保存中';
     $('todayText').textContent = txt;
   }
@@ -3407,6 +3524,7 @@ var GNPhoto = (function () {
     else if (view === 'notes') renderNotes();
     else if (view === 'history') renderHistory();
     else if (view === 'links') renderLinks();
+    else if (view === 'ai') renderAi();
   }
   document.addEventListener('gn:change', render);
   document.addEventListener('gn:new', function () { newTask('タスク'); });
