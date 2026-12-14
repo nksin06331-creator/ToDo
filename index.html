@@ -187,6 +187,7 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
 .cal-d .n{display:flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;border-radius:999px;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
 .cal-d.is-today .n{background:#111111;color:#FFFFFF}
 .cal-d .ch{display:block;padding:0 4px;border-radius:6px;background:var(--inner);font-size:12px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-d .ch.is-gc{background:#FFFFFF;box-shadow:inset 0 0 0 1px var(--ux-line-2);border-left:3px solid var(--text-sub)}
 .cal-d .ch.is-due{background:#FFFFFF;box-shadow:inset 0 0 0 1px var(--ux-line-2)}
 .cal-d .ch.is-done{color:var(--text-muted);text-decoration:line-through}
 .cal-d .mr{font-size:12px;color:var(--text-sub);padding:0 4px}
@@ -641,6 +642,7 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
           <label><span>合言葉</span><input class="field" id="sheetKey" type="password" autocomplete="off" spellcheck="false"></label>
           <div class="btns"><button type="submit" class="btn btn-main" id="sheetConnect">接続</button><a class="btn" href="https://github.com/nksin06331-creator/ToDo#google-スプレッドシートと同期" target="_blank" rel="noopener">設定の手順</a></div>
         </form>
+        <p class="note" id="gcalNote" hidden></p>
         <div class="btns" id="sheetBtns"></div>
         <div class="sheet-qr" id="sheetQr" hidden>
           <div class="qr-img" id="qrImg"></div>
@@ -1533,6 +1535,7 @@ var GN = (function () {
     return blank();
   }
   var data = load();
+  var GKEY = 'gyomu-note.gcal', gcal = (function () { try { return JSON.parse(localStorage.getItem(GKEY)) || []; } catch (e) { return []; } })();
   function store() {
     try { localStorage.setItem(KEY, JSON.stringify(data)); emit('gn:stored'); return true; }
     catch (e) { emit('gn:toast', { msg: 'ブラウザに保存できませんでした。書き出しで控えを取ってください', fail: true }); return false; }
@@ -1695,8 +1698,24 @@ var GN = (function () {
     },
     removeNote: function (id) { data.notes = data.notes.filter(function (n) { return n.id !== id; }); commit(); },
     /* カレンダーに並べるもの：タスク・案件の予定日、予定日と違う期限、予定（デスクトップ版と同じ） */
+    /* Google カレンダーの予定（読むだけ。保存データには入れない） */
+    setGcal: function (list) {
+      var v = Array.isArray(list) ? list : [];
+      if (JSON.stringify(v) === JSON.stringify(gcal)) return;
+      gcal = v; try { localStorage.setItem(GKEY, JSON.stringify(v)); } catch (e) {}
+      emit('gn:change');
+    },
+    gcalCount: function () { return gcal.length; },
     calItems: function () {
       var items = [];
+      gcal.forEach(function (g) {
+        var s = String(g.start || ''), d0 = s.slice(0, 10); if (!isDate(d0)) return;
+        var base = { kind: 'gcal', id: '', time: g.all_day ? '' : s.slice(11, 16), title: String(g.title || ''), category: 'Google カレンダー', relation: '', done: false };
+        if (!g.all_day) { items.push(Object.assign({ date: d0 }, base)); return; }
+        /* 終日の予定は、終わりの日の前日まで毎日に出す（最大 31 日） */
+        var e = String(g.end || '').slice(0, 10), d = parse(d0);
+        for (var n = 0; n < 31; n++) { var k = ymd(d); if (n && (!isDate(e) || k >= e)) break; items.push(Object.assign({ date: k }, base)); d.setDate(d.getDate() + 1); }
+      });
       data.tasks.forEach(function (t) {
         var sd = '';
         if (t.scheduled_at) { sd = t.scheduled_at.slice(0, 10); items.push({ kind: 'task', id: t.id, date: sd, time: t.scheduled_at.slice(11, 16), title: t.text, category: t.category, relation: '', done: t.done }); }
@@ -1871,7 +1890,7 @@ var GNSheet = (function () {
     for (k in base) if (!m[k]) return true;
     return false;
   }
-  function info() { return { state: state, on: !!cfg.on, at: cfg.at || '', dirty: dirty(), msg: msg }; }
+  function info() { return { state: state, on: !!cfg.on, at: cfg.at || '', dirty: dirty(), msg: msg, gcal: gstate }; }
   function set(s, m) { state = s; msg = m || ''; GN.emit('gn:sync', info()); }
   var ERR = {
     net: 'スプレッドシートにつながりません。デプロイの「アクセスできるユーザー」が「全員」か、URL をブラウザで開いて確かめてください',
@@ -1886,8 +1905,16 @@ var GNSheet = (function () {
       .then(function (t) {
         var v; try { v = JSON.parse(t); } catch (e) { throw new Error('html'); }
         if (!v || !v.ok) throw new Error(v && v.error || 'bad');
+        gcalInfo(v.gcal);
         return v.data || {};
       });
+  }
+  /* Google カレンダーの読み取り結果（古い Code.gs には無い） */
+  var gstate = null;
+  function gcalInfo(g) {
+    if (!g) { gstate = null; return; }
+    if (g.ok) { GN.setGcal(g.events); gstate = { ok: true, n: (g.events || []).length }; }
+    else gstate = { ok: false, msg: String(g.error || '') };
   }
   function fromWire(t, s) { var o = Object.assign({}, s); delete o.deleted; if (t === 'history') delete o.id; return o; }
   /* 届いた全件と手元を合わせる。送ったあとに手元で変えたものは手元を残し、次の同期で送る */
@@ -1971,7 +1998,7 @@ var GNSheet = (function () {
     return sync();
   }
   function disconnect() {
-    clearTimeout(timer); cfg = {}; base = {}; choice = null;
+    clearTimeout(timer); cfg = {}; base = {}; choice = null; gstate = null; GN.setGcal([]);
     localStorage.removeItem(CK); localStorage.removeItem(BK); set('off');
   }
   document.addEventListener('gn:stored', function () { if (cfg.on && !applying && !choice) { set(state, msg); schedule(); } });
@@ -2145,7 +2172,7 @@ var GNSheet = (function () {
       b.setAttribute('aria-pressed', k === calSel ? 'true' : 'false');
       var n = document.createElement('span'); n.className = 'n'; n.textContent = d.getDate(); b.appendChild(n);
       its.slice(0, its.length > 3 ? 2 : 3).forEach(function (it) {
-        var c = document.createElement('span'); c.className = 'ch' + (it.relation === '期限' ? ' is-due' : '') + (it.done ? ' is-done' : '');
+        var c = document.createElement('span'); c.className = 'ch' + (it.relation === '期限' ? ' is-due' : '') + (it.done ? ' is-done' : '') + (it.kind === 'gcal' ? ' is-gc' : '');
         c.textContent = (it.time ? it.time + ' ' : it.relation === '期限' ? '期限 ' : '') + (it.title || '無題'); b.appendChild(c);
       });
       if (its.length > 3) { var mr = document.createElement('span'); mr.className = 'mr'; mr.textContent = 'ほか' + (its.length - 2) + '件'; b.appendChild(mr); }
@@ -2164,7 +2191,9 @@ var GNSheet = (function () {
       b.querySelector('.tm').textContent = it.time || (it.relation === '期限' ? '期限' : '終日');
       b.querySelector('.tt').textContent = it.title || '（無題）';
       b.querySelector('.kd').textContent = it.category;
-      b.addEventListener('click', function () { if (it.kind === 'event') open('event', it.id, list.filter(function (x) { return x.kind === 'event'; }).map(function (x) { return x.id; })); else open('task', it.id, taskIds()); });
+      b.addEventListener('click', function () {
+        if (it.kind === 'gcal') { window.open('https://calendar.google.com/calendar/r/day/' + it.date.replace(/-/g, '/'), '_blank', 'noopener'); return; }
+        if (it.kind === 'event') open('event', it.id, list.filter(function (x) { return x.kind === 'event'; }).map(function (x) { return x.id; })); else open('task', it.id, taskIds()); });
       box.appendChild(b);
     });
     if (!list.length) { var e = document.createElement('p'); e.className = 'empty-s'; e.textContent = 'この日の予定はありません'; box.appendChild(e); }
@@ -2326,6 +2355,7 @@ var GNSheet = (function () {
     function b(text, main, fn) { var x = document.createElement('button'); x.type = 'button'; x.className = 'btn' + (main ? ' btn-main' : ''); x.textContent = text; x.addEventListener('click', fn); bt.appendChild(x); }
     function stLine(icon, text) { st.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg><span></span>'; st.querySelector('span').textContent = text; }
     form.hidden = s.on || s.state === 'choose';
+    if (!s.on) $('gcalNote').hidden = true;
     if (s.state === 'choose') {
       stLine(ICON_S.warn, 'スプレッドシートにも別のデータがあります');
       tx.textContent = 'どう合わせるか選んでください。「両方を合わせる」は両方の項目を残し、同じ項目はこのブラウザの内容にします。';
@@ -2342,6 +2372,9 @@ var GNSheet = (function () {
     }
     stLine(warn ? ICON_S.warn : s.state === 'busy' ? ICON_S.busy : ICON_S.ok, s.state === 'error' ? s.msg : s.state === 'busy' ? '同期中' : s.dirty ? '変更を送る準備中' : '同期済み（' + (s.at ? hm(s.at) : '') + '）');
     tx.textContent = '変更は数秒後にスプレッドシートへ送られます。ほかの PC で変えた分は 1 分ごとに取り込みます。';
+    var gn = $('gcalNote');
+    gn.hidden = !s.gcal;
+    if (s.gcal) gn.textContent = s.gcal.ok ? 'Google カレンダーの予定 ' + s.gcal.n + ' 件をカレンダーに表示しています（読むだけ・5 分ごとに更新）' : 'Google カレンダーを読めませんでした。Apps Script で setup を実行して、カレンダーの読み取りを許可してください（' + s.gcal.msg.slice(0, 60) + '）';
     b('今すぐ同期', true, GNSheet.syncNow);
     b('携帯で接続する（QR コード）', false, showQr);
     b('接続をやめる', false, function () { GNSheet.disconnect(); GN.emit('gn:toast', { msg: '接続をやめました。データはこのブラウザとスプレッドシートの両方に残っています' }); });

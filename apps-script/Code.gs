@@ -6,12 +6,14 @@
  * データをやり取りします。使い方は README の「Google スプレッドシートと同期」を見てください。
  *
  * 1 行目の @OnlyCurrentDoc で、このプログラムが触れるのを「このスプレッドシートだけ」に限っています。
+ * Google カレンダーは読むだけです（appsscript.json で「読み取り専用」の権限だけを求めます）。
  *
  * このファイルに合言葉や個人の情報は入っていません。合言葉は setup を実行したときに作られ、
  * このスクリプトのプロパティにだけ保存されます。
  */
 var VERSION = 1;
 var TOMBSTONE_DAYS = 30; /* 削除の印を残しておく日数（ほかの PC に削除を伝えるため） */
+var GCAL_PAST_DAYS = 31, GCAL_AHEAD_DAYS = 120; /* Google カレンダーから読む範囲（今日から前後の日数） */
 
 /* シートと列。[見出し, 項目名, 種類]（種類：bool＝チェックボックス、num＝数値、なし＝文字） */
 var SHEETS = {
@@ -78,7 +80,7 @@ function sync_(changes) {
   try {
     var out = {};
     Object.keys(SHEETS).forEach(function (k) { out[k] = apply_(k, changes[k] || []); });
-    return { ok: true, version: VERSION, data: out };
+    return { ok: true, version: VERSION, data: out, gcal: gcal_() };
   } finally {
     lock.releaseLock();
   }
@@ -109,6 +111,26 @@ function apply_(k, list) {
   old.map(function (id) { return map[id].row; }).sort(function (a, b) { return b - a; }).forEach(function (row) { sh.deleteRow(row); });
   var gone = {}; old.forEach(function (id) { gone[id] = true; });
   return order.filter(function (id) { return !gone[id]; }).map(function (id) { return map[id].item; });
+}
+
+/* Google カレンダー（既定のカレンダー）の予定を読む。5 分間は前の結果を使う */
+function gcal_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('gcal');
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var out;
+  try {
+    var tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone(), now = Date.now();
+    var from = new Date(now - GCAL_PAST_DAYS * 86400000), to = new Date(now + GCAL_AHEAD_DAYS * 86400000);
+    var f = function (d, all) { return Utilities.formatDate(d, tz, all ? 'yyyy-MM-dd' : 'yyyy-MM-dd HH:mm'); };
+    out = { ok: true, events: CalendarApp.getDefaultCalendar().getEvents(from, to).slice(0, 600).map(function (ev) {
+      var all = ev.isAllDayEvent();
+      return { title: ev.getTitle(), all_day: all, start: f(all ? ev.getAllDayStartDate() : ev.getStartTime(), all), end: f(all ? ev.getAllDayEndDate() : ev.getEndTime(), all), location: ev.getLocation() || '' };
+    }) };
+  } catch (err) {
+    out = { ok: false, error: String(err && err.message || err) };
+  }
+  try { cache.put('gcal', JSON.stringify(out), out.ok ? 300 : 60); } catch (e) {}
+  return out;
 }
 
 function sheetFor_(k) {
