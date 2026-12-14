@@ -133,7 +133,11 @@ function drive_(method, url, payload, type) {
   var o = { method: method, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
   if (payload !== undefined) { o.payload = payload; o.contentType = type || 'application/json'; }
   var r = UrlFetchApp.fetch(url, o), c = r.getResponseCode();
-  if (c >= 300) throw new Error('drive ' + c);
+  if (c >= 300) {
+    var why = '';
+    try { var j = JSON.parse(r.getContentText()).error || {}; why = ((j.errors && j.errors[0] && j.errors[0].reason) || j.status || '') + ''; } catch (e) {}
+    throw new Error('drive ' + c + (why ? ' ' + why : ''));
+  }
   return r;
 }
 /* 写真を入れるフォルダ。無ければ作る（ゴミ箱に入れられていたら作り直す） */
