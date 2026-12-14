@@ -7,11 +7,15 @@
  *
  * 1 行目の @OnlyCurrentDoc で、このプログラムが触れるのを「このスプレッドシートだけ」に限っています。
  * Google カレンダーは読むだけです（appsscript.json で「読み取り専用」の権限だけを求めます）。
+ * 写真は Google ドライブの「業務ノートの写真」フォルダに保存します。触れるのはこのプログラムが作ったファイルだけです
+ * （drive.file の権限。ドライブのほかのファイルは見えません）。共有設定は変えないので、見られるのは自分だけです。
  *
  * このファイルに合言葉や個人の情報は入っていません。合言葉は setup を実行したときに作られ、
  * このスクリプトのプロパティにだけ保存されます。
  */
-var VERSION = 2;
+var VERSION = 3;
+var PHOTO_DIR_NAME = '業務ノートの写真';
+var DRIVE = 'https://www.googleapis.com/drive/v3/files', UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
 var TOMBSTONE_DAYS = 30; /* 削除の印を残しておく日数（ほかの PC に削除を伝えるため） */
 var GCAL_PAST_DAYS = 31, GCAL_AHEAD_DAYS = 120; /* Google カレンダーから読む範囲（今日から前後の日数） */
 
@@ -35,7 +39,10 @@ var SHEETS = {
     ['日付', 'id'], ['完了数', 'completed', 'num'], ['件数', 'total', 'num'], ['更新', 'updated_at'], ['削除', 'deleted', 'bool'], ['その他', '_json']] },
   links: { name: 'リンク', cols: [
     ['id', 'id'], ['名前', 'title'], ['URL', 'url'], ['グループ', 'group'], ['並び順', 'order', 'num'], ['作成', 'created_at'], ['更新', 'updated_at'],
-    ['削除', 'deleted', 'bool'], ['その他', '_json']] }
+    ['削除', 'deleted', 'bool'], ['その他', '_json']] },
+  photos: { name: '写真', cols: [
+    ['id', 'id'], ['対象id', 'owner'], ['対象', 'owner_type'], ['ファイルID', 'file_id'], ['名前', 'name'], ['撮影', 'taken_at'],
+    ['作成', 'created_at'], ['更新', 'updated_at'], ['削除', 'deleted', 'bool'], ['その他', '_json']] }
 };
 
 /** 最初に 1 回だけ実行する：シートを作り、合言葉を作って実行ログに表示する */
@@ -47,6 +54,8 @@ function setup() {
   var props = PropertiesService.getScriptProperties();
   var key = props.getProperty('KEY');
   if (!key) { key = Utilities.getUuid().replace(/-/g, ''); props.setProperty('KEY', key); }
+  try { photoDir_(); console.log('写真の保存先：Google ドライブの「' + PHOTO_DIR_NAME + '」フォルダ'); }
+  catch (e) { console.log('写真の保存先を作れませんでした（' + e.message + '）。写真以外は使えます'); }
   console.log('合言葉：' + key);
 }
 
@@ -69,6 +78,8 @@ function doPost(e) {
     var key = PropertiesService.getScriptProperties().getProperty('KEY');
     if (!key) res = { ok: false, error: 'setup' };
     else if (req.key !== key) res = { ok: false, error: 'key' };
+    else if (req.op === 'photoPut') res = photoPut_(req);
+    else if (req.op === 'photoGet') res = photoGet_(req);
     else res = sync_(req.changes || {});
   } catch (err) {
     res = { ok: false, error: String(err && err.message || err) };
@@ -99,6 +110,7 @@ function apply_(k, list) {
     var cur = map[it.id];
     if (!cur) { cur = { row: 0, item: it }; map[it.id] = cur; order.push(it.id); adds.push(cur); return; }
     if (String(it.updated_at || '') >= String(cur.item.updated_at || '')) {
+      if (k === 'photos') photoTrash_(cur.item, it);
       cur.item = it;
       if (cur.row) writeRows_(sh, def, cur.row, [it]);
     }
@@ -114,6 +126,49 @@ function apply_(k, list) {
   old.map(function (id) { return map[id].row; }).sort(function (a, b) { return b - a; }).forEach(function (row) { sh.deleteRow(row); });
   var gone = {}; old.forEach(function (id) { gone[id] = true; });
   return order.filter(function (id) { return !gone[id]; }).map(function (id) { return map[id].item; });
+}
+
+/* ===== 写真（Google ドライブ） ===== */
+function drive_(method, url, payload, type) {
+  var o = { method: method, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
+  if (payload !== undefined) { o.payload = payload; o.contentType = type || 'application/json'; }
+  var r = UrlFetchApp.fetch(url, o), c = r.getResponseCode();
+  if (c >= 300) throw new Error('drive ' + c);
+  return r;
+}
+/* 写真を入れるフォルダ。無ければ作る（ゴミ箱に入れられていたら作り直す） */
+function photoDir_() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('PHOTO_DIR');
+  if (id) {
+    try { if (!JSON.parse(drive_('get', DRIVE + '/' + id + '?fields=id,trashed').getContentText()).trashed) return id; } catch (e) {}
+  }
+  id = JSON.parse(drive_('post', DRIVE + '?fields=id', JSON.stringify({ name: PHOTO_DIR_NAME, mimeType: 'application/vnd.google-apps.folder' })).getContentText()).id;
+  props.setProperty('PHOTO_DIR', id);
+  return id;
+}
+/* 写真を 1 枚保存して、ファイルの id を返す */
+function photoPut_(req) {
+  var mime = /^image\/(jpeg|png|webp)$/.test(req.mime || '') ? req.mime : 'image/jpeg';
+  if (!req.data) return { ok: false, error: 'nodata' };
+  var name = String(req.name || ('photo-' + stamp_(new Date()).replace(/[-:T]/g, '') + '.jpg')).replace(/[\\/]/g, '_').slice(0, 120);
+  var meta = JSON.stringify({ name: name, parents: [photoDir_()], mimeType: mime, appProperties: { gn_photo: String(req.id || '') } });
+  var head = Utilities.newBlob('--gnb\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n--gnb\r\nContent-Type: ' + mime + '\r\n\r\n').getBytes();
+  var tail = Utilities.newBlob('\r\n--gnb--').getBytes();
+  var body = head.concat(Utilities.base64Decode(req.data)).concat(tail);
+  var f = JSON.parse(drive_('post', UPLOAD + '?uploadType=multipart&fields=id', body, 'multipart/related; boundary=gnb').getContentText());
+  return { ok: true, version: VERSION, file_id: f.id };
+}
+/* 写真を 1 枚読む（このプログラムが作ったファイルだけ読める） */
+function photoGet_(req) {
+  if (!/^[\w-]+$/.test(req.file_id || '')) return { ok: false, error: 'nofile' };
+  var r = drive_('get', DRIVE + '/' + req.file_id + '?alt=media');
+  return { ok: true, version: VERSION, mime: r.getHeaders()['Content-Type'] || 'image/jpeg', data: Utilities.base64Encode(r.getContent()) };
+}
+/* 写真の行が削除になったらゴミ箱へ、削除が取り消されたら戻す（ゴミ箱から 30 日は戻せる） */
+function photoTrash_(before, after) {
+  var id = after.file_id || before.file_id, was = !!before.deleted, now = !!after.deleted;
+  if (!id || was === now || !/^[\w-]+$/.test(id)) return;
+  try { drive_('patch', DRIVE + '/' + id, JSON.stringify({ trashed: now })); } catch (e) {}
 }
 
 /* Google カレンダー（既定のカレンダー）の予定を読む。5 分間は前の結果を使う */

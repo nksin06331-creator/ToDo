@@ -296,6 +296,22 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
 .note-ed .ttl{flex:1;min-width:0;flex-basis:160px;font-size:20px;font-weight:700;line-height:1.3}
 .note-ed .nb{display:flex;flex-direction:column;flex:1}
 .note-ed textarea.field{flex:0 0 auto;width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;min-height:max(360px,calc(100vh - 280px));resize:vertical;font-size:16px;line-height:1.6;overflow:hidden}
+/* 写真欄（タスク・案件・ノート）：自作。一覧の写真を押すと #061 で大きく見る */
+.ph{display:flex;flex-direction:column;gap:8px}
+.ph-h{display:flex;align-items:baseline;gap:8px}
+.ph-h small{font-size:12px;font-weight:500;color:var(--text-sub)}
+.ph-n{font-size:12px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.ph-th,.ph-add{position:relative;aspect-ratio:1;min-height:44px;border:0;padding:0;border-radius:12px;overflow:hidden;background:var(--inner);color:var(--text-sub)}
+.ph-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ph-th.is-none::before{content:'写真なし';position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--text-muted)}
+.ph-th:focus-visible,.ph-add:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ph-st{position:absolute;left:4px;bottom:4px;z-index:1;padding:0 8px;border-radius:999px;background:rgba(0,0,0,.6);color:#FFFFFF;font-size:12px;line-height:20px}
+.ph-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px dashed var(--ux-line-2);background:transparent;font-size:12px;font-weight:500}
+.ph-add:hover{background:var(--inner);color:var(--text)}
+.ph-add svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ph-note{margin:0;font-size:12px;line-height:1.4;color:var(--text-muted)}
+.note-ed .ph{margin-top:4px}
 .note-ed .meta{font-size:12px;color:var(--text-muted);font-variant-numeric:tabular-nums}
 .icon-q{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:6px;background:none;color:var(--text-sub)}
 .icon-q:hover{background:var(--inner);color:var(--text)}
@@ -616,6 +632,198 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
   window.addEventListener('pageshow', function () { place(true); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (raf) { cancelAnimationFrame(raf); raf = 0; } place(true); } });
   set('today', true);
+})();
+</script>
+
+<!-- Lucian UX/UI Prompt #061 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#061 -->
+<!-- 変更点：見本の写真一覧（カード）を外し、拡大して見る部分だけを使う。写真の一覧はタスク・案件・ノートの写真欄（GNPhoto.mount）が担い、そこから GNView.open で開く。カードの中ではなく画面全体に広げるため、外枠を画面に固定し、縮む先・広がる元の位置は一覧の写真の位置（getBoundingClientRect）から取る。SVG の絵の代わりに本物の写真（img、全体が見えるよう contain）を出す。見出しの文字を日本語・12〜16px・太さ 500/700 に。左上に「削除」ボタンを足した（押すと削除の確認を出す）。色は黒の面と白の文字のまま -->
+<style>
+.u061{position:fixed;inset:0;z-index:80;pointer-events:none;isolation:isolate}
+.u061-scrim{position:absolute;inset:0;z-index:5;background:#07070C;opacity:0;pointer-events:none;transition:opacity .45s}
+.u061.is-open .u061-scrim{opacity:var(--so,1);pointer-events:auto}
+.u061-view{position:absolute;z-index:6;left:0;top:0;width:100%;height:100%;overflow:hidden;visibility:hidden;touch-action:none}
+.u061.is-open .u061-view{visibility:visible;pointer-events:auto}
+.u061-img{position:absolute;inset:0;transform-origin:0 0;transition:transform .45s var(--ux-ease)}
+.u061-img.now{transition:none}
+.u061-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;user-select:none;-webkit-user-drag:none}
+.u061-img .u061-wait{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.7);font-size:14px}
+.u061-ui{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
+.u061.is-open.is-ready .u061-ui{opacity:1}
+.u061-x,.u061-del{position:absolute;top:calc(16px + env(safe-area-inset-top));height:44px;border:0;padding:0;display:grid;place-items:center;background:rgba(0,0,0,.4);color:#fff;pointer-events:auto;transition:transform .3s var(--ux-spring)}
+.u061-x{right:16px;width:44px;border-radius:50%}
+.u061-del{left:16px;grid-auto-flow:column;gap:4px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:500}
+.u061-x:active,.u061-del:active{transform:scale(.88)}
+.u061-x:focus-visible,.u061-del:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.u061-x svg,.u061-del svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.u061-cap{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;gap:12px;color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.4)}
+.u061-cap b{display:block;font-size:16px;font-weight:700;line-height:1.3}
+.u061-cap small{font-size:12px;font-weight:500;opacity:.85}
+.u061-cap em{flex:none;font-style:normal;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;padding:4px 8px;border-radius:999px;background:rgba(0,0,0,.35)}
+.u061-zoom{position:absolute;left:50%;top:calc(24px + env(safe-area-inset-top));transform:translateX(-50%);height:28px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;background:rgba(0,0,0,.4);color:#fff;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s}
+.u061.is-zoom .u061-zoom{opacity:1}
+</style>
+<div class="ux u061">
+  <div class="u061-scrim" aria-hidden="true"></div>
+  <div class="u061-view" role="dialog" aria-modal="true" aria-label="写真を見る" aria-hidden="true">
+    <div class="u061-img"></div>
+    <div class="u061-ui"><span class="u061-zoom">2倍</span><button class="u061-del" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>削除</button><button class="u061-x" type="button" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="u061-cap" aria-live="polite"><span><small></small><b></b></span><em></em></div></div>
+  </div>
+</div>
+<script>
+/* 変更点（追記）：外から開けるよう window.GNView = { open, close } にした。open(写真の一覧, 何枚目か)。一覧の各要素は { id, title, sub, el（一覧の写真のボタン）, load（画像の URL を返す Promise）} */
+window.GNView = (function () {
+  var root = document.currentScript.previousElementSibling;
+  var view = root.querySelector('.u061-view'), img = root.querySelector('.u061-img');
+  var scrim = root.querySelector('.u061-scrim'), xBtn = root.querySelector('.u061-x'), delBtn = root.querySelector('.u061-del'), cap = root.querySelector('.u061-cap');
+  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var P = [], back = null;
+  function art(p) {
+    var box = document.createElement('div'); box.className = 'u061-wait'; box.textContent = '読み込み中…';
+    p.load().then(function (u) {
+      var im = new Image(); im.alt = p.title; im.src = u; im.draggable = false;
+      if (P[cur] === p) { img.innerHTML = ''; img.appendChild(im); }
+    }, function () { box.textContent = '写真を読み込めませんでした'; });
+    return box;
+  }
+  var cur = -1, isOpen = false, z = 1, tx = 0, ty = 0;
+  function rectOf(i) {
+    var t = P[i] && P[i].el; if (!t || !t.isConnected) return null;
+    var r = t.getBoundingClientRect(); if (!r.width) return null;
+    return { l: r.left, t: r.top, w: r.width, h: r.height };
+  }
+  function caption() {
+    cap.querySelector('small').textContent = P[cur].sub || '';
+    cap.querySelector('b').textContent = P[cur].title || '';
+    cap.querySelector('em').textContent = (cur + 1) + ' / ' + P.length;
+  }
+  function setZoom(nz, ox, oy) {
+    var W = view.clientWidth, H = view.clientHeight;
+    if (nz > 1) { tx = Math.min(0, Math.max(W - W * nz, ox - (ox - tx) * nz / z)); ty = Math.min(0, Math.max(H - H * nz, oy - (oy - ty) * nz / z)); }
+    else { tx = 0; ty = 0; }
+    z = nz;
+    img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + z + ')';
+    root.classList.toggle('is-zoom', z > 1);
+  }
+  function morph(from, to, done) {
+    var full = { l: 0, t: 0, w: root.clientWidth, h: root.clientHeight };
+    var a = from || full, b = to || full;
+    if (rm || (!from && !to)) { done && done(); return; }
+    view.animate([
+      { left: a.l + 'px', top: a.t + 'px', width: a.w + 'px', height: a.h + 'px', borderRadius: from ? '12px' : '0px' },
+      { left: b.l + 'px', top: b.t + 'px', width: b.w + 'px', height: b.h + 'px', borderRadius: to ? '12px' : '0px' }
+    ], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = function () { done && done(); };
+  }
+  function away(i, on) { var e = P[i] && P[i].el; if (e) e.style.opacity = on ? '0' : ''; }
+  function open(list, i) {
+    if (isOpen || !list.length) return;
+    P = list; back = document.activeElement;
+    isOpen = true; cur = i;
+    img.innerHTML = ''; img.appendChild(art(P[i]));
+    setZoom(1);
+    caption();
+    root.classList.add('is-open');
+    view.setAttribute('aria-hidden', 'false');
+    away(i, true);
+    morph(rectOf(i), null, function () { root.classList.add('is-ready'); xBtn.focus({ preventScroll: true }); });
+  }
+  function close(quick) {
+    if (!isOpen) return;
+    var i = cur;
+    root.classList.remove('is-ready', 'is-zoom');
+    setZoom(1);
+    view.style.transform = '';
+    root.style.removeProperty('--so');
+    scrim.style.opacity = '0';
+    function end() {
+      isOpen = false;
+      root.classList.remove('is-open');
+      scrim.style.opacity = '';
+      view.setAttribute('aria-hidden', 'true');
+      away(i, false);
+      if (back && back.isConnected) back.focus({ preventScroll: true });
+    }
+    if (quick) end(); else morph(null, rectOf(i), end);
+  }
+  function go(d) {
+    if (!isOpen || P.length < 2) return;
+    var n = (cur + d + P.length) % P.length;
+    away(cur, false);
+    cur = n;
+    away(cur, true);
+    setZoom(1);
+    if (!rm) img.animate([{ transform: 'translateX(' + (d * 40) + 'px)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    img.innerHTML = ''; img.appendChild(art(P[n]));
+    caption();
+  }
+  xBtn.addEventListener('click', function () { close(); });
+  scrim.addEventListener('click', function () { close(); });
+  delBtn.addEventListener('click', function () { var p = P[cur]; close(true); document.dispatchEvent(new CustomEvent('gn:ask-delete', { detail: { kind: 'photo', id: p.id } })); });
+  view.addEventListener('dblclick', function (e) {
+    if (e.target.closest('button')) return;
+    var r = view.getBoundingClientRect(), k = view.clientWidth / r.width;
+    img.classList.remove('now');
+    setZoom(z > 1 ? 1 : 2, (e.clientX - r.left) * k, (e.clientY - r.top) * k);
+  });
+  view.addEventListener('wheel', function (e) {
+    if (!isOpen) return;
+    e.preventDefault();
+    var r = view.getBoundingClientRect(), k = view.clientWidth / r.width;
+    img.classList.add('now');
+    setZoom(Math.max(1, Math.min(3, z * (e.deltaY < 0 ? 1.12 : 0.89))), (e.clientX - r.left) * k, (e.clientY - r.top) * k);
+  }, { passive: false });
+  var sx = 0, sy = 0, ox = 0, oy = 0, mode = '';
+  view.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('button') || !isOpen) return;
+    sx = e.clientX; sy = e.clientY; ox = tx; oy = ty; mode = 'wait';
+    view.setPointerCapture(e.pointerId);
+  });
+  view.addEventListener('pointermove', function (e) {
+    if (!mode) return;
+    var r = view.getBoundingClientRect(), k = view.clientWidth / r.width;
+    var dx = (e.clientX - sx) * k, dy = (e.clientY - sy) * k;
+    if (mode === 'wait' && Math.hypot(dx, dy) > 6) mode = z > 1 ? 'pan' : Math.abs(dy) > Math.abs(dx) ? 'down' : 'side';
+    if (mode === 'pan') {
+      img.classList.add('now');
+      var W = view.clientWidth, H = view.clientHeight;
+      tx = Math.min(0, Math.max(W - W * z, ox + dx)); ty = Math.min(0, Math.max(H - H * z, oy + dy));
+      img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + z + ')';
+    } else if (mode === 'down') {
+      var d = Math.max(0, dy);
+      view.style.transform = 'translateY(' + d + 'px) scale(' + (1 - d / 1600) + ')';
+      root.style.setProperty('--so', Math.max(0.2, 1 - d / 300).toFixed(2));
+    } else if (mode === 'side') {
+      img.classList.add('now');
+      img.style.transform = 'translateX(' + dx * 0.5 + 'px)';
+    }
+  });
+  function up(e) {
+    if (!mode) return;
+    var r = view.getBoundingClientRect(), k = view.clientWidth / r.width;
+    var dx = (e.clientX - sx) * k, dy = (e.clientY - sy) * k, m = mode;
+    mode = '';
+    img.classList.remove('now');
+    if (m === 'down') {
+      if (dy > 110) { close(); return; }
+      view.style.transition = 'transform .4s cubic-bezier(.34,1.4,.64,1)';
+      view.style.transform = '';
+      root.style.removeProperty('--so');
+      setTimeout(function () { view.style.transition = ''; }, 420);
+    } else if (m === 'side') {
+      img.style.transform = '';
+      if (Math.abs(dx) > 70) go(dx < 0 ? 1 : -1);
+    }
+  }
+  view.addEventListener('pointerup', up);
+  view.addEventListener('pointercancel', up);
+  root.addEventListener('keydown', function (e) {
+    if (!isOpen) return;
+    e.stopPropagation();
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    else if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === xBtn ? delBtn : xBtn).focus(); }
+  });
+  return { open: open, close: close, isOpen: function () { return isOpen; } };
 })();
 </script>
 
@@ -1435,6 +1643,7 @@ textarea.u273-in{min-height:132px;resize:vertical}
       field('期限', '<input type="date" class="u273-in" data-k="due">') + quick('due', true) +
       '<p class="u273-due"></p>' +
       field('メモ', '<textarea class="u273-in" data-k="memo" placeholder="手順や連絡先など"></textarea>') +
+      '<div class="ph-box"></div>' +
       '<div class="u273-foot"><small></small><button type="button" class="u273-del">' + TRASH + '削除</button></div>';
     var q = function (k) { return d.querySelector('[data-k="' + k + '"]'); }, dl = d.querySelector('.u273-due');
     q('text').value = t.text; q('due').value = t.due; q('memo').value = t.memo || ''; q('sd').value = sch.date; q('st').value = sch.time;
@@ -1457,6 +1666,7 @@ textarea.u273-in{min-height:132px;resize:vertical}
     q('sd').addEventListener('change', sched); q('st').addEventListener('change', sched);
     d.querySelector('.u273-del').addEventListener('click', function () { document.dispatchEvent(new CustomEvent('gn:ask-delete', { detail: { kind: 'task', id: id } })); });
     wireQuick(d);
+    GNPhoto.mount(d.querySelector('.ph-box'), 'task', id);
     return d;
   }
   function eventPage(d, id) {
@@ -1962,7 +2172,7 @@ var GN = (function () {
   function normSched(s) { s = String(s || '').trim().replace('T', ' '); var m = s.match(/^(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}))?/); return m ? m[1] + (m[2] ? ' ' + m[2] : '') : ''; }
   function emit(n, d) { document.dispatchEvent(new CustomEvent(n, { detail: d || {} })); }
   function blank() {
-    return { version: 1, last_open_date: ymd(new Date()), last_reset: '', routines: [], tasks: [], notes: [], calendar_events: [], daily_history: {}, links: [], shortcut_settings: { names: {}, order: [] }, imported_legacy: true };
+    return { version: 1, last_open_date: ymd(new Date()), last_reset: '', routines: [], tasks: [], notes: [], calendar_events: [], daily_history: {}, links: [], photos: [], shortcut_settings: { names: {}, order: [] }, imported_legacy: true };
   }
   function arr(v) { return Array.isArray(v) ? v.filter(function (x) { return x && typeof x === 'object'; }) : []; }
   function byOrder(a, b) { return (Number.isInteger(a.order) ? a.order : 1e9) - (Number.isInteger(b.order) ? b.order : 1e9); }
@@ -2002,6 +2212,8 @@ var GN = (function () {
     d.links = arr(d.links);
     d.links.forEach(function (l) { l.id = String(l.id || newId()); l.title = String(l.title || ''); l.url = String(l.url || ''); l.group = String(l.group || ''); l.created_at = String(l.created_at || nowIso()); });
     d.links.sort(byOrder).forEach(function (l, i) { l.order = i; });
+    d.photos = arr(d.photos).filter(function (x) { return x && x.owner; });
+    d.photos.forEach(function (x) { x.id = String(x.id || newId()); x.owner = String(x.owner); x.owner_type = x.owner_type === 'note' ? 'note' : 'task'; x.file_id = String(x.file_id || ''); x.name = String(x.name || ''); x.taken_at = String(x.taken_at || ''); x.created_at = String(x.created_at || nowIso()); });
     return d;
   }
   /* 以前のタスクボード（taskboard.v1）からの引き継ぎ */
@@ -2119,10 +2331,11 @@ var GN = (function () {
     tasks: function () { return data.tasks.filter(function (t) { return t.category === 'タスク'; }); },
     projects: function () { return data.tasks.filter(function (t) { return t.category === '案件'; }).sort(byOrder); },
     nameOf: function (kind, id) {
+      if (kind === 'photo') { var ph = api.findPhoto(id); return ph ? '写真' + (ph.taken_at ? '（' + ph.taken_at + '）' : '') : null; }
       var x = kind === 'event' ? findEvent(id) : kind === 'note' ? findNote(id) : kind === 'link' ? api.findLink(id) : find(id);
       return x ? (kind === 'task' ? x.text : x.title) : null;
     },
-    kindLabel: function (kind, id) { return kind === 'event' ? '予定' : kind === 'note' ? 'ノート' : kind === 'link' ? 'リンク' : find(id).category; },
+    kindLabel: function (kind, id) { return kind === 'event' ? '予定' : kind === 'note' ? 'ノート' : kind === 'link' ? 'リンク' : kind === 'photo' ? '写真' : find(id).category; },
     snapshot: function () { return JSON.stringify(data); },
     restore: function (s) { data = normalize(JSON.parse(s)); commit(); },
     replace: function (d) { data = normalize(d); rollDaily(); resetChecks(); commit(); },
@@ -2131,8 +2344,10 @@ var GN = (function () {
     applyRemote: function (r) {
       var p = { tasks: r.tasks, routines: r.routines, notes: r.notes, calendar_events: r.events, daily_history: r.history };
       if (Array.isArray(r.links)) p.links = r.links;
+      /* 写真：送り終わっていない手元の写真（file_id が空）は、届いた分に足して残す */
+      if (Array.isArray(r.photos)) { var got = {}; r.photos.forEach(function (x) { got[x.id] = 1; }); p.photos = r.photos.concat(data.photos.filter(function (x) { return !x.file_id && !got[x.id]; })); }
       var d = normalize(Object.assign({}, data, p));
-      var pick = function (x) { return JSON.stringify([x.tasks, x.routines, x.notes, x.calendar_events, x.daily_history, x.links]); };
+      var pick = function (x) { return JSON.stringify([x.tasks, x.routines, x.notes, x.calendar_events, x.daily_history, x.links, x.photos]); };
       if (pick(d) === pick(data)) return false;
       data = d; commit(); return true;
     },
@@ -2149,7 +2364,7 @@ var GN = (function () {
       Object.assign(t, patch); commit();
     },
     toggleTask: function (id, v) { var t = find(id); if (t) { setDone(t, v); commit(); } },
-    removeTask: function (id) { data.tasks = data.tasks.filter(function (t) { return t.id !== id; }); commit(); },
+    removeTask: function (id) { data.tasks = data.tasks.filter(function (t) { return t.id !== id; }); data.photos = data.photos.filter(function (x) { return x.owner !== id; }); commit(); },
     arrangeProjects: function (order) {
       order.forEach(function (o, i) { var t = find(o.id); if (!t) return; t.order = i; if (t.progress !== o.progress) setProgress(t, o.progress); });
       commit();
@@ -2182,7 +2397,14 @@ var GN = (function () {
       if (n.pinned) { var m = -1; data.notes.forEach(function (o) { if (o.pinned && o.id !== id && Number.isInteger(o.pin_order)) m = Math.max(m, o.pin_order); }); n.pin_order = m + 1; } else delete n.pin_order;
       commit();
     },
-    removeNote: function (id) { data.notes = data.notes.filter(function (n) { return n.id !== id; }); commit(); },
+    removeNote: function (id) { data.notes = data.notes.filter(function (n) { return n.id !== id; }); data.photos = data.photos.filter(function (x) { return x.owner !== id; }); commit(); },
+    /* 写真：記録（どのタスク・ノートの写真か、ドライブのファイル id）だけを持つ。画像そのものは GNPhoto が端末とドライブに置く */
+    photos: function (owner) { return data.photos.filter(function (x) { return x.owner === owner; }).sort(function (a, b) { return a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0; }); },
+    allPhotos: function () { return data.photos.slice(); },
+    findPhoto: function (id) { return data.photos.filter(function (x) { return x.id === id; })[0]; },
+    addPhoto: function (p) { var x = Object.assign({ id: newId(), owner: '', owner_type: 'task', file_id: '', name: '', taken_at: '', created_at: nowIso() }, p); data.photos.push(x); commit(); return x; },
+    updatePhoto: function (id, patch) { var x = api.findPhoto(id); if (x) { Object.assign(x, patch); commit(); } },
+    removePhoto: function (id) { data.photos = data.photos.filter(function (x) { return x.id !== id; }); commit(); },
     links: function () { return data.links.slice().sort(byOrder); },
     findLink: function (id) { return data.links.filter(function (l) { return l.id === id; })[0]; },
     addLink: function (p) { var l = Object.assign({ id: newId(), title: '', url: '', group: '', order: data.links.length, created_at: nowIso() }, p); data.links.push(l); commit(); return l; },
@@ -2360,7 +2582,7 @@ var GNSheet = (function () {
   function readJ(k) { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } }
   var cfg = readJ(CK) || {}, base = readJ(BK) || {};
   /* リンク集は新しい Code.gs だけが扱う。スプレッドシート側が「リンク」を返してくるまでは送らず、手元のリンクもそのまま残す */
-  function types() { return cfg.links ? TYPES.concat(['links']) : TYPES; }
+  function types() { var t = TYPES.slice(); if (cfg.links) t.push('links'); if (cfg.photos) t.push('photos'); return t; }
   var state = 'off', msg = '', busy = false, again = false, timer = 0, applying = false, choice = null;
   function saveCfg() { localStorage.setItem(CK, JSON.stringify(cfg)); }
   function saveBase() { localStorage.setItem(BK, JSON.stringify(base)); }
@@ -2373,6 +2595,8 @@ var GNSheet = (function () {
     d.calendar_events.forEach(function (o) { m['events:' + o.id] = { t: 'events', id: o.id, o: o }; });
     Object.keys(d.daily_history).forEach(function (k) { var o = d.daily_history[k]; if (o && typeof o === 'object') m['history:' + k] = { t: 'history', id: k, o: o }; });
     if (cfg.links) d.links.forEach(function (o) { m['links:' + o.id] = { t: 'links', id: o.id, o: o }; });
+    /* 写真はドライブに送り終わったもの（file_id があるもの）だけを記録として送る */
+    if (cfg.photos) d.photos.forEach(function (o) { if (o.file_id) m['photos:' + o.id] = { t: 'photos', id: o.id, o: o }; });
     return m;
   }
   function wire(e) { return e.t === 'history' ? Object.assign({ id: e.id }, e.o) : e.o; }
@@ -2393,6 +2617,13 @@ var GNSheet = (function () {
     setup: 'スプレッドシート側で setup がまだ実行されていません'
   };
   function errText(e) { return ERR[e.message] || 'スプレッドシート側でエラーが起きました（' + e.message + '）'; }
+  /* 写真の送り・受け取り（同期とは別の呼び出し） */
+  function op(body) {
+    if (!cfg.on) return Promise.reject(new Error('off'));
+    return fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: cfg.key }, body)) })
+      .then(function (r) { return r.text(); }, function () { throw new Error('net'); })
+      .then(function (t) { var v; try { v = JSON.parse(t); } catch (e) { throw new Error('html'); } if (!v || !v.ok) throw new Error(v && v.error || 'bad'); return v; });
+  }
   function post(changes) {
     return fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: cfg.key, changes: changes }) })
       .then(function (r) { return r.text(); }, function () { throw new Error('net'); })
@@ -2415,6 +2646,7 @@ var GNSheet = (function () {
   function merge(srv, sent) {
     var cur = collect(), out = { tasks: [], routines: [], notes: [], events: [], history: {} }, nb = {}, seen = {}, adopt = [];
     if (cfg.links) out.links = [];
+    if (cfg.photos) out.photos = [];
     function put(t, id, o) { if (t === 'history') out.history[id] = o; else out[t].push(o); }
     types().forEach(function (t) {
       (srv[t] || []).forEach(function (s) {
@@ -2436,6 +2668,7 @@ var GNSheet = (function () {
     adopt.forEach(function (k) { if (now[k]) nb[k].l = js(now[k]); else delete nb[k]; });
     base = nb; saveBase();
     if (!cfg.links && Array.isArray(srv.links)) { cfg.links = true; saveCfg(); again = true; }
+    if (!cfg.photos && Array.isArray(srv.photos)) { cfg.photos = true; saveCfg(); again = true; GN.emit('gn:photos'); }
   }
   function sync() {
     if (!cfg.on || choice) return Promise.resolve();
@@ -2476,6 +2709,7 @@ var GNSheet = (function () {
     return post(empty).then(function (srv) {
       busy = false; cfg.on = true; saveCfg(); saveBase();
       if (Array.isArray(srv.links)) { cfg.links = true; saveCfg(); }
+      if (Array.isArray(srv.photos)) { cfg.photos = true; saveCfg(); }
       var sEmpty = types().every(function (t) { return !(srv[t] || []).some(function (x) { return !x.deleted; }); });
       if (sEmpty || !Object.keys(collect()).length) return sync();
       choice = srv; set('choose');
@@ -2485,7 +2719,7 @@ var GNSheet = (function () {
   function resolve(how) {
     var srv = choice; if (!srv) return Promise.resolve();
     choice = null; base = {};
-    if (how === 'sheet') { applying = true; try { GN.applyRemote({ tasks: [], routines: [], notes: [], events: [], history: {}, links: cfg.links ? [] : undefined }); } finally { applying = false; } }
+    if (how === 'sheet') { applying = true; try { GN.applyRemote({ tasks: [], routines: [], notes: [], events: [], history: {}, links: cfg.links ? [] : undefined, photos: cfg.photos ? [] : undefined }); } finally { applying = false; } }
     if (how === 'local') {
       var m = collect();
       Object.keys(m).forEach(function (k) { base[k] = { l: 'x', u: '9999' }; });
@@ -2505,6 +2739,9 @@ var GNSheet = (function () {
   return {
     init: function () { if (cfg.on) { set('ok'); sync(); } else set('off'); },
     connect: connect, syncNow: sync, resolve: resolve, disconnect: disconnect, info: info,
+    photosReady: function () { return !!cfg.on && !!cfg.photos && !choice; },
+    putPhoto: function (p) { return op({ op: 'photoPut', id: p.id, name: p.name, mime: p.mime, data: p.data }).then(function (v) { return v.file_id; }); },
+    getPhoto: function (fileId) { return op({ op: 'photoGet', file_id: fileId }); },
     /* 携帯で読み取る接続用のリンク。合言葉は # のあとに入れるので、ページを開いてもサーバーには送られない */
     link: function () {
       var id = cfg.on && (cfg.url.match(/\/macros\/s\/([\w-]+)\/exec$/) || [])[1];
@@ -2512,6 +2749,154 @@ var GNSheet = (function () {
     },
     same: function (url, key) { return !!cfg.on && cfg.url === url && cfg.key === key; }
   };
+})();
+
+/* ===== 写真：縮めて端末に置き、Google ドライブへ送り、一覧に出す：自作（部品ではない処理部分。拡大は #061） ===== */
+var GNPhoto = (function () {
+  var MAX = 1600, Q = 0.82, PICK_MAX = 10;
+  var urls = {}, loading = {}, sending = {}, failed = {}, pumping = false;
+  /* 端末の中の保存場所（IndexedDB）。写真の画像そのものを id で置く */
+  var dbp = null;
+  function db() {
+    if (!dbp) dbp = new Promise(function (res, rej) {
+      if (!window.indexedDB) { rej(new Error('noidb')); return; }
+      var r = indexedDB.open('gyomu-note-photos', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('img'); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+    return dbp;
+  }
+  function tx(mode, fn) {
+    return db().then(function (d) {
+      return new Promise(function (res, rej) {
+        var t = d.transaction('img', mode), q = fn(t.objectStore('img'));
+        t.oncomplete = function () { res(q && q.result); };
+        t.onerror = t.onabort = function () { rej(t.error); };
+      });
+    });
+  }
+  function getBlob(id) { return tx('readonly', function (s) { return s.get(id); }); }
+  function putBlob(id, b) { return tx('readwrite', function (s) { return s.put(b, id); }); }
+  /* 写真を長い辺 1600px の JPEG に縮める（向きは写真の情報どおりに直す） */
+  function viaImg(file) {
+    return new Promise(function (res, rej) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { rej(new Error('img')); }; im.src = u; });
+  }
+  function shrink(file) {
+    var load = window.createImageBitmap ? createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function () { return viaImg(file); }) : viaImg(file);
+    return load.then(function (im) {
+      var w = im.width, h = im.height, k = Math.min(1, MAX / Math.max(w, h)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      return new Promise(function (res, rej) { c.toBlob(function (b) { if (b) res(b); else rej(new Error('blob')); }, 'image/jpeg', Q); });
+    });
+  }
+  function b64(blob) {
+    return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(',')[1] || ''); }; r.onerror = function () { rej(r.error); }; r.readAsDataURL(blob); });
+  }
+  function unb64(s, mime) { var bin = atob(s), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: mime || 'image/jpeg' }); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function stamp(t) { var d = new Date(t || Date.now()); return GN.ymd(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function changed() { GN.emit('gn:photos'); }
+
+  /* 選んだ・撮った写真を足す */
+  function add(owner, ownerType, files) {
+    files = Array.prototype.filter.call(files || [], function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || ''); });
+    if (!files.length) { GN.emit('gn:toast', { msg: '写真のファイルを選んでください', fail: true }); return Promise.resolve(0); }
+    if (files.length > PICK_MAX) { GN.emit('gn:toast', { msg: '一度に追加できるのは ' + PICK_MAX + ' 枚までです。最初の ' + PICK_MAX + ' 枚を追加します' }); files = files.slice(0, PICK_MAX); }
+    var n = 0;
+    return files.reduce(function (p, f) {
+      return p.then(function () {
+        return shrink(f).then(function (blob) {
+          var taken = stamp(f.lastModified), rec = { id: (Date.now().toString(16) + Math.random().toString(16).slice(2)).slice(0, 12), owner: owner, owner_type: ownerType, name: 'photo-' + taken.replace(/[- :]/g, '') + '.jpg', taken_at: taken };
+          return putBlob(rec.id, blob).then(function () { GN.addPhoto(rec); n++; });
+        }).catch(function () { GN.emit('gn:toast', { msg: '「' + (f.name || '写真') + '」を読み込めませんでした', fail: true }); });
+      });
+    }, Promise.resolve()).then(function () {
+      if (n) GN.emit('gn:toast', { msg: '写真を ' + n + ' 枚追加しました' });
+      changed(); pump(); return n;
+    });
+  }
+  /* まだドライブに送っていない写真を、1 枚ずつ送る */
+  function pump() {
+    if (pumping || !GNSheet.photosReady()) return;
+    var todo = GN.allPhotos().filter(function (x) { return !x.file_id && !failed[x.id]; });
+    if (!todo.length) return;
+    pumping = true;
+    var x = todo[0]; sending[x.id] = true; changed();
+    getBlob(x.id).then(function (blob) {
+      if (!blob) throw new Error('noblob');
+      return b64(blob).then(function (data) { return GNSheet.putPhoto({ id: x.id, name: x.name, mime: 'image/jpeg', data: data }); });
+    }).then(function (fid) {
+      delete sending[x.id];
+      if (GN.findPhoto(x.id)) GN.updatePhoto(x.id, { file_id: fid });
+    }, function (e) {
+      delete sending[x.id]; failed[x.id] = e && e.message || 'x';
+      setTimeout(function () { delete failed[x.id]; pump(); }, 60000);
+    }).then(function () { pumping = false; changed(); pump(); });
+  }
+  /* 画像の URL。端末に無ければドライブから取って端末に置く */
+  function url(x) {
+    if (urls[x.id]) return Promise.resolve(urls[x.id]);
+    if (loading[x.id]) return loading[x.id];
+    loading[x.id] = getBlob(x.id).catch(function () { return null; }).then(function (blob) {
+      if (blob) return blob;
+      if (!x.file_id || !GNSheet.photosReady()) throw new Error('none');
+      return GNSheet.getPhoto(x.file_id).then(function (v) { var b = unb64(v.data, v.mime); return putBlob(x.id, b).catch(function () {}).then(function () { return b; }); });
+    }).then(function (blob) { urls[x.id] = URL.createObjectURL(blob); return urls[x.id]; })
+      .finally(function () { delete loading[x.id]; });
+    return loading[x.id];
+  }
+  function status(x) {
+    if (x.file_id) return '';
+    if (sending[x.id]) return '送信中';
+    if (!GNSheet.info().on) return 'この端末だけ';
+    if (!GNSheet.photosReady()) return '送信待ち';
+    return failed[x.id] ? '送れません' : '送信待ち';
+  }
+
+  /* 写真欄を el に作る。写真が変わるたびに作り直す（el が画面から外れたら止まる） */
+  var CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z"/><circle cx="12" cy="13" r="3.2"/></svg>';
+  function mount(el, ownerType, owner) {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.hidden = true;
+    function draw() {
+      var list = GN.photos(owner);
+      el.className = 'ph';
+      el.innerHTML = '<div class="ph-h"><small>写真</small><span class="ph-n"></span></div><div class="ph-grid"></div><p class="ph-note"></p>';
+      el.querySelector('.ph-n').textContent = list.length ? list.length + '枚' : '';
+      var grid = el.querySelector('.ph-grid'), items = [];
+      list.forEach(function (x, i) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'ph-th';
+        b.setAttribute('aria-label', '写真 ' + (i + 1) + (x.taken_at ? '（' + x.taken_at + '）' : '') + 'を大きく見る');
+        var st = status(x);
+        if (st) { var s = document.createElement('span'); s.className = 'ph-st'; s.textContent = st; b.appendChild(s); }
+        url(x).then(function (u) { var im = new Image(); im.alt = ''; im.src = u; b.insertBefore(im, b.firstChild); }, function () { b.classList.add('is-none'); });
+        b.addEventListener('click', function () { GNView.open(items, i); });
+        items.push({ id: x.id, title: x.taken_at ? x.taken_at.replace(/-/g, '/') : '写真', sub: GN.nameOf(x.owner_type === 'note' ? 'note' : 'task', owner) || '', el: b, load: function () { return url(x); } });
+        grid.appendChild(b);
+      });
+      var add = document.createElement('button'); add.type = 'button'; add.className = 'ph-add';
+      add.innerHTML = CAM + '<span>写真を追加</span>';
+      add.addEventListener('click', function () { inp.click(); });
+      grid.appendChild(add); el.appendChild(inp);
+      var note = el.querySelector('.ph-note'), info = GNSheet.info();
+      note.textContent = !info.on ? '同期していないので、写真はこの端末だけに保存されます'
+        : !GNSheet.photosReady() ? '写真をほかの端末と共有するには、スプレッドシート側のプログラムを新しい版にしてください（README の「写真」）' : '';
+      note.hidden = !note.textContent;
+    }
+    inp.addEventListener('change', function () { var f = inp.files; if (f && f.length) add(owner, ownerType, f).then(function () { inp.value = ''; }); });
+    var sig = '';
+    function sign() { return JSON.stringify(GN.photos(owner).map(function (x) { return [x.id, x.file_id, status(x)]; })) + GNSheet.photosReady(); }
+    function onChange() {
+      if (!el.isConnected) { document.removeEventListener('gn:photos', onChange); document.removeEventListener('gn:change', onChange); document.removeEventListener('gn:sync', onChange); return; }
+      var s = sign(); if (s !== sig) { sig = s; draw(); }
+    }
+    document.addEventListener('gn:photos', onChange); document.addEventListener('gn:change', onChange); document.addEventListener('gn:sync', onChange);
+    sig = sign(); draw();
+  }
+  document.addEventListener('gn:sync', function (e) { if (e.detail && e.detail.state === 'ok') pump(); });
+  document.addEventListener('gn:photos', function () { pump(); });
+  return { add: add, mount: mount, url: url, pump: pump, status: status };
 })();
 
 /* ===== 各画面の描画とつなぎ：自作 ===== */
@@ -2876,7 +3261,7 @@ var GNSheet = (function () {
     noteEdId = n.id;
     ed.innerHTML = '<div class="head"><span class="kind"></span><input class="field ttl" maxlength="200" placeholder="タイトル" aria-label="タイトル">' +
       '<button type="button" class="icon-q" data-a="pin" aria-label="一覧の上に固定">' + PIN + '</button>' +
-      '<button type="button" class="btn-q" data-a="copy">コピー</button><button type="button" class="btn-q" data-a="del">削除</button></div><div class="nb"></div><span class="meta"></span>';
+      '<button type="button" class="btn-q" data-a="copy">コピー</button><button type="button" class="btn-q" data-a="del">削除</button></div><div class="nb"></div><div class="ph-box"></div><span class="meta"></span>';
     ed.querySelector('.kind').textContent = n.type === 'checklist' ? 'チェックリスト' : 'ノート';
     var ttl = ed.querySelector('.ttl'); ttl.value = n.title;
     ttl.addEventListener('input', function () { GN.updateNote(n.id, { title: ttl.value }, true); renderNoteList(); });
@@ -2911,6 +3296,7 @@ var GNSheet = (function () {
       nb.appendChild(add);
       if (keep) add.querySelector('input').focus();
     }
+    GNPhoto.mount(ed.querySelector('.ph-box'), 'note', n.id);
   }
   function renderNotes() {
     if (noteSel && !GN.findNote(noteSel)) noteSel = null;
@@ -3055,6 +3441,7 @@ var GNSheet = (function () {
   document.addEventListener('gn:delete', function (e) {
     var det = e.detail, name = GN.nameOf(det.kind, det.id), snap = GN.snapshot();
     if (name === null) return;
+    if (det.kind === 'photo') { GN.removePhoto(det.id); GN.emit('gn:toast', { msg: name + 'を削除しました', undo: function () { GN.restore(snap); } }); return; }
     GN.emit('gn:close-panel');
     if (det.kind === 'event') GN.removeEvent(det.id); else if (det.kind === 'note') GN.removeNote(det.id); else if (det.kind === 'link') GN.removeLink(det.id); else GN.removeTask(det.id);
     GN.emit('gn:toast', { msg: '「' + (name || '無題') + '」を削除しました', undo: function () { GN.restore(snap); } });
