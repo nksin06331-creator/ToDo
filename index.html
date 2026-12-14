@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>タスクボード</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<!--
+  タスクボード（1ファイルで動く期限管理ボード）
+  データ形式は README の「tasks.json の形式」を参照。将来 AI（Claude・Muse など）が同じ形式を読み書きする前提。
+  操作部品は Lucian UX/UI Prompt（MIT License (c) 2026 Seokwoooo）を移植。部品ごとに先頭へライセンスと変更点を記載。
+-->
+<style>
+/* ===== 共通トークン（Personal UI/UX v3.3 すりガラスA）と画面全体の配置：自作 ===== */
+:root{
+  color-scheme:dark;
+  --scene:radial-gradient(120% 90% at 0% 0%,#FF7A59 0%,transparent 55%),radial-gradient(90% 90% at 100% 20%,#7B5CFF 0%,transparent 55%),radial-gradient(100% 80% at 50% 100%,#00B3FF 0%,transparent 60%),#1A1033;
+  --glass:rgba(255,255,255,.14);
+  --glass-edge:rgba(255,255,255,.28);
+  --inner:rgba(255,255,255,.12);
+  --inner-edge:rgba(255,255,255,.16);
+  --text:#FFFFFF;
+  --text-sub:rgba(255,255,255,.70);
+  --text-muted:rgba(255,255,255,.55);
+  --accent:#5CC8FF; /* 予定表の青ペン。期限の赤・オレンジとまぎれない色 */
+  --accent-ink:#1A1033;
+  --ok:#34FF9A; --ng:#FF5A6E;
+  --u1:#FFD8A8; --u2:#FFA94D; --u3:#FF8A00; --u4:#E8590C;
+  /* Lucian --ux-* の割り当て */
+  --ux-page:#1A1033;
+  --ux-surface:rgba(255,255,255,.12);
+  --ux-surface-2:rgba(255,255,255,.10);
+  --ux-surface-3:rgba(255,255,255,.18);
+  --ux-ink:#FFFFFF;
+  --ux-ink-2:rgba(255,255,255,.70);
+  --ux-ink-3:rgba(255,255,255,.55);
+  --ux-line:rgba(255,255,255,.16);
+  --ux-line-2:rgba(255,255,255,.28);
+  --ux-accent:#5CC8FF;
+  --ux-accent-2:#5CC8FF;
+  --ux-accent-soft:rgba(92,200,255,.16);
+  --ux-accent-ink:#1A1033;
+  --ux-mint:#34FF9A;
+  --ux-warn:#FFA94D;
+  --ux-danger:#FF5A6E;
+  --ux-shadow:rgba(0,0,0,.2);
+  --ux-shadow-strong:rgba(0,0,0,.3);
+  --ux-ease:cubic-bezier(.2,.8,.2,1);
+  --ux-spring:cubic-bezier(.34,1.45,.64,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+.ux,.ux *,.ux *::before,.ux *::after{box-sizing:border-box}
+html{background:#1A1033}
+body{margin:0;min-height:100vh;background:var(--scene);color:var(--text);font-family:"Noto Sans JP",system-ui,sans-serif;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,h4,h5{font-feature-settings:"palt";line-height:1.3}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1280px;margin:0 auto;padding:24px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.top h1{margin:0;font-size:20px;font-weight:700}
+.top .today{color:var(--text-sub);font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border:1px solid var(--inner-edge);border-radius:999px;background:var(--inner);color:var(--text);font-size:14px;font-weight:500;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.18)}
+.btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn-main{margin-left:auto;border-color:transparent;background:var(--accent);color:var(--accent-ink);font-weight:700}
+.btn-main:hover{background:#7DD4FF}
+.main{padding:24px;border-radius:16px;background:var(--glass);border:1px solid var(--glass-edge);box-shadow:0 20px 60px rgba(0,0,0,.3);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%)}
+.bar{display:flex;align-items:center;gap:12px;margin:24px 0 16px}
+.side{margin-top:32px}
+.side h2{margin:0 0 12px;font-size:16px;font-weight:700}
+.side-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.side p{margin:0 0 12px;color:var(--text-sub)}
+.side .btns{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:767px){
+  .wrap{padding:16px}
+  .top{margin-bottom:16px}
+  .top .today{display:none}
+  .main{padding:16px}
+  .side-grid{grid-template-columns:1fr}
+  .bar{margin:16px 0 12px}
+}
+
+/* ===== 期限の帯（署名要素）：自作。合う部品が無いため ===== */
+.band{display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:end}
+.band-over{display:flex;flex-direction:column;gap:4px;min-width:112px}
+.band-over .big{display:flex;align-items:baseline;gap:4px;font-size:28px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
+.band-over .big small{font-size:14px;font-weight:500}
+.band-over .lbl{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--text-sub)}
+.band-over svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.band-over .lbl .bdg{display:grid;place-items:center;width:20px;height:20px;border-radius:999px;flex:none}
+.band-over .lbl .bdg svg{width:12px;height:12px;stroke-width:3;color:var(--ux-page)}
+.band-over.is-bad .bdg{background:var(--ng)}
+.band-over.is-good .bdg{background:var(--ok)}
+.band-over.is-bad .lbl{color:var(--text);font-weight:500}
+.band-days{display:grid;grid-template-columns:repeat(15,1fr);border-left:1px solid var(--inner-edge)}
+.day{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 4px}
+.day+.day{border-left:1px solid rgba(255,255,255,.06)}
+.day .stack{display:flex;flex-direction:column-reverse;align-items:center;gap:4px;height:68px}
+.day .dot{width:12px;height:12px;border-radius:999px;flex:none}
+.day .more{font-size:12px;color:var(--text-sub);line-height:1}
+.day .d{font-size:14px;font-weight:500;line-height:1.4;font-variant-numeric:tabular-nums}
+.day .w{font-size:12px;color:var(--text-muted);line-height:1.4;white-space:nowrap}
+.day.is-off .d{color:var(--text-sub)}
+.day.is-today::before{content:"";position:absolute;left:-1px;top:-8px;bottom:0;width:2px;background:var(--text)}
+.day.is-today .w{color:var(--text);font-weight:700}
+.band-later{display:flex;flex-direction:column;gap:4px;align-items:flex-end;min-width:72px;padding-left:16px;border-left:1px solid var(--inner-edge)}
+.band-later b{font-size:20px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
+.band-later span{font-size:12px;color:var(--text-muted)}
+.lv-over{background:var(--ng)}.lv-u4{background:var(--u4)}.lv-u3{background:var(--u3)}.lv-u2{background:var(--u2)}.lv-u1{background:var(--u1)}
+@media (max-width:767px){
+  .band{grid-template-columns:1fr auto;gap:12px 16px}
+  .band-days{grid-column:1/-1;grid-row:2;border-left:0}
+  .day{padding:0}
+  .day .stack{height:52px}
+  .day .dot{width:8px;height:8px}
+  .day .d{font-size:12px}
+  .day .w{display:none}
+  .day.is-today .w{display:block}
+  .band-later{align-self:start}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>タスクボード</h1>
+    <span class="today" id="todayText"></span>
+    <button type="button" class="btn btn-main" id="newTask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新しいタスク</button>
+  </header>
+
+  <main class="main">
+    <section class="band" id="band" aria-label="期限の帯（今日から14日間）">
+      <div class="band-over" id="bandOver"></div>
+      <div class="band-days" id="bandDays" role="img"></div>
+      <div class="band-later" id="bandLater"></div>
+    </section>
+
+    <div class="bar">
+<!-- Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039 -->
+<!-- 変更点：タブ部分だけ使用（下の一覧はかんばんが担うため、パネルと一覧の生成を削除）。色をトークンに割り当て、選択中のピルをアクセント色に。幅を可変（最大560px）に、高さを44pxに。文字14px・太さ500、Noto Sans JP。各タブに件数を併記。選択時に tb:filter イベントを送る。幅が変わったらピル位置を再計算。 -->
+<style>
+.u039{position:relative;width:100%;max-width:560px}
+.u039-tabs{position:relative;display:flex;padding:4px;border-radius:999px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line)}
+.u039-pill{position:absolute;left:0;top:4px;bottom:4px;width:var(--w,80px);border-radius:999px;background:var(--ux-accent);transform:translateX(var(--x,4px));transition:transform .5s var(--ux-spring),width .5s var(--ux-spring)}
+.u039-tab{position:relative;flex:1;height:44px;border:0;padding:0 8px;border-radius:999px;background:none;font-size:14px;font-weight:500;color:var(--ux-ink-2);white-space:nowrap;transition:color .35s var(--ux-ease)}
+.u039-tab b{margin-left:4px;font-weight:500;font-variant-numeric:tabular-nums}
+.u039-tab[aria-selected="true"]{color:var(--ux-accent-ink)}
+.u039-tab:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+@media (max-width:400px){.u039-tab{padding:0 4px;font-size:12px}}
+@media (prefers-reduced-motion: reduce){.u039-pill{transition:none}}
+</style>
+<div class="ux u039">
+  <div class="u039-tabs" role="tablist" aria-label="絞り込み">
+    <span class="u039-pill" aria-hidden="true"></span>
+    <button class="u039-tab" type="button" role="tab" aria-selected="true" data-f="all">すべて<b></b></button>
+    <button class="u039-tab" type="button" role="tab" aria-selected="false" data-f="over">期限切れ<b></b></button>
+    <button class="u039-tab" type="button" role="tab" aria-selected="false" data-f="week">7日以内<b></b></button>
+    <button class="u039-tab" type="button" role="tab" aria-selected="false" data-f="none">期限なし<b></b></button>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.currentScript.previousElementSibling;
+  var tabs = Array.prototype.slice.call(root.querySelectorAll('.u039-tab'));
+  var pill = root.querySelector('.u039-pill');
+  var cur = 0;
+  function movePill(animate) {
+    var t = tabs[cur];
+    if (!animate) pill.style.transition = 'none';
+    pill.style.setProperty('--x', t.offsetLeft + 'px');
+    pill.style.setProperty('--w', t.offsetWidth + 'px');
+    if (!animate) { void pill.offsetWidth; pill.style.transition = ''; }
+  }
+  function select(i, focus) {
+    if (i === cur) return;
+    cur = i;
+    tabs.forEach(function (t, k) { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+    if (focus) tabs[i].focus();
+    movePill(true);
+    document.dispatchEvent(new CustomEvent('tb:filter', { detail: { key: tabs[i].dataset.f } }));
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { select(i); });
+    t.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) { e.preventDefault(); select((i + d + tabs.length) % tabs.length, true); }
+    });
+  });
+  document.addEventListener('tb:counts', function (e) {
+    tabs.forEach(function (t) { t.querySelector('b').textContent = e.detail[t.dataset.f]; });
+    movePill(false);
+  });
+  window.addEventListener('resize', function () { movePill(false); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { movePill(false); });
+  tabs.forEach(function (t, k) { t.tabIndex = k === 0 ? 0 : -1; });
+  movePill(false);
+})();
+</script>
+    </div>
+
+<!-- Lucian UX/UI Prompt #255 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#255 -->
+<!-- 変更点：固定340pxの箱をやめ幅100%・高さは内容なりに（スマホは列を縦積み）。色をトークンに、列の点は状態色に。文字12/14px・太さ400/500/700、Noto Sans JP。余白・角丸を4px刻みと6/12pxに。カードに期限（残り日数）とタグの行を追加。データはタスク保存（TB）から描画。クリック（4px未満の移動）で詳細を開くため、持ち上げは4px動いてから開始。列の判定を縦横両方に対応。ドロップ・矢印キー移動で保存し tb:moved を送る。Enter で詳細を開く。主パネル以外の影を外し縁線のみに（持ち上げ中の影は残す）。スマホではページのスクロールを妨げないよう、指でのドラッグは無効（矢印キーと詳細の「状態」で移動）。 -->
+<style>
+.u255{position:relative;color:var(--ux-ink);user-select:none}
+.u255-bd{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.u255-col{position:relative;min-height:160px;padding:12px 8px 4px;border-radius:12px;background:color-mix(in srgb,var(--ux-surface) 55%,transparent);box-shadow:inset 0 0 0 1px var(--ux-line);transition:background .2s,box-shadow .2s}
+.u255-col.is-over{background:color-mix(in srgb,var(--ux-accent) 9%,var(--ux-surface));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ux-accent) 45%,transparent)}
+.u255-ch{display:flex;align-items:center;gap:8px;padding:0 4px 12px;font-size:14px;font-weight:500;color:var(--ux-ink-2)}
+.u255-ch i{width:8px;height:8px;border-radius:50%}
+.u255-ch b{margin-left:auto;min-width:24px;height:24px;padding:0 8px;border-radius:12px;background:var(--ux-surface);font-size:12px;font-weight:500;line-height:24px;text-align:center;font-variant-numeric:tabular-nums}
+.u255-ch b.is-pop{animation:u255-pop .4s cubic-bezier(.3,1.7,.5,1)}
+@keyframes u255-pop{40%{transform:scale(1.35)}}
+.u255-cd{position:relative;min-height:44px;margin-bottom:8px;padding:12px;border-radius:12px;background:var(--ux-surface-3);box-shadow:0 0 0 1px var(--ux-line);cursor:grab;transition:box-shadow .2s,transform .2s,background .2s;touch-action:none}
+.u255-cd:hover{background:rgba(255,255,255,.22)}
+.u255-cd[hidden]{display:none}
+.u255-cd:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+.u255-cd.is-on{box-shadow:inset 4px 0 0 var(--ux-accent),0 0 0 1px var(--ux-line)}
+.u255-cd b{display:block;padding-right:24px;font-size:14px;line-height:1.4;font-weight:500;overflow-wrap:anywhere;text-decoration-thickness:2px;text-decoration-color:var(--ux-ink-3)}
+.u255-cd b.is-empty{color:var(--ux-ink-3);font-weight:400}
+.u255-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:8px}
+.u255-meta:empty{display:none}
+.u255-due{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--ux-ink-2);font-variant-numeric:tabular-nums}
+.u255-due i{width:8px;height:8px;border-radius:50%}
+.u255-due .bdg{display:grid;place-items:center;width:16px;height:16px;border-radius:999px;background:var(--ng);flex:none}
+.u255-due svg{width:12px;height:12px;fill:none;stroke:var(--ux-page);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.u255-due.is-over{color:var(--ux-ink);font-weight:500}
+.u255-tag{display:inline-block;padding:0 8px;border-radius:999px;background:var(--ux-surface);font-size:12px;color:var(--ux-ink-2)}
+.u255-cd em{position:absolute;right:8px;top:12px;width:16px;height:16px;border-radius:50%;background:var(--ux-mint);transform:scale(0);transition:transform .35s cubic-bezier(.3,1.7,.5,1)}
+.u255-cd em::after{content:"";position:absolute;left:5.5px;top:3px;width:3.5px;height:7px;border:solid var(--ux-page);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.u255-col[data-c="2"] .u255-cd b{text-decoration-line:line-through;color:var(--ux-ink-3)}
+.u255-col[data-c="2"] .u255-cd em{transform:none}
+.u255-cd.is-lift{position:absolute;z-index:10;margin:0;cursor:grabbing;transform:rotate(3deg) scale(1.04);box-shadow:0 0 0 1px var(--ux-line),0 18px 30px -12px var(--ux-shadow-strong);transition:transform .2s,box-shadow .2s}
+.u255-cd.is-land{position:absolute;z-index:10;margin:0;transition:left .28s cubic-bezier(.3,1.2,.5,1),top .28s cubic-bezier(.3,1.2,.5,1),transform .28s}
+.u255-ph{margin-bottom:8px;border-radius:12px;border:2px dashed color-mix(in srgb,var(--ux-accent) 50%,transparent);background:color-mix(in srgb,var(--ux-accent) 6%,transparent);transition:height .2s cubic-bezier(.3,1.2,.5,1)}
+.u255-hint{display:none;padding:12px 4px;font-size:12px;color:var(--ux-ink-3);text-align:center}
+.u255-col.is-empty .u255-hint{display:block}
+@media (max-width:767px){.u255-bd{grid-template-columns:1fr}.u255-col{min-height:0}.u255-cd{touch-action:auto}}
+@media (prefers-reduced-motion: reduce){.u255-cd,.u255-cd.is-land,.u255-ph,.u255-cd em{transition:none}.u255-ch b.is-pop{animation:none}}
+</style>
+<div class="ux u255" id="board"><div class="u255-bd"></div></div>
+<script>
+(function () {
+  var root = document.currentScript.previousElementSibling;
+  var bd = root.querySelector('.u255-bd');
+  var COL = ['未着手', '作業中', '完了'], KEY = ['todo', 'doing', 'done'], CC = ['rgba(255,255,255,.55)', '#FFFFFF', '#34FF9A'];
+  var mobile = window.matchMedia('(max-width:767px)');
+  var filter = 'all', selected = null, pop = null;
+  var cols = COL.map(function (n, i) {
+    var c = document.createElement('div'); c.className = 'u255-col'; c.dataset.c = i; c.setAttribute('role', 'list'); c.setAttribute('aria-label', n);
+    c.innerHTML = '<div class="u255-ch"><i style="background:' + CC[i] + '"></i><span></span><b></b></div><p class="u255-hint">ここにドラッグして移動</p>'; c.querySelector('span').textContent = n;
+    bd.appendChild(c); return c;
+  });
+  function counts(popCols) {
+    cols.forEach(function (c, i) {
+      var b = c.querySelector('b'), n = c.querySelectorAll('.u255-cd:not(.is-lift):not(.is-land):not([hidden])').length + (c.querySelector('.u255-ph') ? 1 : 0);
+      if (b.textContent != n && popCols && popCols.indexOf(i) >= 0) { b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); }
+      b.textContent = n; c.classList.toggle('is-empty', n === 0);
+    });
+  }
+  var ALERT = '<span class="bdg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v7M12 18h.01"/></svg></span>';
+  function card(t) {
+    var e = document.createElement('div'); e.className = 'u255-cd'; e.tabIndex = 0; e.setAttribute('role', 'listitem'); e.dataset.id = t.id;
+    e.innerHTML = '<b></b><span class="u255-meta"></span><em aria-hidden="true"></em>';
+    var b = e.querySelector('b'); b.textContent = t.title || '（無題）'; b.classList.toggle('is-empty', !t.title);
+    var meta = e.querySelector('.u255-meta'), lv = TB.level(t), label = [t.title || '無題'];
+    if (t.due && t.status !== 'done') {
+      var due = document.createElement('span'); due.className = 'u255-due' + (lv === 'over' ? ' is-over' : '');
+      due.innerHTML = lv === 'over' ? ALERT : '<i class="' + (lv ? 'lv-' + lv : '') + '" style="' + (lv ? '' : 'background:var(--ux-ink-3)') + '"></i>';
+      var s = document.createElement('span'); s.textContent = TB.dueText(t.due) + '（' + TB.dateText(t.due) + '）'; due.appendChild(s); meta.appendChild(due);
+      label.push(s.textContent);
+    }
+    if (t.tag) { var g = document.createElement('span'); g.className = 'u255-tag'; g.textContent = t.tag; meta.appendChild(g); label.push('タグ ' + t.tag); }
+    e.setAttribute('aria-label', label.join('、'));
+    e.hidden = !TB.match(t, filter);
+    e.classList.toggle('is-on', t.id === selected);
+    bind(e);
+    return e;
+  }
+  function render() {
+    if (drag) return;
+    cols.forEach(function (c) { Array.prototype.forEach.call(c.querySelectorAll('.u255-cd'), function (e) { e.remove(); }); });
+    TB.all().forEach(function (t) { cols[KEY.indexOf(t.status)].appendChild(card(t)); });
+    counts(pop); pop = null;
+  }
+  function k() { return root.offsetWidth / (root.getBoundingClientRect().width || 1); }
+  function local(x, y) { var r = root.getBoundingClientRect(), s = k(); return { x: (x - r.left) * s, y: (y - r.top) * s }; }
+  function save(e, from) {
+    var order = [];
+    cols.forEach(function (c, i) { Array.prototype.forEach.call(c.querySelectorAll('.u255-cd'), function (x) { order.push({ id: x.dataset.id, status: KEY[i] }); }); });
+    var to = KEY.indexOf(order.filter(function (o) { return o.id === e.dataset.id; })[0].status);
+    pop = [from, to];
+    var t = TB.get(e.dataset.id), before = drag0;
+    TB.arrange(order);
+    if (from !== to) document.dispatchEvent(new CustomEvent('tb:moved', { detail: { title: t.title, to: COL[to], undo: before } }));
+  }
+  var drag = null, press = null, drag0 = null;
+  function bind(e) {
+    e.addEventListener('pointerdown', function (ev) {
+      if (drag || ev.button !== 0) return;
+      press = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, touch: ev.pointerType === 'touch' };
+    });
+    function lift(ev) {
+      var s = k(), r = e.getBoundingClientRect(), p = local(press.x, press.y), at = local(r.left, r.top);
+      var ph = document.createElement('div'); ph.className = 'u255-ph'; ph.style.height = (r.height * s) + 'px';
+      e.parentNode.insertBefore(ph, e);
+      drag0 = TB.snapshot();
+      drag = { e: e, ph: ph, dx: p.x - at.x, dy: p.y - at.y, from: +e.parentNode.dataset.c, w: r.width * s };
+      e.style.width = drag.w + 'px'; e.style.left = at.x + 'px'; e.style.top = at.y + 'px'; e.classList.add('is-lift'); root.appendChild(e);
+      try { e.setPointerCapture(ev.pointerId); } catch (er) {}
+    }
+    e.addEventListener('pointermove', function (ev) {
+      if (press && !drag && !(press.touch && mobile.matches)) {
+        if (Math.abs(ev.clientX - press.x) + Math.abs(ev.clientY - press.y) < 4) return;
+        lift(ev);
+      }
+      if (!drag || drag.e !== e) return;
+      ev.preventDefault();
+      var p = local(ev.clientX, ev.clientY);
+      e.style.left = (p.x - drag.dx) + 'px'; e.style.top = (p.y - drag.dy) + 'px';
+      var col = null; cols.forEach(function (c) { var r = c.getBoundingClientRect(); if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top - 24 && ev.clientY <= r.bottom + 24) col = c; });
+      cols.forEach(function (c) { c.classList.toggle('is-over', c === col && +c.dataset.c !== drag.from); });
+      if (!col) return;
+      var list = Array.prototype.filter.call(col.querySelectorAll('.u255-cd:not([hidden])'), function (c) { return c !== e; }), before = null;
+      for (var i = 0; i < list.length; i++) { var r = list[i].getBoundingClientRect(); if (ev.clientY < r.top + r.height / 2) { before = list[i]; break; } }
+      if (before) { if (drag.ph.nextSibling !== before) col.insertBefore(drag.ph, before); } else if (drag.ph.parentNode !== col || drag.ph.nextSibling) col.appendChild(drag.ph);
+      counts();
+    });
+    function up() {
+      if (press && !drag) { press = null; open(e); return; }
+      press = null;
+      if (!drag || drag.e !== e) return;
+      var d = drag;
+      var s = k(), r = d.ph.getBoundingClientRect(), at = local(r.left, r.top);
+      e.classList.remove('is-lift'); e.classList.add('is-land'); e.style.left = at.x + 'px'; e.style.top = at.y + 'px';
+      cols.forEach(function (c) { c.classList.remove('is-over'); });
+      setTimeout(function () { d.ph.parentNode.insertBefore(e, d.ph); d.ph.remove(); e.classList.remove('is-land'); e.style.cssText = ''; drag = null; save(e, d.from); }, 290);
+    }
+    e.addEventListener('pointerup', up);
+    e.addEventListener('pointercancel', function () { if (press && !drag) { press = null; return; } up(); });
+    e.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(e); return; }
+      var dir = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0, c = +e.parentNode.dataset.c, to = c + dir;
+      if (!dir || to < 0 || to > 2) return;
+      ev.preventDefault(); drag0 = TB.snapshot(); var h = cols[to].querySelector('.u255-hint'); cols[to].insertBefore(e, h.nextSibling);
+      var id = e.dataset.id; save(e, c);
+      var again = root.querySelector('.u255-cd[data-id="' + id + '"]'); if (again) again.focus();
+    });
+  }
+  function open(e) { document.dispatchEvent(new CustomEvent('tb:open', { detail: { id: e.dataset.id } })); }
+  document.addEventListener('tb:change', render);
+  document.addEventListener('tb:filter', function (ev) { filter = ev.detail.key; render(); });
+  document.addEventListener('tb:selected', function (ev) {
+    selected = ev.detail.id;
+    Array.prototype.forEach.call(root.querySelectorAll('.u255-cd'), function (x) { x.classList.toggle('is-on', x.dataset.id === selected); });
+    if (!selected && ev.detail.focus) { var c = root.querySelector('.u255-cd[data-id="' + ev.detail.focus + '"]'); if (c) c.focus({ preventScroll: true }); }
+  });
+  window.TBBoard = { visibleIds: function () { return Array.prototype.map.call(root.querySelectorAll('.u255-cd:not([hidden])'), function (x) { return x.dataset.id; }); } };
+})();
+</script>
+
+<!-- Lucian UX/UI Prompt #440 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#440 -->
+<!-- 変更点：文言を日本語化（まだタスクがありません／最初のタスクを作る）。見出し20px・太さ700、ボタン14px・太さ500・文字色を濃紺に。固定340pxをやめ幅100%に。余白を4px刻みに。ボタンの影を外す。タスクが1件以上あるときは隠す。ボタンを押すと演出のあと tb:new を送る。 -->
+<style>
+.u440{position:relative;width:100%;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.u440[hidden]{display:none}
+.u440-il{width:176px;height:132px;overflow:visible;animation:u440-float 3.2s ease-in-out infinite}
+@keyframes u440-float{50%{transform:translateY(-6px)}}
+.u440-il .sh{fill:var(--ux-ink);opacity:.08;transform-box:fill-box;transform-origin:center;animation:u440-sh 3.2s ease-in-out infinite}
+@keyframes u440-sh{50%{transform:scaleX(.86);opacity:.05}}
+.u440-il .bk{fill:color-mix(in srgb,var(--ux-accent) 38%,var(--ux-page))}
+.u440-il .fr{fill:var(--ux-accent)}
+.u440-il .fh{fill:#fff;opacity:.16}
+.u440-il .doc rect.p{fill:#2B2048;stroke:var(--ux-line-2);stroke-width:1.2}
+.u440-il .doc .ln{fill:var(--ux-line-2)}
+.u440-il .doc .hd{fill:var(--ux-mint)}
+.u440-il .doc{opacity:0;transform:translateY(-110px) rotate(-10deg);transform-box:view-box;transform-origin:80px 50px}
+.u440-il .fol{transform-box:view-box;transform-origin:80px 112px}
+.u440-il .sp{fill:var(--ux-warn);transform-box:fill-box;transform-origin:center;animation:u440-tw 2.4s ease-in-out infinite}
+.u440-il .sp:nth-of-type(2){animation-delay:-.8s;fill:var(--ux-mint)}
+.u440-il .sp:nth-of-type(3){animation-delay:-1.6s;fill:var(--ux-accent-2)}
+@keyframes u440-tw{0%,100%{transform:scale(.6);opacity:.35}50%{transform:scale(1);opacity:1}}
+.u440.is-done .u440-il .doc{animation:u440-drop .8s cubic-bezier(.4,0,.6,1) forwards}
+@keyframes u440-drop{0%{opacity:0;transform:translateY(-110px) rotate(-10deg)}20%{opacity:1}62%{transform:translateY(6px) rotate(2deg)}80%{transform:translateY(-3px) rotate(-1deg)}100%{opacity:1;transform:none}}
+.u440.is-done .u440-il .fol{animation:u440-bump .9s cubic-bezier(.3,1.4,.5,1) .38s}
+@keyframes u440-bump{0%{transform:none}25%{transform:scale(1.06,.9)}55%{transform:scale(.97,1.04)}100%{transform:none}}
+.u440-burst{position:absolute;left:50%;top:50%;width:0;height:0}
+.u440-burst i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--c);opacity:0}
+.u440.is-done .u440-burst i{animation:u440-pop .7s cubic-bezier(.2,.8,.3,1) .42s forwards}
+@keyframes u440-pop{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(-58px) scale(.4)}}
+.u440-ill{position:relative}
+.u440-h{display:grid;margin:12px 0 16px}
+.u440-h b{grid-area:1/1;font-size:20px;font-weight:700;font-feature-settings:"palt";transition:opacity .25s var(--ux-ease),transform .45s cubic-bezier(.3,1.4,.5,1),filter .25s}
+.u440-h b+b{opacity:0;transform:translateY(8px);filter:blur(3px)}
+.u440.is-done .u440-h b:first-child{opacity:0;transform:translateY(-8px);filter:blur(3px)}
+.u440.is-done .u440-h b+b{opacity:1;transform:none;filter:none;transition-delay:.45s}
+.u440-go{position:relative;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 24px;border:0;border-radius:999px;background:var(--ux-accent);color:var(--ux-accent-ink);font-size:14px;font-weight:700;transform:scale(var(--k,1));transition:transform .45s cubic-bezier(.34,1.7,.5,1)}
+.u440-go:hover{--k:1.03}
+.u440-go:active{--k:.94;transition:transform .1s var(--ux-ease)}
+.u440-go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.u440 .u440-go:focus-visible{outline:2px solid var(--ux-accent);outline-offset:4px}
+.u440-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion: reduce){.u440-il,.u440-il .sh,.u440-il .sp{animation:none}}
+</style>
+<div class="ux u440" id="empty" hidden>
+  <div class="u440-ill" aria-hidden="true">
+    <svg class="u440-il" viewBox="0 0 160 120">
+      <ellipse class="sh" cx="80" cy="116" rx="50" ry="5"/>
+      <path class="sp" d="M138 22l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z"/>
+      <path class="sp" d="M20 40l1.4 3.4 3.4 1.4-3.4 1.4-1.4 3.4-1.4-3.4-3.4-1.4 3.4-1.4z"/>
+      <path class="sp" d="M128 70l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/>
+      <g class="fol">
+        <path class="bk" d="M28 34a8 8 0 0 1 8-8h22a6 6 0 0 1 4.6 2.2l4.6 5.8H124a8 8 0 0 1 8 8v58a8 8 0 0 1-8 8H36a8 8 0 0 1-8-8z"/>
+        <g class="doc"><rect class="p" x="50" y="24" width="60" height="58" rx="6"/><rect class="hd" x="57" y="31" width="20" height="5" rx="2.5"/><rect class="ln" x="57" y="42" width="44" height="3.5" rx="1.75"/><rect class="ln" x="57" y="50" width="36" height="3.5" rx="1.75"/></g>
+        <path class="fr" d="M22 56a8 8 0 0 1 8-8h100a8 8 0 0 1 8 8.6l-4.4 44a8 8 0 0 1-8 7.4H34.4a8 8 0 0 1-8-7.4z"/>
+        <path class="fh" d="M30 48h100a8 8 0 0 1 8 8.6l-.3 3H22.1l-.1-3.6A8 8 0 0 1 30 48z"/>
+      </g>
+    </svg>
+    <span class="u440-burst"><i style="--a:-60deg;--c:var(--ux-warn)"></i><i style="--a:-25deg;--c:var(--ux-mint)"></i><i style="--a:10deg;--c:var(--ux-accent-2)"></i><i style="--a:45deg;--c:var(--ux-warn)"></i><i style="--a:-95deg;--c:var(--ux-accent)"></i><i style="--a:80deg;--c:var(--ux-mint)"></i></span>
+  </div>
+  <div class="u440-h"><b></b><b aria-hidden="true"></b></div>
+  <button type="button" class="u440-go"></button>
+  <p class="u440-live" role="status"></p>
+</div>
+<script>
+(function () {
+  var root = document.currentScript.previousElementSibling;
+  var hs = root.querySelectorAll('.u440-h b'), go = root.querySelector('.u440-go'), live = root.querySelector('.u440-live');
+  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var T = { empty: 'まだタスクがありません', done: '最初のタスクができました', create: '最初のタスクを作る', open: 'もう1つ作る' };
+  var PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  hs[0].textContent = T.empty; hs[1].textContent = T.done;
+  var done = false;
+  function sync() {
+    root.classList.toggle('is-done', done);
+    hs[0].setAttribute('aria-hidden', done ? 'true' : 'false'); hs[1].setAttribute('aria-hidden', done ? 'false' : 'true');
+    go.innerHTML = PLUS + '<span>' + (done ? T.open : T.create) + '</span>';
+  }
+  go.addEventListener('click', function () {
+    if (done) { root.classList.remove('is-done'); void root.offsetWidth; }
+    done = true;
+    sync();
+    live.textContent = T.done;
+    setTimeout(function () { document.dispatchEvent(new CustomEvent('tb:new')); }, rm ? 0 : 900);
+  });
+  function show() {
+    var empty = TB.all().length === 0;
+    if (empty && root.hidden) { done = false; sync(); }
+    root.hidden = !empty;
+    document.getElementById('board').hidden = empty;
+  }
+  document.addEventListener('tb:change', show);
+  sync();
+})();
+</script>
+  </main>
+
+  <section class="side" aria-labelledby="sideTitle">
+    <h2 id="sideTitle">保存と読み込み</h2>
+    <div class="side-grid">
+      <div>
+        <p>タスクはこのブラウザに自動で保存されます。控えや AI への受け渡しには書き出しを使います。</p>
+        <div class="btns">
+          <button type="button" class="btn" id="exportJson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>JSON で書き出す</button>
+          <button type="button" class="btn" id="exportCsv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>CSV で書き出す（Excel 用）</button>
+        </div>
+      </div>
+<!-- Lucian UX/UI Prompt #032 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#032 -->
+<!-- 変更点：固定340pxをやめ幅100%に、受け口の高さを196→136pxに。文言を日本語化し JSON だけ受け付ける。文字12/14/16px・太さ400/500/700、Noto Sans JP。丸いアイコンのグラデーションと影を外し、アクセントの淡色面に。余白・角丸を4px刻みと12/16pxに。送信の演出の代わりに実際の読み込み結果を表示し、形式が違うときは失敗の行に「選び直す」を出す。初期の見本ファイル2件を削除。読み込みに成功したら tb:import を送る。 -->
+<style>
+.u032{position:relative;width:100%}
+.u032-zone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:136px;border:0;padding:0 16px;border-radius:16px;background:var(--ux-surface);color:var(--ux-ink);cursor:pointer;transition:transform .5s var(--ux-spring),background-color .3s var(--ux-ease)}
+.u032-zone:focus-visible{outline:2px solid var(--ux-accent);outline-offset:4px}
+.u032-zone svg.u032-dash{position:absolute;left:1px;top:1px;width:calc(100% - 2px);height:calc(100% - 2px);overflow:visible;pointer-events:none}
+.u032-dash rect{fill:none;stroke:var(--ux-line-2);stroke-width:2;stroke-dasharray:8 7;transition:stroke .3s var(--ux-ease)}
+.u032-zone:hover .u032-dash rect,.u032.is-over .u032-dash rect{stroke:var(--ux-accent);animation:u032-march .9s linear infinite}
+@keyframes u032-march{to{stroke-dashoffset:-30}}
+.u032.is-over .u032-zone{transform:scale(1.03);background:color-mix(in srgb,var(--ux-accent) 7%,var(--ux-surface))}
+.u032-orb{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ux-accent);background:var(--ux-accent-soft);transition:transform .5s var(--ux-spring)}
+.u032-orb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.u032-zone:hover .u032-orb{transform:translateY(-4px)}
+.u032.is-over .u032-orb{transform:translateY(-8px) scale(1.1) rotate(-6deg)}
+.u032-zone b{margin-top:8px;font-size:14px;font-weight:500}
+.u032-zone b em{font-style:normal;color:var(--ux-accent)}
+.u032-zone small{margin-top:4px;font-size:12px;color:var(--ux-ink-2)}
+.u032-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.u032-list{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.u032-list:empty{display:none}
+.u032-row{position:relative;display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 12px;border-radius:12px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line);overflow:hidden;animation:u032-in .5s var(--ux-spring)}
+@keyframes u032-in{from{transform:translateY(-10px) scale(.96);opacity:0}}
+.u032-ic{width:36px;height:40px;flex:none;border-radius:6px;display:grid;place-items:end center;padding-bottom:4px;font-size:12px;font-weight:700;color:var(--ux-ink);background:var(--ux-surface-3)}
+.u032-meta{flex:1;min-width:0}
+.u032-meta b{display:block;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u032-meta small{display:block;font-size:12px;color:var(--ux-ink-2);font-variant-numeric:tabular-nums}
+.u032-bar{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--ux-accent);transform-origin:0 50%;transform:scaleX(var(--p,0));transition:transform .2s linear,background-color .3s,opacity .5s .4s}
+.u032-row.done .u032-bar{background:var(--ux-mint);opacity:0}
+.u032-row.fail .u032-bar{background:var(--ux-danger)}
+.u032-st{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center}
+.u032-st svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.u032-row.done .u032-st{background:var(--ux-mint);color:var(--ux-page);animation:u032-pop .45s var(--ux-spring)}
+@keyframes u032-pop{from{transform:scale(.3)}}
+.u032-row.done .u032-st path{stroke-dasharray:16;stroke-dashoffset:16;animation:u032-draw .4s var(--ux-ease) .15s forwards}
+@keyframes u032-draw{to{stroke-dashoffset:0}}
+.u032-row.fail .u032-meta small{color:var(--ux-danger)}
+.u032-retry{height:44px;padding:0 12px;border:0;border-radius:12px;background:color-mix(in srgb,var(--ux-danger) 16%,transparent);color:var(--ux-danger);font-size:14px;font-weight:500;white-space:nowrap}
+.u032-retry:focus-visible{outline:2px solid var(--ux-danger);outline-offset:2px}
+.u032-spin{width:20px;height:20px;border-radius:50%;border:2.5px solid var(--ux-surface-3);border-top-color:var(--ux-accent);animation:u032-rot .8s linear infinite}
+@keyframes u032-rot{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.u032-dash rect,.u032-spin,.u032-row{animation:none!important}.u032-zone,.u032-orb{transition:none}}
+</style>
+<div class="ux u032">
+  <button class="u032-zone" type="button">
+    <svg class="u032-dash" aria-hidden="true"><rect width="100%" height="100%" rx="15"/></svg>
+    <span class="u032-orb" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M8.5 20.5H7a5 5 0 0 1-.6-10 7 7 0 0 1 13.4-1.6A5.5 5.5 0 0 1 21 20.5h-1.5M14 13v10M10.5 16.5L14 13l3.5 3.5"/></svg></span>
+    <b>JSON をドロップ、または<em>選ぶ</em></b>
+    <small>読み込むと、今のタスクと入れ替わります</small>
+  </button>
+  <input class="u032-file" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+  <ul class="u032-list" aria-live="polite"></ul>
+</div>
+<script>
+(function () {
+  var root = document.currentScript.previousElementSibling;
+  var zone = root.querySelector('.u032-zone');
+  var pick = root.querySelector('.u032-file');
+  var list = root.querySelector('.u032-list');
+  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function size(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+  function run(row, file) {
+    row.className = 'u032-row';
+    var st = row.querySelector('.u032-st');
+    var sm = row.querySelector('small');
+    st.innerHTML = '<span class="u032-spin" aria-hidden="true"></span>';
+    sm.textContent = size(file.size) + ' を読み込み中';
+    var reader = new FileReader(), t0 = performance.now(), D = rm ? 0 : 600, result = null;
+    reader.onload = function () { result = TB.parseImport(String(reader.result)); };
+    reader.onerror = function () { result = { error: 'ファイルを開けませんでした' }; };
+    reader.readAsText(file);
+    (function f(now) {
+      if (!root.isConnected) return;
+      var p = Math.min(1, (now - t0) / (D || 1));
+      if (result && result.error) p = Math.min(p, 0.62);
+      row.style.setProperty('--p', p.toFixed(3));
+      if (result && result.error && (p >= 0.62 || D === 0)) {
+        row.classList.add('fail');
+        sm.textContent = result.error;
+        st.outerHTML = '<button class="u032-retry" type="button">選び直す</button>';
+        row.querySelector('.u032-retry').addEventListener('click', function () { pick.click(); });
+        return;
+      }
+      if (p < 1 || !result) { requestAnimationFrame(f); return; }
+      row.classList.add('done'); sm.textContent = result.tasks.length + '件を読み込みました';
+      st.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.4"/></svg>';
+      document.dispatchEvent(new CustomEvent('tb:import', { detail: { tasks: result.tasks } }));
+    })(t0);
+  }
+  function add(file) {
+    var ext = (file.name.split('.').pop() || '').toLowerCase();
+    var li = document.createElement('li');
+    li.className = 'u032-row';
+    li.innerHTML = '<span class="u032-ic" aria-hidden="true">' + (ext.slice(0, 4).toUpperCase() || 'FILE') + '</span><span class="u032-meta"><b></b><small></small></span><span class="u032-st"></span><span class="u032-bar" aria-hidden="true"></span>';
+    li.querySelector('b').textContent = file.name;
+    list.insertBefore(li, list.firstChild);
+    while (list.children.length > 2) list.lastElementChild.remove();
+    run(li, file);
+  }
+  zone.addEventListener('click', function () { pick.click(); });
+  pick.addEventListener('change', function () {
+    if (pick.files[0]) add(pick.files[0]);
+    pick.value = '';
+  });
+  var depth = 0;
+  zone.addEventListener('dragenter', function (e) { e.preventDefault(); depth++; root.classList.add('is-over'); });
+  zone.addEventListener('dragover', function (e) { e.preventDefault(); });
+  zone.addEventListener('dragleave', function () { if (--depth <= 0) { depth = 0; root.classList.remove('is-over'); } });
+  zone.addEventListener('drop', function (e) {
+    e.preventDefault(); depth = 0; root.classList.remove('is-over');
+    if (e.dataTransfer.files[0]) add(e.dataTransfer.files[0]);
+  });
+})();
+</script>
+    </div>
+  </section>
+</div>
+
+<!-- Lucian UX/UI Prompt #273 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#273 -->
+<!-- 変更点：一覧部分は使わず、かんばんのカードを一覧として扱う（行の強調はカード側の is-on で表示）。パネルは画面右に固定（幅400px、スマホは全幅）し、背面の暗幕を濃く。中身を編集フォーム（タイトル・状態・期限・タグ・メモ・削除）に変更し、入力のたびに自動保存。文字12/14/16/20px・太さ400/500/700、Noto Sans JP。ボタンを44pxに。余白・角丸を4px刻みと6/12/16pxに。前後移動は見えているカードの順。J/K は入力欄の中では無効。閉じたときにタイトルが空ならそのタスクを取り消す。 -->
+<style>
+.u273{position:fixed;inset:0;z-index:40;pointer-events:none;color:var(--ux-ink)}
+.u273-ov{position:absolute;inset:0;background:rgba(10,10,20,.45);opacity:0;pointer-events:none;transition:opacity .3s}
+.u273.is-open .u273-ov{opacity:1;pointer-events:auto}
+.u273-pn{position:absolute;top:16px;right:16px;bottom:16px;width:400px;max-width:calc(100% - 16px);display:flex;flex-direction:column;border-radius:16px;background:rgba(43,32,72,.72);border:1px solid var(--glass-edge);box-shadow:0 20px 60px rgba(0,0,0,.3);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);transform:translateX(calc(100% + 32px));transition:transform .45s cubic-bezier(.3,1.1,.4,1);overflow:hidden;pointer-events:auto;visibility:hidden}
+.u273.is-open .u273-pn{transform:none;visibility:visible}
+.u273.is-closing .u273-pn{visibility:visible}
+.u273-tb{display:flex;align-items:center;gap:4px;padding:12px 12px 8px}
+.u273-tb button{width:44px;height:44px;border:0;border-radius:12px;background:var(--ux-surface-2);color:var(--ux-ink-2);display:grid;place-items:center;cursor:pointer}
+.u273-tb button:hover:not(:disabled){background:var(--ux-surface-3);color:var(--ux-ink)}
+.u273-tb button:disabled{opacity:.35;cursor:default}
+.u273-tb svg{width:12px;height:12px}
+.u273-tb span{margin-right:auto;margin-left:8px;font-size:12px;color:var(--ux-ink-2);font-variant-numeric:tabular-nums}
+.u273-bd{position:relative;flex:1;overflow:hidden}
+.u273-pg{position:absolute;inset:0;padding:8px 24px 24px;overflow-y:auto;transition:transform .4s cubic-bezier(.3,1.1,.4,1),opacity .3s}
+.u273-pg.is-in{transition:none}
+.u273-pg h4{margin:0 0 4px;font-size:12px;font-weight:500;color:var(--ux-ink-2)}
+.u273-f{display:block;margin-top:16px}
+.u273-f>span{display:block;margin-bottom:4px;font-size:12px;color:var(--ux-ink-2)}
+.u273-in{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--inner-edge);border-radius:6px;background:var(--inner);color:var(--ux-ink);font-size:14px;line-height:1.6}
+.u273-in:focus{outline:2px solid var(--ux-accent);outline-offset:0;border-color:transparent}
+.u273-in.title{font-size:20px;font-weight:700;line-height:1.3}
+textarea.u273-in{min-height:132px;resize:vertical}
+select.u273-in option{background:#2B2048;color:#fff}
+.u273-kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.u273-kv>div{padding:8px 12px;border-radius:12px;background:var(--ux-surface-2)}
+.u273-kv small{display:block;margin-bottom:4px;font-size:12px;color:var(--ux-ink-2)}
+.u273-kv .u273-in{min-height:44px;padding:8px}
+.u273-due{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:var(--ux-ink-2);font-variant-numeric:tabular-nums}
+.u273-due i{width:8px;height:8px;border-radius:50%;flex:none}
+.u273-due.is-over{color:var(--ux-ink);font-weight:500}
+.u273-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px;padding-top:16px;border-top:1px solid var(--ux-line)}
+.u273-foot small{font-size:12px;color:var(--ux-ink-2);font-variant-numeric:tabular-nums}
+.u273-del{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:1px solid color-mix(in srgb,var(--ux-danger) 50%,transparent);border-radius:999px;background:none;color:var(--ux-danger);font-size:14px;font-weight:500}
+.u273-del:hover{background:color-mix(in srgb,var(--ux-danger) 12%,transparent)}
+.u273-del svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.u273 button:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+@media (max-width:767px){.u273-pn{top:8px;right:8px;bottom:8px}.u273-pg{padding:8px 16px 16px}}
+@media (prefers-reduced-motion: reduce){.u273-pn,.u273-pg,.u273-ov{transition:none}}
+</style>
+<div class="ux u273">
+  <div class="u273-ov" aria-hidden="true"></div>
+  <aside class="u273-pn" aria-hidden="true" aria-label="タスクの詳細" role="dialog">
+    <div class="u273-tb"><button type="button" class="u273-pv" aria-label="前のタスク（K）"><svg viewBox="0 0 11 11" aria-hidden="true"><path d="M2 7l3.5-3.5L9 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="u273-nx" aria-label="次のタスク（J）"><svg viewBox="0 0 11 11" aria-hidden="true"><path d="M2 4l3.5 3.5L9 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="u273-ix"></span><button type="button" class="u273-x" aria-label="閉じる（Esc）"><svg viewBox="0 0 11 11" aria-hidden="true"><path d="M2.5 2.5l6 6M8.5 2.5l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+    <div class="u273-bd" aria-live="polite"></div>
+  </aside>
+</div>
+<script>
+(function () {
+  var root = document.currentScript.previousElementSibling;
+  var pn = root.querySelector('.u273-pn'), bd = root.querySelector('.u273-bd'), ix = root.querySelector('.u273-ix'), pv = root.querySelector('.u273-pv'), nx = root.querySelector('.u273-nx'), x = root.querySelector('.u273-x'), ov = root.querySelector('.u273-ov');
+  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ST = [['todo', '未着手'], ['doing', '作業中'], ['done', '完了']];
+  var cur = null, ids = [];
+  var TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+  function dueLine(el, t) {
+    var lv = TB.level(t);
+    el.className = 'u273-due' + (lv === 'over' ? ' is-over' : '');
+    el.innerHTML = t.due ? '<i class="' + (lv ? 'lv-' + lv : '') + '" style="' + (lv ? '' : 'background:var(--ux-ink-3)') + '"></i><span></span>' : '<span></span>';
+    el.querySelector('span').textContent = t.due ? (t.status === 'done' ? '完了済み（期限 ' + TB.dateText(t.due) + '）' : TB.dueText(t.due) + '（' + TB.dateText(t.due) + '）') : '期限は未設定です';
+  }
+  function page(id) {
+    var t = TB.get(id), d = document.createElement('div'); d.className = 'u273-pg';
+    d.innerHTML = '<label class="u273-f" style="margin-top:0"><span>タイトル</span><input class="u273-in title" maxlength="200" placeholder="何をしますか"></label>' +
+      '<div class="u273-kv"><div><small>状態</small><select class="u273-in st"></select></div><div><small>期限</small><input type="date" class="u273-in due"></div></div>' +
+      '<p class="u273-due"></p>' +
+      '<label class="u273-f"><span>タグ</span><input class="u273-in tag" maxlength="40" placeholder="例：見積、報告"></label>' +
+      '<label class="u273-f"><span>メモ</span><textarea class="u273-in memo" placeholder="手順や連絡先など"></textarea></label>' +
+      '<div class="u273-foot"><small></small><button type="button" class="u273-del">' + TRASH + '削除</button></div>';
+    var ti = d.querySelector('.title'), st = d.querySelector('.st'), du = d.querySelector('.due'), tg = d.querySelector('.tag'), me = d.querySelector('.memo'), dl = d.querySelector('.u273-due');
+    ST.forEach(function (s) { var o = document.createElement('option'); o.value = s[0]; o.textContent = s[1]; st.appendChild(o); });
+    ti.value = t.title; st.value = t.status; du.value = t.due; tg.value = t.tag; me.value = t.memo;
+    d.querySelector('.u273-foot small').textContent = '作成 ' + t.created + '・自動で保存';
+    dueLine(dl, t);
+    ti.addEventListener('input', function () { TB.update(id, { title: ti.value }); });
+    tg.addEventListener('input', function () { TB.update(id, { tag: tg.value.trim() }); });
+    me.addEventListener('input', function () { TB.update(id, { memo: me.value }); });
+    st.addEventListener('change', function () { TB.update(id, { status: st.value }); dueLine(dl, TB.get(id)); });
+    du.addEventListener('change', function () { TB.update(id, { due: du.value }); dueLine(dl, TB.get(id)); });
+    d.querySelector('.u273-del').addEventListener('click', function () { document.dispatchEvent(new CustomEvent('tb:ask-delete', { detail: { id: id } })); });
+    return d;
+  }
+  function show(id, dir, focusTitle) {
+    var open = root.classList.contains('is-open');
+    if (id === cur && open) return;
+    if (open && cur && cur !== id) dropIfEmpty(cur);
+    ids = TBBoard.visibleIds(); if (ids.indexOf(id) < 0) ids.push(id);
+    var i = ids.indexOf(id);
+    var old = bd.firstChild, nw = page(id);
+    if (old && open && dir && !rm) {
+      nw.classList.add('is-in'); nw.style.transform = 'translateY(' + (dir * 40) + 'px)'; nw.style.opacity = '0'; bd.appendChild(nw); void nw.offsetWidth;
+      nw.classList.remove('is-in'); nw.style.transform = ''; nw.style.opacity = ''; old.style.transform = 'translateY(' + (-dir * 40) + 'px)'; old.style.opacity = '0';
+      setTimeout(function () { old.remove(); }, 420);
+    } else { bd.innerHTML = ''; bd.appendChild(nw); }
+    cur = id;
+    document.dispatchEvent(new CustomEvent('tb:selected', { detail: { id: id } }));
+    ix.textContent = (i + 1) + ' / ' + ids.length; pv.disabled = i === 0; nx.disabled = i === ids.length - 1;
+    root.classList.add('is-open'); pn.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { (focusTitle ? nw.querySelector('.title') : x).focus({ preventScroll: true }); }, focusTitle ? 50 : 0);
+  }
+  function dropIfEmpty(id) { var t = TB.get(id); if (t && !t.title.trim()) TB.remove(id); }
+  function close() {
+    if (!root.classList.contains('is-open')) return;
+    var id = cur; cur = null;
+    root.classList.remove('is-open'); root.classList.add('is-closing'); pn.setAttribute('aria-hidden', 'true');
+    setTimeout(function () { root.classList.remove('is-closing'); }, 460);
+    if (id) dropIfEmpty(id);
+    document.dispatchEvent(new CustomEvent('tb:selected', { detail: { id: null, focus: id } }));
+  }
+  function step(d) { var i = ids.indexOf(cur) + d; if (i >= 0 && i < ids.length) show(ids[i], d); }
+  pv.addEventListener('click', function () { step(-1); });
+  nx.addEventListener('click', function () { step(1); });
+  x.addEventListener('click', close); ov.addEventListener('click', close);
+  root.addEventListener('keydown', function (e) {
+    if (!root.classList.contains('is-open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.key === 'j' || e.key === 'J') nx.click();
+    if (e.key === 'k' || e.key === 'K') pv.click();
+  });
+  document.addEventListener('tb:open', function (e) { show(e.detail.id, 0, e.detail.isNew); });
+  document.addEventListener('tb:close-panel', close);
+  document.addEventListener('tb:change', function () {
+    if (!cur) return;
+    var t = TB.get(cur); if (!t) { cur = null; close(); return; }
+    var dl = bd.querySelector('.u273-due'); if (dl) dueLine(dl, t);
+  });
+})();
+</script>
+
+<!-- Lucian UX/UI Prompt #436 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#436 -->
+<!-- 変更点：画面全体に重ねるダイアログとして使用（暗幕を追加、普段は隠す）。文言を日本語化し、対象タスク名を表示。直後の通知から元に戻せるため説明文を変更。文字14/16/20px・太さ500/700、Noto Sans JP。面をすりガラスに、余白・角丸を4px刻みと12/16pxに。削除ボタンを失敗色 #FF5A6E 系に。ボタン44px。確定で tb:delete を送り、演出のあと閉じる。 -->
+<style>
+.u436{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(10,10,20,.45)}
+.u436[hidden]{display:none}
+.u436-d{width:100%;max-width:360px;padding:24px;border-radius:16px;background:rgba(43,32,72,.8);border:1px solid var(--glass-edge);box-shadow:0 20px 60px rgba(0,0,0,.3);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);outline:none;transition:transform .55s cubic-bezier(.3,1.45,.5,1),opacity .3s var(--ux-ease)}
+.u436.is-gone .u436-d{transform:translateY(10px) scale(.92);opacity:0;transition:transform .32s cubic-bezier(.5,0,.75,0),opacity .26s var(--ux-ease)}
+.u436.is-pre .u436-d{transform:translateY(14px) scale(.9);opacity:0;transition:none}
+.u436-ic{width:60px;height:60px;margin-bottom:16px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--ux-danger) 16%,transparent);color:var(--ux-danger)}
+.u436-ic svg{width:36px;height:36px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.u436-ic .lid{transform-box:view-box;transform-origin:6px 9.5px}
+.u436-ic .bd{transform-box:view-box;transform-origin:16px 27px}
+.u436-ic .doc{opacity:0}
+.u436-ic .doc path{fill:#2B2048;stroke:currentColor;stroke-width:1.5}
+.u436.is-del .u436-ic .lid{animation:u436-lid 1.25s cubic-bezier(.3,1.3,.5,1)}
+.u436.is-del .u436-ic .doc{animation:u436-doc 1.25s cubic-bezier(.5,0,.6,1)}
+.u436.is-del .u436-ic .bd{animation:u436-bd 1.25s ease-out}
+.u436.is-del .u436-ic{animation:u436-tile 1.25s ease-out}
+@keyframes u436-lid{0%{transform:none}22%,58%{transform:rotate(-38deg)}74%{transform:rotate(7deg)}86%,100%{transform:none}}
+@keyframes u436-doc{0%,14%{opacity:0;transform:translateY(-14px) rotate(-8deg)}26%{opacity:1;transform:translateY(-12px) rotate(-4deg)}52%{opacity:1;transform:translateY(9px) rotate(0)}60%,100%{opacity:1;transform:translateY(14px)}}
+@keyframes u436-bd{0%,72%{transform:none}80%{transform:scale(1.07,.9)}90%{transform:scale(.97,1.04)}100%{transform:none}}
+@keyframes u436-tile{0%,74%{transform:none}80%{transform:translateY(2px)}90%{transform:translateY(-1px)}100%{transform:none}}
+.u436-d h3{margin:0;font-size:20px;font-weight:700;font-feature-settings:"palt"}
+.u436-d p{margin:8px 0 24px;font-size:14px;line-height:1.6;color:var(--ux-ink-2);overflow-wrap:anywhere}
+.u436-bs{display:flex;gap:8px}
+.u436-bs button{flex:1;height:44px;border:0;border-radius:12px;font-size:14px;font-weight:500;transform:scale(var(--k,1));transition:transform .45s cubic-bezier(.34,1.7,.5,1),background-color .15s,opacity .2s}
+.u436-bs button:active:not([aria-disabled="true"]){--k:.94;transition:transform .1s var(--ux-ease)}
+.u436-no{background:transparent;box-shadow:inset 0 0 0 1px var(--ux-line-2);color:var(--ux-ink)}
+.u436-no:hover:not([aria-disabled="true"]){background:color-mix(in srgb,var(--ux-ink) 6%,transparent)}
+.u436-ok{background:#E5485F;color:#fff;font-weight:700!important}
+.u436-ok:hover:not([aria-disabled="true"]){background:#F0566D}
+.u436-bs button[aria-disabled="true"]{cursor:default}
+.u436-no[aria-disabled="true"]{opacity:.45}
+.u436 .u436-no:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+.u436 .u436-ok:focus-visible{outline:2px solid #FF8A93;outline-offset:2px}
+.u436-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion: reduce){.u436-d,.u436.is-gone .u436-d{transition:none}.u436.is-del .u436-ic,.u436.is-del .u436-ic *{animation:none!important}}
+</style>
+<div class="ux u436" hidden>
+  <div class="u436-d" role="alertdialog" aria-modal="true" tabindex="-1">
+    <div class="u436-ic" aria-hidden="true"></div>
+    <h3>このタスクを削除しますか？</h3>
+    <p></p>
+    <div class="u436-bs"><button type="button" class="u436-no">やめる</button><button type="button" class="u436-ok">削除する</button></div>
+  </div>
+  <p class="u436-live" role="status"></p>
+</div>
+<script>
+(function () {
+  var root = document.currentScript.previousElementSibling;
+  var q = function (s) { return root.querySelector(s); };
+  var d = q('.u436-d'), ic = q('.u436-ic'), no = q('.u436-no'), ok = q('.u436-ok'), live = q('.u436-live'), msg = d.querySelector('p');
+  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var T = { done: '削除しました' };
+  var uid = 'u436' + Math.random().toString(36).slice(2, 7);
+  d.querySelector('h3').id = uid + 't'; msg.id = uid + 'p';
+  d.setAttribute('aria-labelledby', uid + 't'); d.setAttribute('aria-describedby', uid + 'p');
+  ic.innerHTML = '<svg viewBox="0 0 32 32"><defs><clipPath id="' + uid + 'c"><rect x="-10" y="-30" width="52" height="40.5"/></clipPath></defs>' +
+    '<g clip-path="url(#' + uid + 'c)"><g class="doc"><path d="M12.5 -1.5h5l3 3v8h-8z"/><path d="M14.5 3.5h3.5M14.5 6h3.5" stroke-width="1.2"/></g></g>' +
+    '<g class="lid"><path d="M5.5 9.5h21"/><path d="M12.5 9V7a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 19.5 7v2"/></g>' +
+    '<g class="bd"><path d="M8 10.5l1.3 14.6a2.4 2.4 0 0 0 2.4 2.2h8.6a2.4 2.4 0 0 0 2.4-2.2L24 10.5"/><path d="M13.5 15v7.5M18.5 15v7.5"/></g></svg>';
+  var busy = false, target = null, back = null, timers = [];
+  function later(fn, ms) { timers.push(setTimeout(function () { if (root.isConnected) fn(); }, ms)); }
+  function lock(v) { [ok, no].forEach(function (b) { if (v) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); }); }
+  function closeThenReturn() {
+    root.classList.add('is-gone');
+    later(function () {
+      root.classList.remove('is-gone', 'is-del');
+      root.hidden = true;
+      busy = false;
+      lock(false);
+      if (back && back.isConnected) back.focus({ preventScroll: true });
+    }, rm ? 0 : 320);
+  }
+  function cancel() {
+    if (busy) return;
+    busy = true;
+    lock(true);
+    closeThenReturn();
+  }
+  function open(id) {
+    var t = TB.get(id); if (!t) return;
+    target = id; back = document.activeElement;
+    msg.textContent = '「' + (t.title || '無題') + '」を削除します。直後の通知から元に戻せます。';
+    root.hidden = false; root.classList.add('is-pre'); void d.offsetWidth; root.classList.remove('is-pre');
+    no.focus({ preventScroll: true });
+  }
+  no.addEventListener('click', function () { cancel(); });
+  ok.addEventListener('click', function () {
+    if (busy) return;
+    busy = true;
+    lock(true);
+    root.classList.add('is-del');
+    later(function () {
+      live.textContent = T.done;
+      document.dispatchEvent(new CustomEvent('tb:delete', { detail: { id: target } }));
+      back = null;
+      closeThenReturn();
+    }, rm ? 0 : 1350);
+  });
+  root.addEventListener('click', function (e) { if (e.target === root) cancel(); });
+  root.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !busy && !root.classList.contains('is-gone')) { e.preventDefault(); e.stopPropagation(); cancel(); return; }
+    if (e.key === 'Tab' && d.contains(document.activeElement)) {
+      var a = document.activeElement;
+      if (e.shiftKey && a === no) { e.preventDefault(); ok.focus({ preventScroll: true }); }
+      else if (!e.shiftKey && a === ok) { e.preventDefault(); no.focus({ preventScroll: true }); }
+    }
+  });
+  document.addEventListener('tb:ask-delete', function (e) { open(e.detail.id); });
+})();
+</script>
+
+<!-- Lucian UX/UI Prompt #435 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#435 -->
+<!-- 変更点：見本の「Save」ボタンを外し、tb:toast イベントで表示（文言と「元に戻す」の処理を受け取る。元に戻す処理が無い通知はボタンを隠す）。画面下中央に固定、幅は最大360px。面をすりガラスに（ぼかし）、影は縁線のみに。文字14px・太さ500、Noto Sans JP。元に戻す・閉じるボタンを44pxに。余白・角丸を4px刻みと12pxに。失敗の通知は失敗色の「!」アイコン。 -->
+<style>
+.u435{position:fixed;left:50%;bottom:16px;z-index:80;width:min(360px,calc(100% - 32px));height:0;transform:translateX(-50%)}
+.u435-rg{position:absolute;left:0;right:0;bottom:0;height:76px;pointer-events:none}
+.u435-t{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:12px;padding:0 4px 0 16px;border-radius:12px;background:rgba(43,32,72,.88);box-shadow:0 0 0 1px var(--ux-line-2);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);transform-origin:50% 100%;transform:translate3d(var(--x,0px),var(--y,0px),0) scale(var(--s,1));opacity:var(--o,1);transition:transform .62s cubic-bezier(.3,1.42,.52,1),opacity .3s var(--ux-ease);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;pointer-events:auto}
+.u435-t.is-drag{transition:opacity .3s var(--ux-ease);cursor:grabbing}
+.u435-t>*{transition:opacity .25s var(--ux-ease)}
+.u435-t.is-back>*{opacity:0}
+.u435-ic{position:relative;flex:none;width:24px;height:24px}
+.u435-ic>span{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;transition:opacity .25s var(--ux-ease),transform .45s cubic-bezier(.34,1.6,.5,1)}
+.u435-ic .ok{background:var(--ux-mint);color:var(--ux-page)}
+.u435-t.is-fail .u435-ic .ok{background:var(--ux-danger)}
+.u435-ic .bk{background:var(--ux-surface-3);color:var(--ux-ink-2);opacity:0;transform:scale(.4) rotate(-90deg)}
+.u435-ic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.u435-ic .ok path{stroke-dasharray:18;stroke-dashoffset:18;animation:u435-draw .4s var(--ux-ease) .22s forwards}
+.u435-t.is-in .u435-ic .ok{animation:u435-pop .5s cubic-bezier(.34,1.7,.5,1) .08s both}
+@keyframes u435-draw{to{stroke-dashoffset:0}}
+@keyframes u435-pop{from{transform:scale(.3)}}
+.u435-t.is-undo .u435-ic .ok{opacity:0;transform:scale(.4) rotate(90deg)}
+.u435-t.is-undo .u435-ic .bk{opacity:1;transform:none}
+.u435-tx{flex:1;min-width:0;display:grid}
+.u435-tx b{grid-area:1/1;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .25s var(--ux-ease),transform .35s var(--ux-ease),filter .25s var(--ux-ease)}
+.u435-tx b+b{opacity:0;transform:translateY(7px);filter:blur(3px)}
+.u435-t.is-undo .u435-tx b:first-child{opacity:0;transform:translateY(-7px);filter:blur(3px)}
+.u435-t.is-undo .u435-tx b+b{opacity:1;transform:none;filter:none}
+.u435-un{flex:none;height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--ux-surface-3);font-size:14px;font-weight:500;color:var(--ux-ink);transition:opacity .2s var(--ux-ease),transform .3s var(--ux-ease),background-color .15s}
+.u435-un:hover{background:rgba(255,255,255,.26)}
+.u435-un[hidden]{display:none}
+.u435-t.is-undo .u435-un{opacity:0;transform:scale(.9);pointer-events:none}
+.u435-x{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:12px;display:grid;place-items:center;background:none;color:var(--ux-ink-2);transition:background-color .15s,color .15s}
+.u435-x:hover{background:var(--ux-surface-2);color:var(--ux-ink)}
+.u435-x svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.u435 .u435-un:focus-visible,.u435 .u435-x:focus-visible{outline:2px solid var(--ux-accent);outline-offset:1px}
+.u435-pb{position:absolute;left:16px;right:16px;bottom:0;height:2px;border-radius:2px;overflow:hidden}
+.u435-pb i{display:block;height:100%;border-radius:inherit;background:var(--ux-mint);opacity:.75;transform-origin:0 50%;animation:u435-pb linear forwards}
+.u435-t.is-undo .u435-pb i{background:var(--ux-ink-3)}
+@keyframes u435-pb{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.u435-rg.is-paused .u435-pb i{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.u435-pb{display:none}}
+</style>
+<div class="ux u435">
+  <section class="u435-rg" aria-label="通知"></section>
+</div>
+<script>
+(function () {
+  var root = document.currentScript.previousElementSibling;
+  var rg = root.querySelector('.u435-rg');
+  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var T = { undone: '元に戻しました', undo: '元に戻す', close: '閉じる' };
+  var H = 56, GAP = 8, LIFE = 5000, MAX = 3;
+  var toasts = [], open = false, paused = false;
+
+  function layout() {
+    var live = toasts.filter(function (t) { return !t.gone; }), n = live.length;
+    live.forEach(function (t, k) {
+      var i = n - 1 - k;
+      var y = open ? -i * (H + GAP) : -i * 11, s = open ? 1 : 1 - i * 0.055;
+      t.el.style.setProperty('--y', y + 'px');
+      t.el.style.setProperty('--s', s.toFixed(3));
+      t.el.style.setProperty('--o', i < MAX ? 1 : 0);
+      t.el.style.zIndex = String(20 - i);
+      t.el.classList.toggle('is-back', !open && i > 0);
+    });
+    rg.style.height = (open && n > 1 ? n * H + (n - 1) * GAP : H + 20) + 'px';
+  }
+  function timer(t) {
+    clearTimeout(t.tm);
+    t.t0 = Date.now();
+    if (!paused) t.tm = setTimeout(function () { if (root.isConnected) dismiss(t); }, t.left);
+  }
+  function bar(t, ms) {
+    var pb = t.el.querySelector('.u435-pb');
+    pb.innerHTML = '<i style="animation-duration:' + ms + 'ms"></i>';
+    t.left = ms;
+    timer(t);
+  }
+  var OK = '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>', BANG = '<svg viewBox="0 0 24 24"><path d="M12 6v7M12 18h.01"/></svg>';
+  function make(opt) {
+    var el = document.createElement('div');
+    el.className = 'u435-t' + (opt.fail ? ' is-fail' : '');
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="u435-ic" aria-hidden="true"><span class="ok">' + (opt.fail ? BANG : OK) + '</span><span class="bk"><svg viewBox="0 0 24 24"><path d="M9 14 4.5 9.5 9 5"/><path d="M4.5 9.5h9a5.5 5.5 0 0 1 0 11H11"/></svg></span></span>' +
+      '<span class="u435-tx"><b></b><b aria-hidden="true"></b></span><button type="button" class="u435-un"></button><button type="button" class="u435-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span class="u435-pb" aria-hidden="true"></span>';
+    var bs = el.querySelectorAll('.u435-tx b');
+    bs[0].textContent = opt.msg; bs[0].title = opt.msg; bs[1].textContent = T.undone;
+    var un = el.querySelector('.u435-un');
+    un.textContent = T.undo; un.hidden = !opt.undo;
+    el.querySelector('.u435-x').setAttribute('aria-label', T.close);
+    var t = { el: el };
+    el.querySelector('.u435-x').addEventListener('click', function () { dismiss(t); });
+    un.addEventListener('click', function () {
+      if (t.undone) return;
+      t.undone = true;
+      opt.undo();
+      el.classList.add('is-undo');
+      bs[0].setAttribute('aria-hidden', 'true'); bs[1].removeAttribute('aria-hidden');
+      el.querySelector('.u435-x').focus({ preventScroll: true });
+      bar(t, 2000);
+    });
+    swipe(t);
+    toasts.push(t);
+    if (!rm) {
+      el.classList.add('is-in');
+      el.style.setProperty('--y', '84px'); el.style.setProperty('--s', '.9'); el.style.setProperty('--o', '0');
+      el.style.transition = 'none';
+      rg.appendChild(el);
+      void el.offsetWidth;
+      el.style.transition = '';
+    } else rg.appendChild(el);
+    bar(t, LIFE);
+    var live = toasts.filter(function (x) { return !x.gone; });
+    if (live.length > MAX) dismiss(live[0], 0, true);
+    layout();
+    return t;
+  }
+  function dismiss(t, dir, quiet) {
+    if (t.gone) return;
+    t.gone = true;
+    clearTimeout(t.tm);
+    var el = t.el;
+    if (el.contains(document.activeElement)) { var other = toasts.filter(function (x) { return !x.gone; }).pop(); if (other) other.el.querySelector('.u435-x').focus({ preventScroll: true }); else document.activeElement.blur(); }
+    el.style.pointerEvents = 'none';
+    var done = function () { el.remove(); var i = toasts.indexOf(t); if (i >= 0) toasts.splice(i, 1); if (!toasts.length && open) setOpen(false); };
+    layout();
+    if (rm || !el.animate) { done(); return; }
+    var y = el.style.getPropertyValue('--y') || '0px', s = el.style.getPropertyValue('--s') || '1';
+    if (dir) {
+      var v = Math.max(1.2, Math.abs(t.v || 0)), dist = 380, dur = Math.max(160, Math.min(320, dist / v));
+      el.classList.add('is-drag');
+      el.animate([{ transform: 'translate3d(' + (t.dx || 0) + 'px,' + y + ',0) scale(' + s + ')', opacity: 1 }, { transform: 'translate3d(' + dir * dist + 'px,' + y + ',0) scale(' + s + ') rotate(' + dir * 6 + 'deg)', opacity: 0 }], { duration: dur, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).onfinish = done;
+    } else {
+      el.animate([{ opacity: quiet ? 0 : 1 }, { transform: 'translate3d(0,calc(' + y + ' + 14px),0) scale(' + (s * 0.94) + ')', opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = done;
+    }
+  }
+  function swipe(t) {
+    var el = t.el, on = false, x0 = 0, last = [];
+    el.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || e.target.closest('button') || t.gone) return;
+      on = true; x0 = e.clientX; t.dx = 0; t.v = 0; last = [[e.clientX, e.timeStamp]];
+      el.classList.add('is-drag');
+      try { el.setPointerCapture(e.pointerId); } catch (er) {  }
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!on) return;
+      t.dx = e.clientX - x0;
+      last.push([e.clientX, e.timeStamp]);
+      if (last.length > 5) last.shift();
+      el.style.setProperty('--x', t.dx.toFixed(1) + 'px');
+      el.style.opacity = String(Math.max(0.35, 1 - Math.abs(t.dx) / 320));
+    });
+    var end = function () {
+      if (!on) return;
+      on = false;
+      var a = last[0], b = last[last.length - 1];
+      t.v = b && a && b[1] > a[1] ? (b[0] - a[0]) / (b[1] - a[1]) : 0;
+      el.style.opacity = '';
+      if (Math.abs(t.dx) > 80 || Math.abs(t.v) > 0.6) { dismiss(t, (Math.abs(t.v) > 0.6 ? t.v : t.dx) > 0 ? 1 : -1); return; }
+      el.classList.remove('is-drag');
+      el.style.setProperty('--x', '0px');
+      t.dx = 0;
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+  function setOpen(v) {
+    if (open === v) return;
+    open = v;
+    paused = v;
+    rg.classList.toggle('is-paused', v);
+    toasts.forEach(function (t) {
+      if (t.gone) return;
+      if (v) { clearTimeout(t.tm); t.left = Math.max(500, t.left - (Date.now() - t.t0)); } else timer(t);
+    });
+    layout();
+  }
+  var leaveT = 0;
+  rg.addEventListener('pointerover', function () { clearTimeout(leaveT); setOpen(true); });
+  rg.addEventListener('pointerout', function (e) { if (rg.contains(e.relatedTarget)) return; clearTimeout(leaveT); leaveT = setTimeout(function () { if (!rg.contains(document.activeElement)) setOpen(false); }, 120); });
+  rg.addEventListener('focusin', function () { setOpen(true); });
+  rg.addEventListener('focusout', function (e) { if (!rg.contains(e.relatedTarget)) setOpen(false); });
+  rg.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var el = e.target.closest('.u435-t'), t = toasts.filter(function (x) { return x.el === el; })[0];
+    if (t && !t.gone) { e.preventDefault(); e.stopPropagation(); dismiss(t); }
+  });
+  document.addEventListener('tb:toast', function (e) { make(e.detail); });
+})();
+</script>
+
+<script>
+/* ===== タスクの保存とつなぎ：自作（部品ではない処理部分） ===== */
+var TB = (function () {
+  var KEY = 'taskboard.v1';
+  var WD = ['日', '月', '火', '水', '木', '金', '土'];
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parse(s) { var p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
+  function today() { var t = new Date(); t.setHours(0, 0, 0, 0); return t; }
+  function days(due) { return due ? Math.round((parse(due) - today()) / 86400000) : null; }
+  function uid() { return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function norm(t) {
+    if (!t || typeof t !== 'object' || typeof t.title !== 'string') return null;
+    return {
+      id: String(t.id || uid()),
+      title: t.title.slice(0, 200),
+      status: ['todo', 'doing', 'done'].indexOf(t.status) >= 0 ? t.status : 'todo',
+      due: /^\d{4}-\d{2}-\d{2}$/.test(t.due || '') ? t.due : '',
+      tag: String(t.tag || '').slice(0, 40),
+      memo: String(t.memo || ''),
+      created: /^\d{4}-\d{2}-\d{2}$/.test(t.created || '') ? t.created : ymd(new Date())
+    };
+  }
+  function load() {
+    try { var v = JSON.parse(localStorage.getItem(KEY)); return (Array.isArray(v) ? v : (v && v.tasks) || []).map(norm).filter(Boolean); }
+    catch (e) { return []; }
+  }
+  var list = load();
+  function emit(n, d) { document.dispatchEvent(new CustomEvent(n, { detail: d || {} })); }
+  function doc() { return { format: 'taskboard', version: 1, updated: new Date().toISOString(), tasks: list }; }
+  function commit() {
+    try { localStorage.setItem(KEY, JSON.stringify(doc())); }
+    catch (e) { emit('tb:toast', { msg: 'ブラウザに保存できませんでした。書き出しで控えを取ってください', fail: true }); }
+    emit('tb:change');
+  }
+  return {
+    all: function () { return list.slice(); },
+    get: function (id) { return list.filter(function (t) { return t.id === id; })[0]; },
+    add: function (p) { var t = norm(Object.assign({ title: '' }, p)); t.id = uid(); list.unshift(t); commit(); return t; },
+    update: function (id, patch) { var t = this.get(id); if (!t) return; Object.assign(t, patch); commit(); },
+    remove: function (id) { list = list.filter(function (t) { return t.id !== id; }); commit(); },
+    arrange: function (order) {
+      var map = {}, out = [];
+      list.forEach(function (t) { map[t.id] = t; });
+      order.forEach(function (o) { var t = map[o.id]; if (t) { t.status = o.status; out.push(t); delete map[o.id]; } });
+      Object.keys(map).forEach(function (k) { out.push(map[k]); });
+      list = out; commit();
+    },
+    snapshot: function () { return JSON.stringify(list); },
+    restore: function (s) { list = JSON.parse(s); commit(); },
+    replace: function (arr) { list = arr; commit(); },
+    doc: doc,
+    parseImport: function (text) {
+      var v; try { v = JSON.parse(text); } catch (e) { return { error: '形式が違うため読み込めませんでした（JSON ではありません）' }; }
+      var arr = Array.isArray(v) ? v : v && Array.isArray(v.tasks) ? v.tasks : null;
+      if (!arr) return { error: '形式が違うため読み込めませんでした（tasks がありません）' };
+      var seen = {}, out = arr.map(norm).filter(Boolean).filter(function (t) { if (seen[t.id]) t.id = uid(); seen[t.id] = 1; return true; });
+      if (arr.length && !out.length) return { error: '読み込めるタスクがありませんでした（title が必要です）' };
+      return { tasks: out };
+    },
+    days: days,
+    ymd: ymd,
+    dateText: function (due) { var d = parse(due); return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WD[d.getDay()] + '）'; },
+    dueText: function (due) { var n = days(due); return n < 0 ? (-n) + '日超過' : n === 0 ? '今日まで' : n === 1 ? '明日まで' : 'あと' + n + '日'; },
+    level: function (t) {
+      if (!t.due || t.status === 'done') return null;
+      var n = days(t.due);
+      return n < 0 ? 'over' : n === 0 ? 'u4' : n <= 2 ? 'u3' : n <= 6 ? 'u2' : n <= 14 ? 'u1' : null;
+    },
+    match: function (t, f) {
+      var n = days(t.due), open = t.status !== 'done';
+      if (f === 'over') return open && n !== null && n < 0;
+      if (f === 'week') return open && n !== null && n >= 0 && n <= 7;
+      if (f === 'none') return !t.due;
+      return true;
+    },
+    WD: WD,
+    emit: emit
+  };
+})();
+
+(function () {
+  /* 期限の帯 */
+  var over = document.getElementById('bandOver'), daysEl = document.getElementById('bandDays'), later = document.getElementById('bandLater');
+  var BANG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v7M12 18h.01"/></svg>';
+  var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 4 4 8-9"/></svg>';
+  function band() {
+    var open = TB.all().filter(function (t) { return t.status !== 'done' && t.due; });
+    var nOver = open.filter(function (t) { return TB.days(t.due) < 0; }).length;
+    var nLater = open.filter(function (t) { return TB.days(t.due) > 14; }).length;
+    over.className = 'band-over ' + (nOver ? 'is-bad' : 'is-good');
+    over.innerHTML = '<span class="big"><span class="n"></span><small>件</small></span><span class="lbl"><span class="bdg">' + (nOver ? BANG : TICK) + '</span><span>' + (nOver ? '期限切れ' : '期限切れなし') + '</span></span>';
+    over.querySelector('.n').textContent = nOver;
+    later.innerHTML = '<b></b><span>15日以降</span>'; later.querySelector('b').textContent = nLater + '件';
+    daysEl.innerHTML = '';
+    var base = new Date(), summary = [];
+    base.setHours(0, 0, 0, 0);
+    for (var i = 0; i <= 14; i++) {
+      var d = new Date(base); d.setDate(base.getDate() + i);
+      var key = TB.ymd(d), due = open.filter(function (t) { return t.due === key; });
+      var col = document.createElement('div'); col.className = 'day' + (i === 0 ? ' is-today' : '') + (d.getDay() % 6 === 0 ? ' is-off' : '');
+      var stack = document.createElement('div'); stack.className = 'stack';
+      due.slice(0, due.length > 5 ? 4 : 5).forEach(function (t) { var s = document.createElement('span'); s.className = 'dot lv-' + (TB.level(t) || 'u1'); stack.appendChild(s); });
+      if (due.length > 5) { var m = document.createElement('span'); m.className = 'more'; m.textContent = '+' + (due.length - 4); stack.appendChild(m); }
+      col.appendChild(stack);
+      var dd = document.createElement('span'); dd.className = 'd'; dd.textContent = d.getDate(); col.appendChild(dd);
+      var w = document.createElement('span'); w.className = 'w'; w.textContent = i === 0 ? '今日' : TB.WD[d.getDay()]; col.appendChild(w);
+      daysEl.appendChild(col);
+      if (due.length) summary.push((d.getMonth() + 1) + '月' + d.getDate() + '日に' + due.length + '件');
+    }
+    daysEl.setAttribute('aria-label', '今日から14日間の期限：' + (summary.length ? summary.join('、') : 'なし'));
+    var c = { all: TB.all().length };
+    ['over', 'week', 'none'].forEach(function (f) { c[f] = TB.all().filter(function (t) { return TB.match(t, f); }).length; });
+    TB.emit('tb:counts', c);
+  }
+  document.addEventListener('tb:change', band);
+
+  var now = new Date();
+  document.getElementById('todayText').textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日（' + TB.WD[now.getDay()] + '）';
+
+  /* 新しいタスク */
+  function create() { var t = TB.add({ status: 'todo' }); TB.emit('tb:open', { id: t.id, isNew: true }); }
+  document.getElementById('newTask').addEventListener('click', create);
+  document.addEventListener('tb:new', create);
+
+  /* 通知と元に戻す */
+  document.addEventListener('tb:moved', function (e) {
+    var snap = e.detail.undo;
+    TB.emit('tb:toast', { msg: '「' + (e.detail.title || '無題') + '」を' + e.detail.to + 'に移しました', undo: function () { TB.restore(snap); } });
+  });
+  document.addEventListener('tb:delete', function (e) {
+    var t = TB.get(e.detail.id); if (!t) return;
+    var snap = TB.snapshot();
+    TB.emit('tb:close-panel');
+    TB.remove(e.detail.id);
+    TB.emit('tb:toast', { msg: '「' + (t.title || '無題') + '」を削除しました', undo: function () { TB.restore(snap); } });
+  });
+  document.addEventListener('tb:import', function (e) {
+    var snap = TB.snapshot();
+    TB.emit('tb:close-panel');
+    TB.replace(e.detail.tasks);
+    TB.emit('tb:toast', { msg: e.detail.tasks.length + '件のタスクに入れ替えました', undo: function () { TB.restore(snap); } });
+  });
+
+  /* 書き出し */
+  function download(name, type, text) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  }
+  function stamp() { return TB.ymd(new Date()).replace(/-/g, ''); }
+  document.getElementById('exportJson').addEventListener('click', function () {
+    download('tasks-' + stamp() + '.json', 'application/json', JSON.stringify(TB.doc(), null, 2));
+    TB.emit('tb:toast', { msg: 'JSON を書き出しました' });
+  });
+  document.getElementById('exportCsv').addEventListener('click', function () {
+    var L = { todo: '未着手', doing: '作業中', done: '完了' };
+    var q = function (v) { v = String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var rows = [['タイトル', '状態', '期限', 'タグ', 'メモ', '作成日']].concat(TB.all().map(function (t) { return [t.title, L[t.status], t.due, t.tag, t.memo, t.created]; }));
+    download('tasks-' + stamp() + '.csv', 'text/csv', '﻿' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n'));
+    TB.emit('tb:toast', { msg: 'CSV を書き出しました' });
+  });
+
+  /* 別のタブで変更されたら読み直す */
+  window.addEventListener('storage', function (e) { if (e.key === 'taskboard.v1') location.reload(); });
+
+  TB.emit('tb:change');
+})();
+</script>
+</body>
+</html>
