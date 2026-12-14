@@ -13,46 +13,46 @@
   操作部品は Lucian UX/UI Prompt（MIT License (c) 2026 Seokwoooo）を移植。部品ごとに先頭へライセンスと変更点を記載。
 -->
 <style>
-/* ===== 共通トークン（Personal UI/UX v3.3 すりガラスA）と画面全体の配置：自作 ===== */
+/* ===== 共通トークン（白黒テーマ）と画面全体の配置：自作 ===== */
 :root{
-  color-scheme:dark;
-  --scene:radial-gradient(120% 90% at 0% 0%,#FF7A59 0%,transparent 55%),radial-gradient(90% 90% at 100% 20%,#7B5CFF 0%,transparent 55%),radial-gradient(100% 80% at 50% 100%,#00B3FF 0%,transparent 60%),#1A1033;
-  --glass:rgba(255,255,255,.14);
-  --glass-edge:rgba(255,255,255,.28);
-  --inner:rgba(255,255,255,.12);
-  --inner-edge:rgba(255,255,255,.16);
-  --text:#FFFFFF;
-  --text-sub:rgba(255,255,255,.70);
-  --text-muted:rgba(255,255,255,.55);
-  --accent:#5CC8FF; /* 予定表の青ペン。期限の赤・オレンジとまぎれない色 */
-  --accent-ink:#1A1033;
-  --ok:#34FF9A; --ng:#FF5A6E;
-  --u1:#FFD8A8; --u2:#FFA94D; --u3:#FF8A00; --u4:#E8590C;
-  /* Lucian --ux-* の割り当て */
-  --ux-page:#1A1033;
-  --ux-surface:rgba(255,255,255,.12);
-  --ux-surface-2:rgba(255,255,255,.10);
-  --ux-surface-3:rgba(255,255,255,.18);
-  --ux-ink:#FFFFFF;
-  --ux-ink-2:rgba(255,255,255,.70);
-  --ux-ink-3:rgba(255,255,255,.55);
-  --ux-line:rgba(255,255,255,.16);
-  --ux-line-2:rgba(255,255,255,.28);
-  --ux-accent:#5CC8FF;
-  --ux-accent-2:#5CC8FF;
-  --ux-accent-soft:rgba(92,200,255,.16);
-  --ux-accent-ink:#1A1033;
-  --ux-mint:#34FF9A;
-  --ux-warn:#FFA94D;
-  --ux-danger:#FF5A6E;
-  --ux-shadow:rgba(0,0,0,.2);
-  --ux-shadow-strong:rgba(0,0,0,.3);
+  color-scheme:light;
+  /* 会社向けの白黒テーマ（本人指定）。色は使わず、濃淡と形で区別する */
+  --scene:#F4F4F4;
+  --glass:#FFFFFF;
+  --glass-edge:#D4D4D4;
+  --inner:#F4F4F4;
+  --inner-edge:#E0E0E0;
+  --text:#111111;
+  --text-sub:#4A4A4A;
+  --text-muted:#6E6E6E;
+  --accent:#111111;
+  --accent-ink:#FFFFFF;
+  --ok:#111111; --ng:#111111;
+  --u1:#C8C8C8; --u2:#8A8A8A; --u3:#4A4A4A; --u4:#111111; /* 期限が近いほど濃い */
+  --ux-page:#F4F4F4;
+  --ux-surface:#FFFFFF;
+  --ux-surface-2:#F4F4F4;
+  --ux-surface-3:#EBEBEB;
+  --ux-ink:#111111;
+  --ux-ink-2:#4A4A4A;
+  --ux-ink-3:#6E6E6E;
+  --ux-line:#E0E0E0;
+  --ux-line-2:#C8C8C8;
+  --ux-accent:#111111;
+  --ux-accent-2:#6E6E6E;
+  --ux-accent-soft:rgba(0,0,0,.06);
+  --ux-accent-ink:#FFFFFF;
+  --ux-mint:#111111;
+  --ux-warn:#8A8A8A;
+  --ux-danger:#111111;
+  --ux-shadow:rgba(0,0,0,.06);
+  --ux-shadow-strong:rgba(0,0,0,.15);
   --ux-ease:cubic-bezier(.2,.8,.2,1);
   --ux-spring:cubic-bezier(.34,1.45,.64,1);
 }
 *,*::before,*::after{box-sizing:border-box}
 .ux,.ux *,.ux *::before,.ux *::after{box-sizing:border-box}
-html{background:#1A1033}
+html{background:#F4F4F4}
 body{margin:0;min-height:100vh;background:var(--scene);color:var(--text);font-family:"Noto Sans JP",system-ui,sans-serif;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -64,11 +64,11 @@ h1,h2,h3,h4,h5{font-feature-settings:"palt";line-height:1.3}
 .top h1{margin:0;font-size:20px;font-weight:700}
 .top .today{color:var(--text-sub);font-variant-numeric:tabular-nums}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border:1px solid var(--inner-edge);border-radius:999px;background:var(--inner);color:var(--text);font-size:14px;font-weight:500;white-space:nowrap}
-.btn:hover{background:rgba(255,255,255,.18)}
+.btn:hover{background:#EBEBEB}
 .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .btn-main{margin-left:auto;border-color:transparent;background:var(--accent);color:var(--accent-ink);font-weight:700}
-.btn-main:hover{background:#7DD4FF}
-.main{padding:24px;border-radius:16px;background:var(--glass);border:1px solid var(--glass-edge);box-shadow:0 20px 60px rgba(0,0,0,.3);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%)}
+.btn-main:hover{background:#333333}
+.main{padding:24px;border-radius:16px;background:var(--glass);border:1px solid var(--glass-edge);backdrop-filter:none}
 .bar{display:flex;align-items:center;gap:12px;margin:24px 0 16px}
 .side{margin-top:32px}
 .side h2{margin:0 0 12px;font-size:16px;font-weight:700}
@@ -98,7 +98,7 @@ h1,h2,h3,h4,h5{font-feature-settings:"palt";line-height:1.3}
 .band-over.is-bad .lbl{color:var(--text);font-weight:500}
 .band-days{display:grid;grid-template-columns:repeat(15,1fr);border-left:1px solid var(--inner-edge)}
 .day{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 4px}
-.day+.day{border-left:1px solid rgba(255,255,255,.06)}
+.day+.day{border-left:1px solid #EEEEEE}
 .day .stack{display:flex;flex-direction:column-reverse;align-items:center;gap:4px;height:68px}
 .day .dot{width:12px;height:12px;border-radius:999px;flex:none}
 .day .more{font-size:12px;color:var(--text-sub);line-height:1}
@@ -207,15 +207,15 @@ h1,h2,h3,h4,h5{font-feature-settings:"palt";line-height:1.3}
 <style>
 .u255{position:relative;color:var(--ux-ink);user-select:none}
 .u255-bd{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.u255-col{position:relative;min-height:160px;padding:12px 8px 4px;border-radius:12px;background:color-mix(in srgb,var(--ux-surface) 55%,transparent);box-shadow:inset 0 0 0 1px var(--ux-line);transition:background .2s,box-shadow .2s}
+.u255-col{position:relative;min-height:160px;padding:12px 8px 4px;border-radius:12px;background:var(--ux-surface-2);box-shadow:inset 0 0 0 1px var(--ux-line);transition:background .2s,box-shadow .2s}
 .u255-col.is-over{background:color-mix(in srgb,var(--ux-accent) 9%,var(--ux-surface));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ux-accent) 45%,transparent)}
 .u255-ch{display:flex;align-items:center;gap:8px;padding:0 4px 12px;font-size:14px;font-weight:500;color:var(--ux-ink-2)}
 .u255-ch i{width:8px;height:8px;border-radius:50%}
 .u255-ch b{margin-left:auto;min-width:24px;height:24px;padding:0 8px;border-radius:12px;background:var(--ux-surface);font-size:12px;font-weight:500;line-height:24px;text-align:center;font-variant-numeric:tabular-nums}
 .u255-ch b.is-pop{animation:u255-pop .4s cubic-bezier(.3,1.7,.5,1)}
 @keyframes u255-pop{40%{transform:scale(1.35)}}
-.u255-cd{position:relative;min-height:44px;margin-bottom:8px;padding:12px;border-radius:12px;background:var(--ux-surface-3);box-shadow:0 0 0 1px var(--ux-line);cursor:grab;transition:box-shadow .2s,transform .2s,background .2s;touch-action:none}
-.u255-cd:hover{background:rgba(255,255,255,.22)}
+.u255-cd{position:relative;min-height:44px;margin-bottom:8px;padding:12px;border-radius:12px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line);cursor:grab;transition:box-shadow .2s,transform .2s,background .2s;touch-action:none}
+.u255-cd:hover{background:#FAFAFA}
 .u255-cd[hidden]{display:none}
 .u255-cd:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
 .u255-cd.is-on{box-shadow:inset 4px 0 0 var(--ux-accent),0 0 0 1px var(--ux-line)}
@@ -228,7 +228,7 @@ h1,h2,h3,h4,h5{font-feature-settings:"palt";line-height:1.3}
 .u255-due .bdg{display:grid;place-items:center;width:16px;height:16px;border-radius:999px;background:var(--ng);flex:none}
 .u255-due svg{width:12px;height:12px;fill:none;stroke:var(--ux-page);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .u255-due.is-over{color:var(--ux-ink);font-weight:500}
-.u255-tag{display:inline-block;padding:0 8px;border-radius:999px;background:var(--ux-surface);font-size:12px;color:var(--ux-ink-2)}
+.u255-tag{display:inline-block;padding:0 8px;border-radius:999px;background:var(--ux-surface-3);font-size:12px;color:var(--ux-ink-2)}
 .u255-cd em{position:absolute;right:8px;top:12px;width:16px;height:16px;border-radius:50%;background:var(--ux-mint);transform:scale(0);transition:transform .35s cubic-bezier(.3,1.7,.5,1)}
 .u255-cd em::after{content:"";position:absolute;left:5.5px;top:3px;width:3.5px;height:7px;border:solid var(--ux-page);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
 .u255-col[data-c="2"] .u255-cd b{text-decoration-line:line-through;color:var(--ux-ink-3)}
@@ -246,7 +246,7 @@ h1,h2,h3,h4,h5{font-feature-settings:"palt";line-height:1.3}
 (function () {
   var root = document.currentScript.previousElementSibling;
   var bd = root.querySelector('.u255-bd');
-  var COL = ['未着手', '作業中', '完了'], KEY = ['todo', 'doing', 'done'], CC = ['rgba(255,255,255,.55)', '#FFFFFF', '#34FF9A'];
+  var COL = ['未着手', '作業中', '完了'], KEY = ['todo', 'doing', 'done'], CC = ['#C8C8C8', '#6E6E6E', '#111111'];
   var mobile = window.matchMedia('(max-width:767px)');
   var filter = 'all', selected = null, pop = null;
   var cols = COL.map(function (n, i) {
@@ -374,7 +374,7 @@ h1,h2,h3,h4,h5{font-feature-settings:"palt";line-height:1.3}
 .u440-il .bk{fill:color-mix(in srgb,var(--ux-accent) 38%,var(--ux-page))}
 .u440-il .fr{fill:var(--ux-accent)}
 .u440-il .fh{fill:#fff;opacity:.16}
-.u440-il .doc rect.p{fill:#2B2048;stroke:var(--ux-line-2);stroke-width:1.2}
+.u440-il .doc rect.p{fill:#FFFFFF;stroke:var(--ux-line-2);stroke-width:1.2}
 .u440-il .doc .ln{fill:var(--ux-line-2)}
 .u440-il .doc .hd{fill:var(--ux-mint)}
 .u440-il .doc{opacity:0;transform:translateY(-110px) rotate(-10deg);transform-box:view-box;transform-origin:80px 50px}
@@ -590,9 +590,9 @@ h1,h2,h3,h4,h5{font-feature-settings:"palt";line-height:1.3}
 <!-- 変更点：一覧部分は使わず、かんばんのカードを一覧として扱う（行の強調はカード側の is-on で表示）。パネルは画面右に固定（幅400px、スマホは全幅）し、背面の暗幕を濃く。中身を編集フォーム（タイトル・状態・期限・タグ・メモ・削除）に変更し、入力のたびに自動保存。文字12/14/16/20px・太さ400/500/700、Noto Sans JP。ボタンを44pxに。余白・角丸を4px刻みと6/12/16pxに。前後移動は見えているカードの順。J/K は入力欄の中では無効。閉じたときにタイトルが空ならそのタスクを取り消す。 -->
 <style>
 .u273{position:fixed;inset:0;z-index:40;pointer-events:none;color:var(--ux-ink)}
-.u273-ov{position:absolute;inset:0;background:rgba(10,10,20,.45);opacity:0;pointer-events:none;transition:opacity .3s}
+.u273-ov{position:absolute;inset:0;background:rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .3s}
 .u273.is-open .u273-ov{opacity:1;pointer-events:auto}
-.u273-pn{position:absolute;top:16px;right:16px;bottom:16px;width:400px;max-width:calc(100% - 16px);display:flex;flex-direction:column;border-radius:16px;background:rgba(43,32,72,.72);border:1px solid var(--glass-edge);box-shadow:0 20px 60px rgba(0,0,0,.3);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);transform:translateX(calc(100% + 32px));transition:transform .45s cubic-bezier(.3,1.1,.4,1);overflow:hidden;pointer-events:auto;visibility:hidden}
+.u273-pn{position:absolute;top:16px;right:16px;bottom:16px;width:400px;max-width:calc(100% - 16px);display:flex;flex-direction:column;border-radius:16px;background:#FFFFFF;border:1px solid var(--glass-edge);box-shadow:0 8px 32px rgba(0,0,0,.12);transform:translateX(calc(100% + 32px));transition:transform .45s cubic-bezier(.3,1.1,.4,1);overflow:hidden;pointer-events:auto;visibility:hidden}
 .u273.is-open .u273-pn{transform:none;visibility:visible}
 .u273.is-closing .u273-pn{visibility:visible}
 .u273-tb{display:flex;align-items:center;gap:4px;padding:12px 12px 8px}
@@ -611,7 +611,7 @@ h1,h2,h3,h4,h5{font-feature-settings:"palt";line-height:1.3}
 .u273-in:focus{outline:2px solid var(--ux-accent);outline-offset:0;border-color:transparent}
 .u273-in.title{font-size:20px;font-weight:700;line-height:1.3}
 textarea.u273-in{min-height:132px;resize:vertical}
-select.u273-in option{background:#2B2048;color:#fff}
+select.u273-in option{background:#FFFFFF;color:#111111}
 .u273-kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 .u273-kv>div{padding:8px 12px;border-radius:12px;background:var(--ux-surface-2)}
 .u273-kv small{display:block;margin-bottom:4px;font-size:12px;color:var(--ux-ink-2)}
@@ -721,17 +721,17 @@ select.u273-in option{background:#2B2048;color:#fff}
 <!-- Lucian UX/UI Prompt #436 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#436 -->
 <!-- 変更点：画面全体に重ねるダイアログとして使用（暗幕を追加、普段は隠す）。文言を日本語化し、対象タスク名を表示。直後の通知から元に戻せるため説明文を変更。文字14/16/20px・太さ500/700、Noto Sans JP。面をすりガラスに、余白・角丸を4px刻みと12/16pxに。削除ボタンを失敗色 #FF5A6E 系に。ボタン44px。確定で tb:delete を送り、演出のあと閉じる。 -->
 <style>
-.u436{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(10,10,20,.45)}
+.u436{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.2)}
 .u436[hidden]{display:none}
-.u436-d{width:100%;max-width:360px;padding:24px;border-radius:16px;background:rgba(43,32,72,.8);border:1px solid var(--glass-edge);box-shadow:0 20px 60px rgba(0,0,0,.3);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);outline:none;transition:transform .55s cubic-bezier(.3,1.45,.5,1),opacity .3s var(--ux-ease)}
+.u436-d{width:100%;max-width:360px;padding:24px;border-radius:16px;background:#FFFFFF;border:1px solid var(--glass-edge);box-shadow:0 8px 32px rgba(0,0,0,.12);outline:none;transition:transform .55s cubic-bezier(.3,1.45,.5,1),opacity .3s var(--ux-ease)}
 .u436.is-gone .u436-d{transform:translateY(10px) scale(.92);opacity:0;transition:transform .32s cubic-bezier(.5,0,.75,0),opacity .26s var(--ux-ease)}
 .u436.is-pre .u436-d{transform:translateY(14px) scale(.9);opacity:0;transition:none}
-.u436-ic{width:60px;height:60px;margin-bottom:16px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--ux-danger) 16%,transparent);color:var(--ux-danger)}
+.u436-ic{width:60px;height:60px;margin-bottom:16px;border-radius:16px;display:grid;place-items:center;background:var(--ux-surface-3);color:var(--ux-ink)}
 .u436-ic svg{width:36px;height:36px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .u436-ic .lid{transform-box:view-box;transform-origin:6px 9.5px}
 .u436-ic .bd{transform-box:view-box;transform-origin:16px 27px}
 .u436-ic .doc{opacity:0}
-.u436-ic .doc path{fill:#2B2048;stroke:currentColor;stroke-width:1.5}
+.u436-ic .doc path{fill:#FFFFFF;stroke:currentColor;stroke-width:1.5}
 .u436.is-del .u436-ic .lid{animation:u436-lid 1.25s cubic-bezier(.3,1.3,.5,1)}
 .u436.is-del .u436-ic .doc{animation:u436-doc 1.25s cubic-bezier(.5,0,.6,1)}
 .u436.is-del .u436-ic .bd{animation:u436-bd 1.25s ease-out}
@@ -747,12 +747,12 @@ select.u273-in option{background:#2B2048;color:#fff}
 .u436-bs button:active:not([aria-disabled="true"]){--k:.94;transition:transform .1s var(--ux-ease)}
 .u436-no{background:transparent;box-shadow:inset 0 0 0 1px var(--ux-line-2);color:var(--ux-ink)}
 .u436-no:hover:not([aria-disabled="true"]){background:color-mix(in srgb,var(--ux-ink) 6%,transparent)}
-.u436-ok{background:#E5485F;color:#fff;font-weight:700!important}
-.u436-ok:hover:not([aria-disabled="true"]){background:#F0566D}
+.u436-ok{background:#111111;color:#fff;font-weight:700!important}
+.u436-ok:hover:not([aria-disabled="true"]){background:#333333}
 .u436-bs button[aria-disabled="true"]{cursor:default}
 .u436-no[aria-disabled="true"]{opacity:.45}
 .u436 .u436-no:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
-.u436 .u436-ok:focus-visible{outline:2px solid #FF8A93;outline-offset:2px}
+.u436 .u436-ok:focus-visible{outline:2px solid #111111;outline-offset:2px}
 .u436-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (prefers-reduced-motion: reduce){.u436-d,.u436.is-gone .u436-d{transition:none}.u436.is-del .u436-ic,.u436.is-del .u436-ic *{animation:none!important}}
 </style>
@@ -836,7 +836,7 @@ select.u273-in option{background:#2B2048;color:#fff}
 <style>
 .u435{position:fixed;left:50%;bottom:16px;z-index:80;width:min(360px,calc(100% - 32px));height:0;transform:translateX(-50%)}
 .u435-rg{position:absolute;left:0;right:0;bottom:0;height:76px;pointer-events:none}
-.u435-t{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:12px;padding:0 4px 0 16px;border-radius:12px;background:rgba(43,32,72,.88);box-shadow:0 0 0 1px var(--ux-line-2);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);transform-origin:50% 100%;transform:translate3d(var(--x,0px),var(--y,0px),0) scale(var(--s,1));opacity:var(--o,1);transition:transform .62s cubic-bezier(.3,1.42,.52,1),opacity .3s var(--ux-ease);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;pointer-events:auto}
+.u435-t{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:12px;padding:0 4px 0 16px;border-radius:12px;background:#FFFFFF;box-shadow:0 0 0 1px var(--ux-line-2),0 8px 24px rgba(0,0,0,.1);transform-origin:50% 100%;transform:translate3d(var(--x,0px),var(--y,0px),0) scale(var(--s,1));opacity:var(--o,1);transition:transform .62s cubic-bezier(.3,1.42,.52,1),opacity .3s var(--ux-ease);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;pointer-events:auto}
 .u435-t.is-drag{transition:opacity .3s var(--ux-ease);cursor:grabbing}
 .u435-t>*{transition:opacity .25s var(--ux-ease)}
 .u435-t.is-back>*{opacity:0}
@@ -858,7 +858,7 @@ select.u273-in option{background:#2B2048;color:#fff}
 .u435-t.is-undo .u435-tx b:first-child{opacity:0;transform:translateY(-7px);filter:blur(3px)}
 .u435-t.is-undo .u435-tx b+b{opacity:1;transform:none;filter:none}
 .u435-un{flex:none;height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--ux-surface-3);font-size:14px;font-weight:500;color:var(--ux-ink);transition:opacity .2s var(--ux-ease),transform .3s var(--ux-ease),background-color .15s}
-.u435-un:hover{background:rgba(255,255,255,.26)}
+.u435-un:hover{background:#DDDDDD}
 .u435-un[hidden]{display:none}
 .u435-t.is-undo .u435-un{opacity:0;transform:scale(.9);pointer-events:none}
 .u435-x{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:12px;display:grid;place-items:center;background:none;color:var(--ux-ink-2);transition:background-color .15s,color .15s}
