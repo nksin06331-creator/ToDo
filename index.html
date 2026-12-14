@@ -2,8 +2,14 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>業務ノート</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111111">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="業務ノート">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
@@ -59,6 +65,7 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .app{display:flex;min-height:100vh}
 .content{flex:1;min-width:0;padding:24px 32px 96px}
+@media (max-width:767px){.content{padding-bottom:calc(120px + env(safe-area-inset-bottom))}.u435{bottom:calc(96px + env(safe-area-inset-bottom))!important}}
 .top{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:24px}
 .top h1{margin:0;font-size:20px;font-weight:700}
 .top .today{color:var(--text-sub);font-variant-numeric:tabular-nums}
@@ -109,6 +116,29 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
 .count{color:var(--text-sub);font-size:14px;font-variant-numeric:tabular-nums}
 .quick{display:flex;gap:8px;margin-bottom:12px}
 .quick .field{flex:1}
+.link-form{margin-bottom:24px}
+.lf-grid{display:grid;grid-template-columns:2fr 3fr 2fr;gap:12px}
+.lf-grid small{display:block;margin-bottom:4px;font-size:12px;color:var(--text-sub)}
+.lf-acts{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lf-acts .note{margin:0 0 0 8px;font-size:12px;color:var(--text-muted)}
+.lk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-bottom:8px}
+.lk{display:flex;align-items:center;min-height:56px;border:1px solid var(--inner-edge);border-radius:12px;background:var(--glass)}
+.lk>a,.lk>button.go{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-self:stretch;padding:8px 12px;border:0;background:none;color:var(--text);text-align:left;text-decoration:none;border-radius:12px 0 0 12px}
+.lk>a:hover,.lk>button.go:hover{background:#FAFAFA}
+.lk b{font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lk small{font-size:12px;color:var(--text-muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lk .ops{display:flex;flex:none}
+.lk .ops button{width:44px;height:44px;padding:0;border:0;border-radius:6px;background:none;color:var(--text-sub);display:grid;place-items:center}
+.lk .ops button:hover{background:var(--inner);color:var(--text)}
+.lk .ops svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:767px){.lf-grid{grid-template-columns:1fr}.lf-acts .note{margin:0;width:100%}}
+.grp-h{display:flex;align-items:baseline;gap:8px;padding:16px 4px 4px;list-style:none;border-bottom:1px solid var(--inner-edge);font-size:14px;font-weight:700}
+.u014-list>.grp-h:first-child{padding-top:0}
+.grp-h b{font-size:12px;font-weight:400;color:var(--text-sub);font-variant-numeric:tabular-nums}
+.grp-h.is-bad span::before{content:"!";display:inline-grid;place-items:center;width:16px;height:16px;margin-right:4px;border-radius:50%;background:#111111;color:#FFFFFF;font-size:12px;vertical-align:1px}
+.grp-h+.u014-row{border-top:0}
+.tr-memo{flex:0 1 auto;max-width:40%;min-width:0;margin-left:auto;padding:0 12px;font-size:12px;color:var(--text-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:767px){.tr-memo{display:none}}
 .empty-s{padding:24px 12px;color:var(--text-muted);text-align:center;list-style:none}
 .pri{display:inline-grid;place-items:center;min-width:24px;height:20px;padding:0 4px;border-radius:6px;font-size:12px;font-weight:500;line-height:1}
 .pri[data-p="高"]{background:#111111;color:#FFFFFF}
@@ -302,7 +332,7 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
 .u417-tg svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .55s cubic-bezier(.3,1.6,.5,1)}
 .u417.is-rail .u417-tg svg{transform:rotate(180deg)}
 .u417-tg:focus-visible{outline:2px solid var(--ux-accent);outline-offset:-8px}
-@media (max-width:767px){.u417 .u417-sb{width:56px;padding:16px 4px}.u417 .u417-lb{opacity:0;transform:translateX(-8px)}.u417-tg{display:none}.u417 .u417-bd{right:auto;left:24px;top:4px;min-width:16px;height:16px;line-height:16px}}
+@media (max-width:767px){.u417{display:none}}
 @media (prefers-reduced-motion:reduce){.u417-sb,.u417-pl,.u417-lb,.u417-tg svg,.u417-tg span{transition:none!important}.u417-bd{animation:none}}
 </style>
 <nav class="ux u417" aria-label="メニュー">
@@ -315,6 +345,7 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
       <li><a class="u417-it" href="#projects" data-v="projects"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.5" width="14" height="13" rx="2"/><path d="M8 3.5v13M13 3.5v8"/></svg><span class="u417-lb">案件</span></a></li>
       <li><a class="u417-it" href="#calendar" data-v="calendar"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg><span class="u417-lb">カレンダー</span></a></li>
       <li><a class="u417-it" href="#notes" data-v="notes"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h7l3 3v11H5z"/><path d="M8 9h5M8 12h5"/></svg><span class="u417-lb">ノート</span></a></li>
+      <li><a class="u417-it" href="#links" data-v="links"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1"/><path d="M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1"/></svg><span class="u417-lb">リンク集</span></a></li>
       <li><a class="u417-it" href="#history" data-v="history"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M4 3.5V6h2.5M10 7v3.5l2 1.5"/></svg><span class="u417-lb">完了履歴</span></a></li>
       <li><a class="u417-it" href="#data" data-v="data"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v9M6.5 9 10 12.5 13.5 9M4 16h12"/></svg><span class="u417-lb">保存と読み込み</span></a></li>
     </ul>
@@ -365,11 +396,224 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
 })();
 </script>
 
+<!-- Lucian UX/UI Prompt #046 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#046 -->
+<!-- 変更点：畳んだときのピル表示をやめ、Ctrl/⌘＋K か見出しの検索ボタンで画面上部に開く重ね表示に（背面に暗幕、Esc・暗幕で閉じる）。幅は最大 560px、高さは最大で画面の 70%。見本のコマンドを、業務ノートの 画面の移動・新規作成 と、タスク・案件・ノート・予定・リンクの横断検索（最大 30 件）に差し替え。グループ見出しの大文字・字間を外し 12px/500 に。アイコンの色付きグラデーションを外し灰色の面に。一致した文字は太字（色は付けない）。実行の完了表示（Ran…）を外し、選ぶとすぐ閉じて移動・詳細を開く。文字 12/14/16px・太さ 400/500/700、Noto Sans JP。行の高さ 44px。開いている間は他のキー操作を止める。 -->
+<style>
+.u046{position:fixed;inset:0;z-index:70;display:flex;justify-content:center;align-items:flex-start;padding:64px 16px 16px;background:rgba(0,0,0,.2)}
+.u046[hidden]{display:none}
+.u046-pal{position:relative;width:min(560px,100%);max-height:70vh;display:flex;flex-direction:column;border-radius:16px;background:#FFFFFF;box-shadow:0 0 0 1px var(--ux-line),0 24px 48px -24px rgba(0,0,0,.35);overflow:hidden;animation:u046-open .3s var(--ux-ease)}
+@keyframes u046-open{from{opacity:0;transform:translateY(-8px)}}
+.u046-field{display:flex;align-items:center;gap:12px;height:56px;flex:none;padding:0 12px 0 16px;border-bottom:1px solid var(--ux-line)}
+.u046-field svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--ux-ink-3);stroke-width:2;stroke-linecap:round}
+.u046-in{flex:1;min-width:0;height:100%;border:0;padding:0;background:none;font:inherit;font-size:16px;font-weight:500;color:var(--ux-ink);outline:none}
+.u046-in::placeholder{color:var(--ux-ink-3)}
+.u046-kbd{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:6px;background:var(--ux-surface-2);box-shadow:inset 0 -1px 0 var(--ux-line-2);font-size:12px;font-weight:500;color:var(--ux-ink-3);font-family:inherit;white-space:nowrap}
+.u046-body{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 8px 8px}
+.u046-hl{position:absolute;left:8px;right:8px;top:0;height:44px;border-radius:12px;background:var(--ux-surface-2);box-shadow:inset 3px 0 0 #111111;transform:translateY(var(--y,0));transition:transform .4s var(--ux-spring),opacity .2s;pointer-events:none}
+.u046-list{position:relative;margin:0;padding:0;list-style:none}
+.u046-g{padding:12px 12px 4px;font-size:12px;font-weight:500;color:var(--ux-ink-3)}
+.u046-op{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:12px;font-size:14px;font-weight:400;color:var(--ux-ink-2);cursor:pointer}
+.u046-op[aria-selected="true"]{color:var(--ux-ink)}
+.u046-op mark{background:none;color:var(--ux-ink);font-weight:700}
+.u046-op>span:nth-child(2){flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.u046-op small{flex:none;font-size:12px;color:var(--ux-ink-3)}
+.u046-ic{width:24px;height:24px;flex:none;border-radius:6px;display:grid;place-items:center;background:var(--ux-surface-2);color:var(--ux-ink-2)}
+.u046-ic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.u046-empty{padding:32px 0;text-align:center;font-size:14px;color:var(--ux-ink-3)}
+.u046-empty b{display:block;margin-bottom:4px;font-size:16px;font-weight:500;color:var(--ux-ink)}
+.u046-foot{display:flex;align-items:center;gap:12px;height:44px;flex:none;padding:0 16px;border-top:1px solid var(--ux-line);font-size:12px;color:var(--ux-ink-3)}
+.u046-foot .u046-kbd{height:20px;padding:0 4px;margin-right:4px}
+@media (max-width:767px){.u046{padding-top:16px}.u046-foot{display:none}}
+@media (prefers-reduced-motion:reduce){.u046-pal{animation:none}.u046-hl{transition:none}}
+</style>
+<div class="ux u046" hidden>
+  <div class="u046-pal" role="dialog" aria-modal="true" aria-label="全体を検索">
+    <label class="u046-field">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      <input class="u046-in" type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="u046-list" autocomplete="off" spellcheck="false" placeholder="タスク・案件・ノート・予定・リンクを検索、または画面へ移動" aria-label="全体を検索">
+      <kbd class="u046-kbd">esc</kbd>
+    </label>
+    <div class="u046-body"><span class="u046-hl" aria-hidden="true"></span><ul class="u046-list" id="u046-list" role="listbox" aria-label="検索結果"></ul></div>
+    <div class="u046-foot" aria-hidden="true"><span><kbd class="u046-kbd">↑↓</kbd>選ぶ</span><span><kbd class="u046-kbd">Enter</kbd>開く</span><span><kbd class="u046-kbd">N</kbd>新規</span><span><kbd class="u046-kbd">/</kbd>画面内の検索</span></div>
+  </div>
+</div>
+<script>
+(function () {
+  var root = document.currentScript.previousElementSibling;
+  var input = root.querySelector('.u046-in'), list = root.querySelector('.u046-list'), hl = root.querySelector('.u046-hl'), body = root.querySelector('.u046-body');
+  var I = {
+    go: '<path d="M5 12h14M13 6l6 6-6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+    task: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', pj: '<rect x="4" y="4.5" width="16" height="15" rx="2"/><path d="M10 4.5v15M15 4.5v9"/>',
+    note: '<path d="M6 3.5h8l4 4V20.5H6z"/><path d="M9 11h6M9 14.5h6"/>', ev: '<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1 1"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1-1"/>'
+  };
+  var VIEWS = [['today', '今日'], ['tasks', 'タスク'], ['projects', '案件'], ['calendar', 'カレンダー'], ['notes', 'ノート'], ['links', 'リンク集'], ['history', '完了履歴'], ['data', '保存と読み込み']];
+  var NEWS = [['タスク', 'task'], ['案件', 'project'], ['予定', 'event'], ['ノート', 'note'], ['リンク', 'link']];
+  var opts = [], items = [], act = 0, back = null;
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function hit(name, q) {
+    if (!q) return esc(name);
+    var i = name.toLowerCase().indexOf(q); if (i < 0) return esc(name);
+    return esc(name.slice(0, i)) + '<mark>' + esc(name.slice(i, i + q.length)) + '</mark>' + esc(name.slice(i + q.length));
+  }
+  function build(q) {
+    var out = [], m = function (s) { return !q || String(s || '').toLowerCase().indexOf(q) >= 0; };
+    VIEWS.forEach(function (v) { if (m(v[1]) || m(v[0])) out.push({ g: '画面へ移動', n: v[1], ic: 'go', run: function () { location.hash = v[0]; } }); });
+    NEWS.forEach(function (v) { if (m('新しい' + v[0]) || m(v[0] + 'を作る')) out.push({ g: '新しく作る', n: '新しい' + v[0], ic: 'plus', run: function () { GN.emit('gn:create', { kind: v[1] }); } }); });
+    if (q) {
+      var d = GN.data(), found = [];
+      d.tasks.forEach(function (t) { if (GN.searchHit(t, q)) found.push({ g: t.done ? '完了したもの' : t.category === '案件' ? '案件' : 'タスク', n: t.text || '（無題）', sub: t.category === '案件' ? (t.request_no ? '依頼No. ' + t.request_no : t.progress) : t.due ? '期限 ' + t.due.slice(5).replace('-', '/') : '', ic: t.category === '案件' ? 'pj' : 'task', run: function () { location.hash = t.done ? 'history' : t.category === '案件' ? 'projects' : 'tasks'; setTimeout(function () { GN.emit('gn:open', { kind: 'task', id: t.id, ids: [t.id] }); }, 50); } }); });
+      d.notes.forEach(function (n) { if (m(n.title) || m(n.body) || n.items.some(function (i) { return m(i.text); })) found.push({ g: 'ノート', n: n.title || '無題のノート', ic: 'note', run: function () { location.hash = 'notes'; setTimeout(function () { GN.emit('gn:pick-note', { id: n.id }); }, 50); } }); });
+      d.calendar_events.forEach(function (e) { if (m(e.title) || m(e.details)) found.push({ g: '予定', n: e.title || '（無題）', sub: e.start_at.slice(5, 10).replace('-', '/'), ic: 'ev', run: function () { location.hash = 'calendar'; setTimeout(function () { GN.emit('gn:open', { kind: 'event', id: e.id, ids: [e.id] }); }, 50); } }); });
+      (d.links || []).forEach(function (l) { if (m(l.title) || m(l.url) || m(l.group)) found.push({ g: 'リンク', n: l.title || l.url, sub: l.group, ic: 'link', run: function () { if (/^https?:\/\//i.test(l.url)) window.open(l.url, '_blank', 'noopener'); else { location.hash = 'links'; } } }); });
+      var order = ['タスク', '案件', 'ノート', '予定', 'リンク', '完了したもの'];
+      found.sort(function (a, b) { return order.indexOf(a.g) - order.indexOf(b.g); });
+      out = found.slice(0, 30).concat(out);
+    }
+    return out;
+  }
+  function render() {
+    var q = input.value.trim().toLowerCase();
+    items = build(q);
+    var html = '', g = '', n = 0;
+    items.forEach(function (d) {
+      if (d.g !== g) { g = d.g; html += '<li class="u046-g" role="presentation">' + esc(g) + '</li>'; }
+      html += '<li class="u046-op" role="option" id="u046-o' + n + '" aria-selected="false"><span class="u046-ic" aria-hidden="true"><svg viewBox="0 0 24 24">' + I[d.ic] + '</svg></span><span>' + hit(d.n, q) + '</span>' + (d.sub ? '<small>' + esc(d.sub) + '</small>' : '') + '</li>';
+      n++;
+    });
+    if (!n) html = '<li class="u046-empty" role="presentation"><b>「' + esc(input.value.trim()) + '」は見つかりませんでした</b>別の言葉で探してください</li>';
+    list.innerHTML = html;
+    opts = Array.prototype.slice.call(list.querySelectorAll('.u046-op'));
+    opts.forEach(function (o, i) {
+      o.addEventListener('pointermove', function () { if (act !== i) mark(i); });
+      o.addEventListener('click', function () { mark(i); run(); });
+    });
+    hl.style.opacity = n ? '1' : '0';
+    mark(0, true);
+  }
+  function mark(i, instant) {
+    if (!opts.length) { input.removeAttribute('aria-activedescendant'); return; }
+    act = (i + opts.length) % opts.length;
+    opts.forEach(function (o, k) { o.setAttribute('aria-selected', String(k === act)); });
+    input.setAttribute('aria-activedescendant', opts[act].id);
+    if (instant) hl.style.transition = 'none';
+    var o = opts[act], top = o.offsetTop + 4;
+    hl.style.setProperty('--y', top + 'px');
+    if (instant) { void hl.offsetWidth; hl.style.transition = ''; }
+    if (top + o.offsetHeight > body.scrollTop + body.clientHeight) body.scrollTop = top + o.offsetHeight - body.clientHeight + 8;
+    else if (top < body.scrollTop) body.scrollTop = act === 0 ? 0 : top - 32;
+  }
+  function run() { var it = items[act]; if (!it) return; close(false); it.run(); }
+  function open() { back = document.activeElement; root.hidden = false; input.value = ''; render(); input.focus(); }
+  function close(ret) { root.hidden = true; if (ret !== false && back && back.focus) back.focus(); }
+  input.addEventListener('input', render);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); mark(act + (e.key === 'ArrowDown' ? 1 : -1)); }
+    else if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); run(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    else if (e.key === 'Tab') e.preventDefault();
+  });
+  root.addEventListener('click', function (e) { if (e.target === root) close(); });
+  window.GNFind = { open: open, isOpen: function () { return !root.hidden; } };
+})();
+</script>
+
+<!-- Lucian UX/UI Prompt #041 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#041 -->
+<!-- 変更点：スマホ（767px 以下）だけ画面下に固定し、左のメニューの代わりにする。幅は画面いっぱい、高さ 64px＋端末の下の余白。タブを 今日・タスク・案件・カレンダー・ノート・その他 の 6 つに。どの画面か分かるよう、選んでいないタブにも名前（12px）を出す。浮き上がる丸を黒の面に、選んだアイコンを白に。件数の丸は期限切れの件数（gn:badges）で黒。押すと #today などへ移動し、画面の切り替え（gn:view）に合わせて丸が動く。「その他」は 完了履歴・リンク集・保存と読み込み を上に開く。文字 12px・太さ 500/700、Noto Sans JP。 -->
+<style>
+.u041{display:none}
+@media (max-width:767px){
+.u041{--x:30px;display:block;position:fixed;left:0;right:0;bottom:0;z-index:35;height:calc(64px + env(safe-area-inset-bottom));color:var(--ux-ink)}
+.u041-bar{position:absolute;inset:0;background:var(--ux-surface);-webkit-mask:radial-gradient(circle 30px at var(--x) -2px,transparent 96%,#000 100%);mask:radial-gradient(circle 30px at var(--x) -2px,transparent 96%,#000 100%);box-shadow:0 -1px 0 var(--ux-line)}
+.u041-bub{position:absolute;left:var(--x);top:-24px;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:#111111}
+.u041-tabs{position:absolute;left:0;right:0;top:0;height:64px;display:flex;margin:0;padding:0 4px;list-style:none}
+.u041-tabs>li{flex:1;display:flex;min-width:0}
+.u041-tab{position:relative;flex:1;min-width:0;height:100%;border:0;padding:0;background:none;color:var(--ux-ink-2);text-decoration:none}
+.u041-tab:focus-visible{outline:2px solid var(--ux-accent);outline-offset:-4px;border-radius:12px}
+.u041-ic{position:absolute;left:50%;top:12px;width:24px;height:24px;margin-left:-12px;transition:transform .55s var(--ux-spring),color .3s}
+.u041-ic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.u041-lab{position:absolute;left:0;right:0;bottom:8px;font-size:12px;font-weight:500;line-height:16px;text-align:center;white-space:nowrap}
+.u041-tab[aria-current="page"] .u041-ic{transform:translateY(-26px);color:#FFFFFF}
+.u041-tab[aria-current="page"] .u041-lab{color:var(--ux-ink);font-weight:700}
+.u041-bd{position:absolute;left:calc(50% + 4px);top:4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#111111;color:#FFFFFF;font-size:12px;font-weight:500;line-height:16px;font-style:normal;box-shadow:0 0 0 2px var(--ux-surface)}
+.u041-tab[aria-current="page"] .u041-bd{display:none}
+.u041-more{position:absolute;right:8px;bottom:calc(100% + 8px);min-width:200px;margin:0;padding:4px;list-style:none;border-radius:12px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line-2),0 8px 24px rgba(0,0,0,.12)}
+.u041-more[hidden]{display:none}
+.u041-more a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:6px;color:var(--ux-ink);text-decoration:none;font-size:14px;font-weight:500}
+.u041-more a[aria-current="page"]{background:var(--ux-surface-2);font-weight:700}
+}
+@media (max-width:767px) and (prefers-reduced-motion:reduce){.u041-ic{transition:none}}
+</style>
+<nav class="ux u041" aria-label="画面の切り替え">
+  <div class="u041-bar" aria-hidden="true"></div>
+  <span class="u041-bub" aria-hidden="true"></span>
+  <ul class="u041-tabs">
+    <li><a class="u041-tab" href="#today" data-v="today"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2.5"/></svg></span><span class="u041-lab">今日</span></a></li>
+    <li><a class="u041-tab" href="#tasks" data-v="tasks"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4 10.5 3.5 3.5L16 5.5"/></svg></span><span class="u041-lab">タスク</span></a></li>
+    <li><a class="u041-tab" href="#projects" data-v="projects"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3" y="3.5" width="14" height="13" rx="2"/><path d="M8 3.5v13M13 3.5v8"/></svg></span><span class="u041-lab">案件</span></a></li>
+    <li><a class="u041-tab" href="#calendar" data-v="calendar"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg></span><span class="u041-lab">予定</span></a></li>
+    <li><a class="u041-tab" href="#notes" data-v="notes"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 3h7l3 3v11H5z"/><path d="M8 9h5M8 12h5"/></svg></span><span class="u041-lab">ノート</span></a></li>
+    <li><button class="u041-tab" type="button" data-v="more" aria-expanded="false" aria-controls="u041-more"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="5" cy="10" r="1.2"/><circle cx="10" cy="10" r="1.2"/><circle cx="15" cy="10" r="1.2"/></svg></span><span class="u041-lab">その他</span></button></li>
+  </ul>
+  <ul class="u041-more" id="u041-more" hidden>
+    <li><a href="#history" data-v="history">完了履歴</a></li>
+    <li><a href="#links" data-v="links">リンク集</a></li>
+    <li><a href="#data" data-v="data">保存と読み込み</a></li>
+  </ul>
+</nav>
+<script>
+(function () {
+  var root = document.currentScript.previousElementSibling;
+  var tabs = Array.prototype.slice.call(root.querySelectorAll('.u041-tab')), more = root.querySelector('.u041-more'), moreBtn = tabs[tabs.length - 1];
+  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var x = 0, v = 0, target = 0, raf = 0, cur = 'today';
+  function center(t) { return t.parentNode.offsetLeft + t.offsetWidth / 2; }
+  function step() {
+    var a = (target - x) * 0.16 - v * 0.42; v += a; x += v;
+    root.style.setProperty('--x', x.toFixed(2) + 'px');
+    if (Math.abs(target - x) > 0.3 || Math.abs(v) > 0.3) raf = requestAnimationFrame(step);
+    else { x = target; v = 0; root.style.setProperty('--x', x + 'px'); raf = 0; }
+  }
+  function place(instant) {
+    var t = tabs.filter(function (b) { return b.getAttribute('aria-current') === 'page'; })[0]; if (!t || !t.offsetWidth) return;
+    target = center(t);
+    if (instant || rm) { x = target; v = 0; root.style.setProperty('--x', x + 'px'); return; }
+    if (!raf) raf = requestAnimationFrame(step);
+  }
+  function set(view, instant) {
+    cur = view;
+    var main = tabs.some(function (t) { return t.dataset.v === view; }) ? view : 'more';
+    tabs.forEach(function (t) { if (t.dataset.v === main) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+    Array.prototype.forEach.call(more.querySelectorAll('a'), function (a) { if (a.dataset.v === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    showMore(false); place(instant);
+  }
+  function showMore(on) { more.hidden = !on; moreBtn.setAttribute('aria-expanded', String(on)); }
+  moreBtn.addEventListener('click', function (e) { e.stopPropagation(); showMore(more.hidden); if (!more.hidden) more.querySelector('a').focus(); });
+  document.addEventListener('click', function (e) { if (!more.hidden && !root.contains(e.target)) showMore(false); });
+  root.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !more.hidden) { showMore(false); moreBtn.focus(); return; }
+    var i = tabs.indexOf(document.activeElement), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (i >= 0 && d) { e.preventDefault(); tabs[(i + d + tabs.length) % tabs.length].focus(); }
+  });
+  document.addEventListener('gn:view', function (e) { set(e.detail.view); });
+  document.addEventListener('gn:badges', function (e) {
+    tabs.forEach(function (a) {
+      var n = e.detail[a.dataset.v], b = a.querySelector('.u041-bd');
+      if (!n) { if (b) b.remove(); a.removeAttribute('aria-label'); return; }
+      if (!b) { b = document.createElement('em'); b.className = 'u041-bd'; b.setAttribute('aria-hidden', 'true'); a.appendChild(b); }
+      b.textContent = n; a.setAttribute('aria-label', a.querySelector('.u041-lab').textContent + '（期限切れ ' + n + '件）');
+    });
+  });
+  window.addEventListener('resize', function () { place(true); });
+  set('today', true);
+})();
+</script>
+
 <div class="content">
   <header class="top">
     <h1 id="viewTitle">今日</h1>
     <span class="today" id="todayText"></span>
-    <div class="acts"><button type="button" class="sync" id="syncBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span class="sync-t"></span></button><span id="viewActs"></span></div>
+    <div class="acts"><button type="button" class="icon-q" id="findBtn" aria-label="全体を検索（Ctrl＋K）" title="全体を検索（Ctrl＋K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button type="button" class="sync" id="syncBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span class="sync-t"></span></button><span id="viewActs"></span></div>
   </header>
 
   <!-- ===== 今日 ===== -->
@@ -423,8 +667,8 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
   </div>
 </div>
 <script>
-(function () {
-  var root = document.currentScript.previousElementSibling;
+/* 変更点（追記）：同じ部品を案件のスマホ表示でも使うため、1 つの関数（GNPill）にまとめた。選んだときに送るイベント名と、件数を受け取るイベント名を渡す */
+window.GNPill = function (root, ev, countEv) {
   var tabs = Array.prototype.slice.call(root.querySelectorAll('.u039-tab'));
   var pill = root.querySelector('.u039-pill');
   var cur = 0;
@@ -442,7 +686,7 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
     tabs.forEach(function (t, k) { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
     if (focus) tabs[i].focus();
     movePill(true);
-    document.dispatchEvent(new CustomEvent('gn:filter', { detail: { key: tabs[i].dataset.f } }));
+    document.dispatchEvent(new CustomEvent(ev, { detail: { key: tabs[i].dataset.f } }));
   }
   tabs.forEach(function (t, i) {
     t.addEventListener('click', function () { select(i); });
@@ -451,15 +695,18 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
       if (d) { e.preventDefault(); select((i + d + tabs.length) % tabs.length, true); }
     });
   });
-  document.addEventListener('gn:counts', function (e) {
-    tabs.forEach(function (t) { t.querySelector('b').textContent = e.detail[t.dataset.f]; });
+  document.addEventListener(countEv, function (e) {
+    tabs.forEach(function (t) { var b = t.querySelector('b'); if (b) b.textContent = e.detail[t.dataset.f]; });
     movePill(false);
   });
+  document.addEventListener('gn:view', function () { requestAnimationFrame(function () { movePill(false); }); });
   window.addEventListener('resize', function () { movePill(false); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { movePill(false); });
   tabs.forEach(function (t, k) { t.tabIndex = k === 0 ? 0 : -1; });
   movePill(false);
-})();
+  return { select: function (k) { var i = tabs.map(function (t) { return t.dataset.f; }).indexOf(k); if (i >= 0) select(i); } };
+};
+GNPill(document.currentScript.previousElementSibling, 'gn:filter', 'gn:counts');
 </script>
       <label class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><input class="field" id="taskQ" type="search" placeholder="タスクを検索" aria-label="タスクを検索"></label>
       <span class="count" id="taskCount"></span>
@@ -473,6 +720,16 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
       <label class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><input class="field" id="projQ" type="search" placeholder="依頼名・機番などで検索" aria-label="案件を検索"></label>
       <span class="count" id="projCount"></span>
     </div>
+    <div class="ux u039 pj-tabs">
+      <div class="u039-tabs" role="tablist" aria-label="進捗で切り替え">
+        <span class="u039-pill" aria-hidden="true"></span>
+        <button class="u039-tab" type="button" role="tab" aria-selected="true" data-f="0" aria-label="取り掛かり前">着手前<b></b></button>
+        <button class="u039-tab" type="button" role="tab" aria-selected="false" data-f="1" aria-label="取り掛かり中">作業中<b></b></button>
+        <button class="u039-tab" type="button" role="tab" aria-selected="false" data-f="2" aria-label="手待ち中">手待ち<b></b></button>
+        <button class="u039-tab" type="button" role="tab" aria-selected="false" data-f="3">完了<b></b></button>
+      </div>
+    </div>
+    <script>GNPill(document.currentScript.previousElementSibling, 'gn:pcol', 'gn:pcounts');</script>
 <!-- Lucian UX/UI Prompt #255 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#255 -->
 <!-- 変更点：列を案件の進捗4段階（取り掛かり前・取り掛かり中・手待ち中・完了）に。固定340pxの箱をやめ幅100%・高さは内容なりに（狭い画面は2列、スマホは縦積み）。色をトークンに、列の点は濃淡に。文字12/14px・太さ400/500/700、Noto Sans JP。余白・角丸を4px刻みと12pxに。カードに依頼No.・ラインコード・機番・優先度（高のみ）・予定・期限を追加。データは保存（GN）から描画。クリック（4px未満の移動）で詳細を開くため、持ち上げは4px動いてから開始。列の判定を縦横両方に対応。ドロップ・矢印キー移動で進捗と並び順を保存し gn:moved を送る。Enter で詳細を開く。カードの影を外し縁線のみに（持ち上げ中の影は残す）。スマホでは指でのドラッグは無効（矢印キーと詳細の「進捗」で移動）。 -->
 <style>
@@ -507,7 +764,10 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
 .u255-hint{display:none;margin:0;padding:12px 4px;font-size:12px;color:var(--ux-ink-3);text-align:center}
 .u255-col.is-empty .u255-hint{display:block}
 @media (max-width:1199px){.u255-bd{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:767px){.u255-bd{grid-template-columns:1fr}.u255-col{min-height:0}.u255-cd{touch-action:auto}}
+.pj-tabs{display:none;margin-bottom:12px}
+.u255-cd.is-fold{display:none}
+.u255-more{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 4px;font-size:12px;color:var(--ux-ink-2)}
+@media (max-width:767px){.u255-bd{grid-template-columns:1fr}.u255-col{min-height:0}.u255-cd{touch-action:auto}.pj-tabs{display:block;max-width:none}.u255-col:not(.is-show){display:none}.u255-col .u255-ch{display:none}.u255-col{padding-top:8px}}
 @media (prefers-reduced-motion: reduce){.u255-cd,.u255-cd.is-land,.u255-ph,.u255-cd em{transition:none}.u255-ch b.is-pop{animation:none}}
 </style>
 <div class="ux u255" id="board"><div class="u255-bd"></div></div>
@@ -545,12 +805,21 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
     bind(e);
     return e;
   }
+  /* 追記：完了の列は新しい 5 件だけ見せ、残りは完了履歴へ。スマホは進捗のタブで 1 列ずつ見せる */
+  var showCol = 0;
+  cols.forEach(function (c, i) { c.classList.toggle('is-show', i === showCol); });
+  document.addEventListener('gn:pcol', function (e) { showCol = +e.detail.key; cols.forEach(function (c, i) { c.classList.toggle('is-show', i === showCol); }); });
   function render() {
     if (drag) return;
-    cols.forEach(function (c) { Array.prototype.forEach.call(c.querySelectorAll('.u255-cd'), function (e) { e.remove(); }); });
+    cols.forEach(function (c) { Array.prototype.forEach.call(c.querySelectorAll('.u255-cd,.u255-more'), function (e) { e.remove(); }); });
     var list = GN.projects();
     list.forEach(function (t) { cols[Math.max(0, COL.indexOf(t.progress))].appendChild(card(t)); });
+    var dn = Array.prototype.slice.call(cols[3].querySelectorAll('.u255-cd:not([hidden])'));
+    dn.sort(function (a, b) { var x = GN.find(a.dataset.id).completed_at || '', y = GN.find(b.dataset.id).completed_at || ''; return x < y ? 1 : x > y ? -1 : 0; })
+      .forEach(function (e, i) { e.classList.toggle('is-fold', i >= 5); });
+    if (dn.length > 5) { var m = document.createElement('a'); m.className = 'u255-more'; m.href = '#history'; m.textContent = 'ほか ' + (dn.length - 5) + ' 件は完了履歴で'; cols[3].appendChild(m); }
     counts(pop); pop = null;
+    var pc = {}; cols.forEach(function (c, i) { pc[i] = c.querySelectorAll('.u255-cd:not([hidden])').length; }); document.dispatchEvent(new CustomEvent('gn:pcounts', { detail: pc }));
     document.getElementById('projCount').textContent = (query ? list.filter(function (t) { return GN.searchHit(t, query); }).length : list.length) + '件';
   }
   function k() { return root.offsetWidth / (root.getBoundingClientRect().width || 1); }
@@ -668,8 +937,24 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
   </section>
 
   <!-- ===== 完了履歴 ===== -->
+  <section id="v-links" data-title="リンク集" hidden>
+    <form class="main link-form" id="linkForm">
+      <div class="lf-grid">
+        <label><small>名前</small><input class="field" id="linkTitle" maxlength="80" placeholder="例：設備保全システム" required></label>
+        <label><small>URL またはフォルダのパス</small><input class="field" id="linkUrl" maxlength="500" placeholder="https://… または \\server\共有" required></label>
+        <label><small>グループ（空欄可）</small><input class="field" id="linkGroup" maxlength="40" list="linkGroups" placeholder="例：社内システム"></label>
+      </div>
+      <datalist id="linkGroups"></datalist>
+      <div class="lf-acts"><button class="btn btn-main" type="submit" id="linkSave">追加</button><button class="btn" type="button" id="linkCancel" hidden>やめる</button><small class="note">フォルダのパスは、押すとコピーされます（ブラウザからは直接開けないため）</small></div>
+    </form>
+    <div id="linkList"></div>
+  </section>
+
   <section id="v-history" data-title="完了履歴" hidden>
-    <p class="count" id="histCount" style="margin:0 0 12px"></p>
+    <div class="tool">
+      <label class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><input class="field" id="histQ" type="search" placeholder="完了したものを検索" aria-label="完了履歴を検索"></label>
+      <span class="count" id="histCount"></span>
+    </div>
     <ul class="u014-list" id="histList"></ul>
   </section>
 
@@ -1061,6 +1346,10 @@ var GNEmpty = (function () {
 .u273-in:focus{outline:2px solid var(--ux-accent);outline-offset:0;border-color:transparent}
 .u273-in.title{font-size:20px;font-weight:700;line-height:1.3}
 textarea.u273-in{min-height:132px;resize:vertical}
+.u273-qk{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.u273-qk button{min-height:44px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--ux-ink-2);font-size:14px;font-weight:500}
+.u273-qk button:hover{background:var(--ux-surface-2);color:var(--ux-ink)}
+.u273-qk button:focus-visible{outline:2px solid var(--ux-accent);outline-offset:-2px}
 .u273-kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 .u273-kv>label{display:block;min-width:0;padding:8px 12px;border-radius:12px;background:var(--ux-surface-2)}
 .u273-kv small{display:block;margin-bottom:4px;font-size:12px;color:var(--ux-ink-2)}
@@ -1092,6 +1381,21 @@ textarea.u273-in{min-height:132px;resize:vertical}
   var TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
   function opts(sel, list, val) { list.forEach(function (v) { var o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); }); sel.value = val; }
   function field(label, html) { return '<label class="u273-f"><span>' + label + '</span>' + html + '</label>'; }
+  /* 追記：日付のワンタップ入力（今日・明日・来週月曜・なし）。押すと入力欄に入れて change を送る */
+  function quick(k, clear) {
+    return '<div class="u273-qk" data-for="' + k + '" role="group" aria-label="日付をすぐ入れる"><button type="button" data-d="0">今日</button><button type="button" data-d="1">明日</button><button type="button" data-d="mon">来週月曜</button>' + (clear ? '<button type="button" data-d="">なし</button>' : '') + '</div>';
+  }
+  function wireQuick(d) {
+    Array.prototype.forEach.call(d.querySelectorAll('.u273-qk button'), function (b) {
+      b.addEventListener('click', function () {
+        var inp = d.querySelector('[data-k="' + b.parentNode.dataset.for + '"]'), v = b.dataset.d, t = new Date();
+        if (v === '') inp.value = '';
+        else { if (v === 'mon') t.setDate(t.getDate() + ((8 - t.getDay()) % 7 || 7)); else t.setDate(t.getDate() + +v); inp.value = GN.ymd(t); }
+        if (v === '' && inp.dataset.k === 'sd') { var st = d.querySelector('[data-k="st"]'); if (st) st.value = ''; }
+        inp.dispatchEvent(new Event('change'));
+      });
+    });
+  }
   function kv(a, b) { return '<div class="u273-kv"><label><small>' + a[0] + '</small>' + a[1] + '</label><label><small>' + b[0] + '</small>' + b[1] + '</label></div>'; }
   function dueLine(el, t) {
     var info = GN.dueInfo(t);
@@ -1114,7 +1418,8 @@ textarea.u273-in{min-height:132px;resize:vertical}
             field('依頼No.', '<input class="u273-in" data-k="request_no" maxlength="40">')
           : kv(['優先度', '<select class="u273-in" data-k="priority"></select>'], ['状態', '<select class="u273-in" data-k="done"></select>'])) +
       kv(['予定日', '<input type="date" class="u273-in" data-k="sd">'], ['予定の時間（空欄可）', '<input type="time" class="u273-in" data-k="st">']) +
-      field('期限', '<input type="date" class="u273-in" data-k="due">') +
+      quick('sd', true) +
+      field('期限', '<input type="date" class="u273-in" data-k="due">') + quick('due', true) +
       '<p class="u273-due"></p>' +
       field('メモ', '<textarea class="u273-in" data-k="memo" placeholder="手順や連絡先など"></textarea>') +
       '<div class="u273-foot"><small></small><button type="button" class="u273-del">' + TRASH + '削除</button></div>';
@@ -1138,13 +1443,14 @@ textarea.u273-in{min-height:132px;resize:vertical}
     function sched() { if (!q('sd').value && q('st').value) return; GN.updateTask(id, { scheduled_at: q('sd').value ? q('sd').value + (q('st').value ? ' ' + q('st').value : '') : '' }); }
     q('sd').addEventListener('change', sched); q('st').addEventListener('change', sched);
     d.querySelector('.u273-del').addEventListener('click', function () { document.dispatchEvent(new CustomEvent('gn:ask-delete', { detail: { kind: 'task', id: id } })); });
+    wireQuick(d);
     return d;
   }
   function eventPage(d, id) {
     var ev = GN.findEvent(id), sch = GN.splitSchedule(ev.start_at);
     d.innerHTML = '<span class="u273-kind">予定</span>' +
       field('タイトル', '<input class="u273-in title" data-k="title" maxlength="200" placeholder="予定の名前">') +
-      kv(['日付', '<input type="date" class="u273-in" data-k="sd">'], ['時間（空欄可）', '<input type="time" class="u273-in" data-k="st">']) +
+      kv(['日付', '<input type="date" class="u273-in" data-k="sd">'], ['時間（空欄可）', '<input type="time" class="u273-in" data-k="st">']) + quick('sd', false) +
       field('詳細', '<textarea class="u273-in" data-k="details" placeholder="場所や持ち物など"></textarea>') +
       '<div class="u273-foot"><small>自動で保存</small><button type="button" class="u273-del">' + TRASH + '削除</button></div>';
     var q = function (k) { return d.querySelector('[data-k="' + k + '"]'); };
@@ -1154,6 +1460,7 @@ textarea.u273-in{min-height:132px;resize:vertical}
     function sched() { if (!q('sd').value) return; GN.updateEvent(id, { start_at: q('sd').value + (q('st').value ? ' ' + q('st').value : '') }); }
     q('sd').addEventListener('change', sched); q('st').addEventListener('change', sched);
     d.querySelector('.u273-del').addEventListener('click', function () { document.dispatchEvent(new CustomEvent('gn:ask-delete', { detail: { kind: 'event', id: id } })); });
+    wireQuick(d);
     return d;
   }
   function exists(k, id) { return k === 'event' ? !!GN.findEvent(id) : !!GN.find(id); }
@@ -1524,7 +1831,7 @@ var GN = (function () {
   function normSched(s) { s = String(s || '').trim().replace('T', ' '); var m = s.match(/^(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}))?/); return m ? m[1] + (m[2] ? ' ' + m[2] : '') : ''; }
   function emit(n, d) { document.dispatchEvent(new CustomEvent(n, { detail: d || {} })); }
   function blank() {
-    return { version: 1, last_open_date: ymd(new Date()), last_reset: '', routines: [], tasks: [], notes: [], calendar_events: [], daily_history: {}, shortcut_settings: { names: {}, order: [] }, imported_legacy: true };
+    return { version: 1, last_open_date: ymd(new Date()), last_reset: '', routines: [], tasks: [], notes: [], calendar_events: [], daily_history: {}, links: [], shortcut_settings: { names: {}, order: [] }, imported_legacy: true };
   }
   function arr(v) { return Array.isArray(v) ? v.filter(function (x) { return x && typeof x === 'object'; }) : []; }
   function byOrder(a, b) { return (Number.isInteger(a.order) ? a.order : 1e9) - (Number.isInteger(b.order) ? b.order : 1e9); }
@@ -1561,6 +1868,9 @@ var GN = (function () {
     d.notes.filter(function (n) { return n.pinned && !Number.isInteger(n.pin_order); }).forEach(function (n) { n.pin_order = ++maxPin; });
     d.calendar_events.forEach(function (e) { e.id = String(e.id || newId()); e.title = String(e.title || ''); e.start_at = normSched(e.start_at); e.details = String(e.details || ''); e.created_at = String(e.created_at || nowIso()); });
     if (!d.daily_history || typeof d.daily_history !== 'object' || Array.isArray(d.daily_history)) d.daily_history = {};
+    d.links = arr(d.links);
+    d.links.forEach(function (l) { l.id = String(l.id || newId()); l.title = String(l.title || ''); l.url = String(l.url || ''); l.group = String(l.group || ''); l.created_at = String(l.created_at || nowIso()); });
+    d.links.sort(byOrder).forEach(function (l, i) { l.order = i; });
     return d;
   }
   /* 以前のタスクボード（taskboard.v1）からの引き継ぎ */
@@ -1678,18 +1988,20 @@ var GN = (function () {
     tasks: function () { return data.tasks.filter(function (t) { return t.category === 'タスク'; }); },
     projects: function () { return data.tasks.filter(function (t) { return t.category === '案件'; }).sort(byOrder); },
     nameOf: function (kind, id) {
-      var x = kind === 'event' ? findEvent(id) : kind === 'note' ? findNote(id) : find(id);
+      var x = kind === 'event' ? findEvent(id) : kind === 'note' ? findNote(id) : kind === 'link' ? api.findLink(id) : find(id);
       return x ? (kind === 'task' ? x.text : x.title) : null;
     },
-    kindLabel: function (kind, id) { return kind === 'event' ? '予定' : kind === 'note' ? 'ノート' : find(id).category; },
+    kindLabel: function (kind, id) { return kind === 'event' ? '予定' : kind === 'note' ? 'ノート' : kind === 'link' ? 'リンク' : find(id).category; },
     snapshot: function () { return JSON.stringify(data); },
     restore: function (s) { data = normalize(JSON.parse(s)); commit(); },
     replace: function (d) { data = normalize(d); rollDaily(); resetChecks(); commit(); },
     nowIso: nowIso, save: store,
     /* スプレッドシートから届いた分で置き換える。変わりがなければ何もしない（入力中の画面を描き直さない） */
     applyRemote: function (r) {
-      var d = normalize(Object.assign({}, data, { tasks: r.tasks, routines: r.routines, notes: r.notes, calendar_events: r.events, daily_history: r.history }));
-      var pick = function (x) { return JSON.stringify([x.tasks, x.routines, x.notes, x.calendar_events, x.daily_history]); };
+      var p = { tasks: r.tasks, routines: r.routines, notes: r.notes, calendar_events: r.events, daily_history: r.history };
+      if (Array.isArray(r.links)) p.links = r.links;
+      var d = normalize(Object.assign({}, data, p));
+      var pick = function (x) { return JSON.stringify([x.tasks, x.routines, x.notes, x.calendar_events, x.daily_history, x.links]); };
       if (pick(d) === pick(data)) return false;
       data = d; commit(); return true;
     },
@@ -1740,6 +2052,11 @@ var GN = (function () {
       commit();
     },
     removeNote: function (id) { data.notes = data.notes.filter(function (n) { return n.id !== id; }); commit(); },
+    links: function () { return data.links.slice().sort(byOrder); },
+    findLink: function (id) { return data.links.filter(function (l) { return l.id === id; })[0]; },
+    addLink: function (p) { var l = Object.assign({ id: newId(), title: '', url: '', group: '', order: data.links.length, created_at: nowIso() }, p); data.links.push(l); commit(); return l; },
+    updateLink: function (id, p) { var l = api.findLink(id); if (l) { Object.assign(l, p); commit(); } },
+    removeLink: function (id) { data.links = data.links.filter(function (l) { return l.id !== id; }); commit(); },
     /* カレンダーに並べるもの：タスク・案件の予定日、予定日と違う期限、予定（デスクトップ版と同じ） */
     /* Google カレンダーの予定（読むだけ。保存データには入れない） */
     setGcal: function (list) {
@@ -1911,6 +2228,8 @@ var GNSheet = (function () {
   var POLL = 60000, WAIT = 3000;
   function readJ(k) { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } }
   var cfg = readJ(CK) || {}, base = readJ(BK) || {};
+  /* リンク集は新しい Code.gs だけが扱う。スプレッドシート側が「リンク」を返してくるまでは送らず、手元のリンクもそのまま残す */
+  function types() { return cfg.links ? TYPES.concat(['links']) : TYPES; }
   var state = 'off', msg = '', busy = false, again = false, timer = 0, applying = false, choice = null;
   function saveCfg() { localStorage.setItem(CK, JSON.stringify(cfg)); }
   function saveBase() { localStorage.setItem(BK, JSON.stringify(base)); }
@@ -1922,6 +2241,7 @@ var GNSheet = (function () {
     d.notes.forEach(function (o) { m['notes:' + o.id] = { t: 'notes', id: o.id, o: o }; });
     d.calendar_events.forEach(function (o) { m['events:' + o.id] = { t: 'events', id: o.id, o: o }; });
     Object.keys(d.daily_history).forEach(function (k) { var o = d.daily_history[k]; if (o && typeof o === 'object') m['history:' + k] = { t: 'history', id: k, o: o }; });
+    if (cfg.links) d.links.forEach(function (o) { m['links:' + o.id] = { t: 'links', id: o.id, o: o }; });
     return m;
   }
   function wire(e) { return e.t === 'history' ? Object.assign({ id: e.id }, e.o) : e.o; }
@@ -1963,8 +2283,9 @@ var GNSheet = (function () {
   /* 届いた全件と手元を合わせる。送ったあとに手元で変えたものは手元を残し、次の同期で送る */
   function merge(srv, sent) {
     var cur = collect(), out = { tasks: [], routines: [], notes: [], events: [], history: {} }, nb = {}, seen = {}, adopt = [];
+    if (cfg.links) out.links = [];
     function put(t, id, o) { if (t === 'history') out.history[id] = o; else out[t].push(o); }
-    TYPES.forEach(function (t) {
+    types().forEach(function (t) {
       (srv[t] || []).forEach(function (s) {
         var id = String(s.id), k = t + ':' + id, c = cur[k];
         seen[k] = 1;
@@ -1983,13 +2304,14 @@ var GNSheet = (function () {
     var now = collect();
     adopt.forEach(function (k) { if (now[k]) nb[k].l = js(now[k]); else delete nb[k]; });
     base = nb; saveBase();
+    if (!cfg.links && Array.isArray(srv.links)) { cfg.links = true; saveCfg(); again = true; }
   }
   function sync() {
     if (!cfg.on || choice) return Promise.resolve();
     if (busy) { again = true; return Promise.resolve(); }
     clearTimeout(timer); busy = true; set('busy');
     var now = GN.nowIso(), m = collect(), sent = {}, ch = {}, stamped = false;
-    TYPES.forEach(function (t) { ch[t] = []; });
+    types().forEach(function (t) { ch[t] = []; });
     Object.keys(m).forEach(function (k) {
       var e = m[k], b = base[k];
       if (!b || b.l !== js(e)) {
@@ -2022,7 +2344,8 @@ var GNSheet = (function () {
     var empty = {}; TYPES.forEach(function (t) { empty[t] = []; });
     return post(empty).then(function (srv) {
       busy = false; cfg.on = true; saveCfg(); saveBase();
-      var sEmpty = TYPES.every(function (t) { return !(srv[t] || []).some(function (x) { return !x.deleted; }); });
+      if (Array.isArray(srv.links)) { cfg.links = true; saveCfg(); }
+      var sEmpty = types().every(function (t) { return !(srv[t] || []).some(function (x) { return !x.deleted; }); });
       if (sEmpty || !Object.keys(collect()).length) return sync();
       choice = srv; set('choose');
     }, function (e) { busy = false; cfg = {}; set('off', errText(e)); });
@@ -2031,11 +2354,11 @@ var GNSheet = (function () {
   function resolve(how) {
     var srv = choice; if (!srv) return Promise.resolve();
     choice = null; base = {};
-    if (how === 'sheet') { applying = true; try { GN.applyRemote({ tasks: [], routines: [], notes: [], events: [], history: {} }); } finally { applying = false; } }
+    if (how === 'sheet') { applying = true; try { GN.applyRemote({ tasks: [], routines: [], notes: [], events: [], history: {}, links: cfg.links ? [] : undefined }); } finally { applying = false; } }
     if (how === 'local') {
       var m = collect();
       Object.keys(m).forEach(function (k) { base[k] = { l: 'x', u: '9999' }; });
-      TYPES.forEach(function (t) { (srv[t] || []).forEach(function (s) { var k = t + ':' + s.id; if (!s.deleted && !m[k]) base[k] = { l: 'x', u: '' }; }); });
+      types().forEach(function (t) { (srv[t] || []).forEach(function (s) { var k = t + ':' + s.id; if (!s.deleted && !m[k]) base[k] = { l: 'x', u: '' }; }); });
     }
     saveBase();
     return sync();
@@ -2062,7 +2385,7 @@ var GNSheet = (function () {
 
 /* ===== 各画面の描画とつなぎ：自作 ===== */
 (function () {
-  var VIEWS = ['today', 'tasks', 'projects', 'calendar', 'notes', 'history', 'data'];
+  var VIEWS = ['today', 'tasks', 'projects', 'calendar', 'notes', 'links', 'history', 'data'];
   var view = 'today', taskFilter = 'all', taskQ = '';
   var $ = function (id) { return document.getElementById(id); };
   var acts = $('viewActs');
@@ -2083,6 +2406,7 @@ var GNSheet = (function () {
     if (v === 'today' || v === 'tasks') acts.appendChild(btn('タスク', true, function () { newTask('タスク'); }));
     if (v === 'projects') acts.appendChild(btn('案件', true, function () { newTask('案件'); }));
     if (v === 'calendar') acts.appendChild(btn('予定', true, newEvent));
+    if (v === 'links') acts.appendChild(btn('リンク', true, function () { linkForm(null); $('linkTitle').focus(); }));
     if (v === 'notes') { acts.appendChild(btn('チェックリスト', false, function () { newNote('checklist'); })); acts.appendChild(btn('ノート', true, function () { newNote('text'); })); }
     GN.emit('gn:close-panel');
     GN.emit('gn:view', { view: v });
@@ -2234,7 +2558,15 @@ var GNSheet = (function () {
     $('taskCount').textContent = list.length + '件';
     var ul = $('taskList'); ul.innerHTML = '';
     var ids = function () { return list.map(function (t) { return t.id; }); };
-    list.forEach(function (t) { ul.appendChild(taskRow(t, ids)); });
+    var grp = function (t) { if (!t.due) return '期限なし'; var n = GN.days(t.due); return n < 0 ? '期限切れ' : n === 0 ? '今日' : n <= 7 ? '7日以内' : 'それ以降'; }, last = '';
+    var gc = {}; list.forEach(function (t) { var g = grp(t); gc[g] = (gc[g] || 0) + 1; });
+    list.forEach(function (t) {
+      var g = grp(t);
+      if (g !== last) { last = g; var h = document.createElement('li'); h.className = 'grp-h' + (g === '期限切れ' ? ' is-bad' : ''); h.setAttribute('role', 'presentation'); h.innerHTML = '<span></span><b></b>'; h.firstChild.textContent = g; h.lastChild.textContent = gc[g] + '件'; ul.appendChild(h); }
+      var row = taskRow(t, ids), memo = (t.memo || '').split('\n').filter(function (l) { return l.trim(); })[0];
+      if (memo) { var m = document.createElement('span'); m.className = 'tr-memo'; m.textContent = memo.trim(); var at = row.querySelector('.u014-ops'); row.insertBefore(m, at || null); }
+      ul.appendChild(row);
+    });
     if (!list.length) ul.appendChild(li(all.length ? '条件に合うタスクはありません。絞り込みを「すべて」に戻すか、検索語を消してください' : '「＋ タスク」から追加できます。完了したタスクは完了履歴に移ります'));
   }
   document.addEventListener('gn:filter', function (e) { taskFilter = e.detail.key; renderTasks(); });
@@ -2423,13 +2755,77 @@ var GNSheet = (function () {
   $('noteQ').addEventListener('input', function (e) { noteQ = e.target.value.trim().toLowerCase(); renderNoteList(); });
 
   /* --- 完了履歴 --- */
+  /* --- リンク集 --- */
+  var linkEd = null;
+  var ICON_ED = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 3 13 5.5 6 12.5H3.5V10z"/></svg>', ICON_DEL = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 7v4.5M9.5 7v4.5M4.5 4.5l.7 8.5h5.6l.7-8.5M6 4.5V3h4v1.5"/></svg>';
+  function isWeb(u) { return /^https?:\/\//i.test(u); }
+  function host(u) { try { return new URL(u).host; } catch (e) { return u; } }
+  function linkForm(l) {
+    linkEd = l ? l.id : null;
+    $('linkTitle').value = l ? l.title : ''; $('linkUrl').value = l ? l.url : ''; $('linkGroup').value = l ? l.group : '';
+    $('linkSave').textContent = l ? '保存' : '追加'; $('linkCancel').hidden = !l;
+    if (l) $('linkTitle').focus();
+  }
+  $('linkForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var t = $('linkTitle').value.trim(), u = $('linkUrl').value.trim(), g = $('linkGroup').value.trim();
+    if (!t || !u) return;
+    if (/^www\./i.test(u)) u = 'https://' + u;
+    if (/^javascript:/i.test(u)) { GN.emit('gn:toast', { msg: 'この形のリンクは入れられません', fail: true }); return; }
+    if (linkEd) { GN.updateLink(linkEd, { title: t, url: u, group: g }); GN.emit('gn:toast', { msg: '「' + t + '」を保存しました' }); }
+    else { GN.addLink({ title: t, url: u, group: g }); GN.emit('gn:toast', { msg: '「' + t + '」を追加しました' }); }
+    linkForm(null); $('linkTitle').focus();
+  });
+  $('linkCancel').addEventListener('click', function () { linkForm(null); });
+  function renderLinks() {
+    var box = $('linkList'); box.innerHTML = '';
+    var list = GN.links(), groups = [];
+    list.forEach(function (l) { if (groups.indexOf(l.group) < 0) groups.push(l.group); });
+    groups.sort(function (a, b) { return !a ? 1 : !b ? -1 : a.localeCompare(b, 'ja'); });
+    $('linkGroups').innerHTML = ''; groups.filter(Boolean).forEach(function (g) { var o = document.createElement('option'); o.value = g; $('linkGroups').appendChild(o); });
+    groups.forEach(function (g) {
+      var h = document.createElement('div'); h.className = 'grp-h'; h.innerHTML = '<span></span><b></b>';
+      var its = list.filter(function (l) { return l.group === g; });
+      h.firstChild.textContent = g || 'グループなし'; h.lastChild.textContent = its.length + '件'; box.appendChild(h);
+      var grid = document.createElement('div'); grid.className = 'lk-grid';
+      its.forEach(function (l) {
+        var c = document.createElement('div'), web = isWeb(l.url); c.className = 'lk';
+        var go = document.createElement(web ? 'a' : 'button');
+        if (web) { go.href = l.url; go.target = '_blank'; go.rel = 'noopener noreferrer'; } else { go.type = 'button'; go.className = 'go'; }
+        go.innerHTML = '<b></b><small></small>'; go.querySelector('b').textContent = l.title || '（無題）'; go.querySelector('small').textContent = web ? host(l.url) : l.url + '（押すとコピー）';
+        if (!web) go.addEventListener('click', function () {
+          (navigator.clipboard ? navigator.clipboard.writeText(l.url) : Promise.reject()).then(function () { GN.emit('gn:toast', { msg: 'パスをコピーしました。エクスプローラーのアドレス欄に貼ってください' }); }, function () { GN.emit('gn:toast', { msg: 'コピーできませんでした', fail: true }); });
+        });
+        var ops = document.createElement('span'); ops.className = 'ops';
+        ops.innerHTML = '<button type="button" data-a="ed">' + ICON_ED + '</button><button type="button" data-a="del">' + ICON_DEL + '</button>';
+        ops.firstChild.setAttribute('aria-label', '編集：' + l.title); ops.lastChild.setAttribute('aria-label', '削除：' + l.title);
+        ops.firstChild.addEventListener('click', function () { linkForm(l); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+        ops.lastChild.addEventListener('click', function () { GN.emit('gn:ask-delete', { kind: 'link', id: l.id }); });
+        c.appendChild(go); c.appendChild(ops); grid.appendChild(c);
+      });
+      box.appendChild(grid);
+    });
+    if (!list.length) { var p = document.createElement('p'); p.className = 'empty-s'; p.textContent = '社内システムや共有フォルダ、マニュアルの場所を上の欄から追加できます'; box.appendChild(p); }
+  }
+
+  var histQ = '';
+  $('histQ').addEventListener('input', function (e) { histQ = e.target.value.trim().toLowerCase(); renderHistory(); });
   function renderHistory() {
-    var list = GN.data().tasks.filter(function (t) { return t.done; }).sort(function (a, b) { return a.completed_at < b.completed_at ? 1 : a.completed_at > b.completed_at ? -1 : 0; });
-    $('histCount').textContent = '完了したタスクと案件 ' + list.length + '件。チェックを外すと元に戻ります';
+    var all = GN.data().tasks.filter(function (t) { return t.done; }).sort(function (a, b) { return (a.completed_at || '') < (b.completed_at || '') ? 1 : (a.completed_at || '') > (b.completed_at || '') ? -1 : 0; });
+    var list = histQ ? all.filter(function (t) { return GN.searchHit(t, histQ); }) : all;
+    $('histCount').textContent = (histQ ? list.length + ' / ' : '') + all.length + '件。チェックを外すと元に戻ります';
     var ul = $('histList'); ul.innerHTML = '';
     var ids = function () { return list.map(function (t) { return t.id; }); };
-    list.forEach(function (t) { ul.appendChild(taskRow(t, ids, t.category + ' ' + (t.completed_at ? +t.completed_at.slice(5, 7) + '/' + +t.completed_at.slice(8, 10) + ' 完了' : '完了'))); });
-    if (!list.length) ul.appendChild(li('完了したタスクと案件はここに残ります'));
+    var now = new Date(), d0 = function (n) { return GN.ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n)); };
+    var mon = (now.getDay() + 6) % 7, T = d0(0), Y = d0(1), W = d0(mon), LW = d0(mon + 7);
+    var grp = function (t) { var k = (t.completed_at || '').slice(0, 10); return !k ? '日付なし' : k >= T ? '今日' : k >= Y ? '昨日' : k >= W ? '今週' : k >= LW ? '先週' : k.slice(0, 4) + '年' + +k.slice(5, 7) + '月'; };
+    var gc = {}, last = ''; list.forEach(function (t) { var g = grp(t); gc[g] = (gc[g] || 0) + 1; });
+    list.forEach(function (t) {
+      var g = grp(t);
+      if (g !== last) { last = g; var h = document.createElement('li'); h.className = 'grp-h'; h.setAttribute('role', 'presentation'); h.innerHTML = '<span></span><b></b>'; h.firstChild.textContent = g; h.lastChild.textContent = gc[g] + '件'; ul.appendChild(h); }
+      ul.appendChild(taskRow(t, ids, t.category + ' ' + (t.completed_at ? +t.completed_at.slice(5, 7) + '/' + +t.completed_at.slice(8, 10) + ' 完了' : '完了')));
+    });
+    if (!list.length) ul.appendChild(li(all.length ? '検索に合うものはありません。検索語を消してください' : '完了したタスクと案件はここに残ります'));
   }
 
   /* --- 描画と各種イベント --- */
@@ -2437,17 +2833,56 @@ var GNSheet = (function () {
     var over = function (cat) { return GN.data().tasks.filter(function (t) { return t.category === cat && !t.done && t.due && GN.days(t.due) < 0; }).length; };
     GN.emit('gn:badges', { tasks: over('タスク'), projects: over('案件') });
   }
+  function headSummary() {
+    var d = GN.data(), open0 = d.tasks.filter(function (t) { return !t.done; }), now = new Date(), txt = '';
+    var tk = open0.filter(function (t) { return t.category !== '案件'; }), pj = open0.filter(function (t) { return t.category === '案件'; });
+    var over = function (l) { return l.filter(function (t) { return t.due && GN.days(t.due) < 0; }).length; };
+    if (view === 'today') txt = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日（' + GN.WD[now.getDay()] + '）';
+    else if (view === 'tasks') txt = '未完了 ' + tk.length + '件' + (over(tk) ? '・期限切れ ' + over(tk) + '件' : '');
+    else if (view === 'projects') txt = '進行中 ' + pj.filter(function (t) { return t.progress === '取り掛かり中'; }).length + '件・手待ち ' + pj.filter(function (t) { return t.progress === '手待ち中'; }).length + '件';
+    else if (view === 'calendar') { var k = GN.ymd(now); txt = '今日の予定 ' + GN.calItems().filter(function (it) { return it.date === k; }).length + '件'; }
+    else if (view === 'notes') txt = 'ノート ' + d.notes.length + '件';
+    else if (view === 'history') { var wk = GN.ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7)); txt = '今週の完了 ' + d.tasks.filter(function (t) { return t.done && (t.completed_at || '').slice(0, 10) >= wk; }).length + '件'; }
+    else if (view === 'links') txt = 'リンク ' + (d.links || []).length + '件';
+    else if (view === 'data') txt = GNSheet.info().on ? 'スプレッドシートと同期中' : 'このブラウザだけに保存中';
+    $('todayText').textContent = txt;
+  }
   function render() {
-    badges();
+    badges(); headSummary();
     if (view === 'today') renderToday();
     else if (view === 'tasks') renderTasks();
     else if (view === 'projects') GN.emit('gn:render-projects');
     else if (view === 'calendar') renderCal();
     else if (view === 'notes') renderNotes();
     else if (view === 'history') renderHistory();
+    else if (view === 'links') renderLinks();
   }
   document.addEventListener('gn:change', render);
   document.addEventListener('gn:new', function () { newTask('タスク'); });
+  /* 全体検索から：新しく作る・ノートを選ぶ */
+  document.addEventListener('gn:create', function (e) {
+    var k = e.detail.kind;
+    if (k === 'task') { location.hash = 'tasks'; newTask('タスク'); }
+    else if (k === 'project') { location.hash = 'projects'; newTask('案件'); }
+    else if (k === 'event') { location.hash = 'calendar'; setTimeout(newEvent, 0); }
+    else if (k === 'note') { location.hash = 'notes'; setTimeout(function () { newNote('text'); }, 0); }
+    else if (k === 'link') { location.hash = 'links'; setTimeout(function () { linkForm(null); $('linkTitle').focus(); }, 0); }
+  });
+  document.addEventListener('gn:pick-note', function (e) { noteSel = e.detail.id; noteEdId = null; renderNotes(); });
+  /* キーボード：Ctrl/⌘＋K＝全体検索、N＝この画面で新規、/＝この画面の検索欄（入力中・ダイアログ表示中は使わない） */
+  $('findBtn').addEventListener('click', function () { GNFind.open(); });
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); if (!GNFind.isOpen()) GNFind.open(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || GNFind.isOpen()) return;
+    var a = document.activeElement, tag = a && a.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return;
+    if (document.querySelector('.u273.is-open, .u436:not([hidden])')) return;
+    if (e.key === 'n' || e.key === 'N') { var mb = acts.querySelector('.btn-main'); if (mb) { e.preventDefault(); mb.click(); } }
+    else if (e.key === '/') {
+      var q = { tasks: 'taskQ', projects: 'projQ', notes: 'noteQ', history: 'histQ', links: 'linkTitle' }[view];
+      e.preventDefault(); if (q) $(q).focus(); else GNFind.open();
+    }
+  });
   document.addEventListener('gn:moved', function (e) {
     var snap = e.detail.undo;
     GN.emit('gn:toast', { msg: '「' + (e.detail.title || '無題') + '」を' + e.detail.to + 'に移しました', undo: function () { GN.restore(snap); } });
@@ -2456,7 +2891,7 @@ var GNSheet = (function () {
     var det = e.detail, name = GN.nameOf(det.kind, det.id), snap = GN.snapshot();
     if (name === null) return;
     GN.emit('gn:close-panel');
-    if (det.kind === 'event') GN.removeEvent(det.id); else if (det.kind === 'note') GN.removeNote(det.id); else GN.removeTask(det.id);
+    if (det.kind === 'event') GN.removeEvent(det.id); else if (det.kind === 'note') GN.removeNote(det.id); else if (det.kind === 'link') GN.removeLink(det.id); else GN.removeTask(det.id);
     GN.emit('gn:toast', { msg: '「' + (name || '無題') + '」を削除しました', undo: function () { GN.restore(snap); } });
   });
   document.addEventListener('gn:import', function (e) {
@@ -2540,8 +2975,6 @@ var GNSheet = (function () {
 
   /* 別のタブで変わったら読み直す */
   window.addEventListener('storage', function (e) { if (e.key === 'gyomu-note.v1') location.reload(); });
-  var now = new Date();
-  $('todayText').textContent = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日（' + GN.WD[now.getDay()] + '）';
   GN.tick();
   setInterval(GN.tick, 30000);
   /* 携帯で QR コードから開いたとき：リンクから合言葉を消してから接続する（開いたままのページに届いたときも） */
@@ -2560,6 +2993,12 @@ var GNSheet = (function () {
   GNSheet.init();
   if (linked) takeConnect();
 })();
+</script>
+<script>
+/* アプリとして使えるようにする（PWA）：自作 */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
 </script>
 </body>
 </html>

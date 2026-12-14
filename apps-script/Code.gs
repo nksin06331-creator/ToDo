@@ -11,7 +11,7 @@
  * このファイルに合言葉や個人の情報は入っていません。合言葉は setup を実行したときに作られ、
  * このスクリプトのプロパティにだけ保存されます。
  */
-var VERSION = 1;
+var VERSION = 2;
 var TOMBSTONE_DAYS = 30; /* 削除の印を残しておく日数（ほかの PC に削除を伝えるため） */
 var GCAL_PAST_DAYS = 31, GCAL_AHEAD_DAYS = 120; /* Google カレンダーから読む範囲（今日から前後の日数） */
 
@@ -32,7 +32,10 @@ var SHEETS = {
     ['id', 'id'], ['タイトル', 'title'], ['日時', 'start_at'], ['詳細', 'details'], ['作成', 'created_at'], ['更新', 'updated_at'],
     ['削除', 'deleted', 'bool'], ['その他', '_json']] },
   history: { name: 'チェックの記録', cols: [
-    ['日付', 'id'], ['完了数', 'completed', 'num'], ['件数', 'total', 'num'], ['更新', 'updated_at'], ['削除', 'deleted', 'bool'], ['その他', '_json']] }
+    ['日付', 'id'], ['完了数', 'completed', 'num'], ['件数', 'total', 'num'], ['更新', 'updated_at'], ['削除', 'deleted', 'bool'], ['その他', '_json']] },
+  links: { name: 'リンク', cols: [
+    ['id', 'id'], ['名前', 'title'], ['URL', 'url'], ['グループ', 'group'], ['並び順', 'order', 'num'], ['作成', 'created_at'], ['更新', 'updated_at'],
+    ['削除', 'deleted', 'bool'], ['その他', '_json']] }
 };
 
 /** 最初に 1 回だけ実行する：シートを作り、合言葉を作って実行ログに表示する */
