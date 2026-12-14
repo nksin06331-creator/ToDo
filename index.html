@@ -1744,7 +1744,7 @@ var GNSheet = (function () {
   function info() { return { state: state, on: !!cfg.on, at: cfg.at || '', dirty: dirty(), msg: msg }; }
   function set(s, m) { state = s; msg = m || ''; GN.emit('gn:sync', info()); }
   var ERR = {
-    net: 'スプレッドシートにつながりません。ネットワークを確かめてください',
+    net: 'スプレッドシートにつながりません。デプロイの「アクセスできるユーザー」が「全員」か、URL をブラウザで開いて確かめてください',
     html: 'スプレッドシートから正しい返事がありません。デプロイの「アクセスできるユーザー」が「全員」か確かめてください',
     key: '合言葉が違います',
     setup: 'スプレッドシート側で setup がまだ実行されていません'
