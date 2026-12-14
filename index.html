@@ -21,6 +21,7 @@
 -->
 <style>
 /* ===== 共通トークン（白黒テーマ・本人指定）と画面全体の配置：自作 ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{
   color-scheme:light;
   --scene:#F4F4F4;
@@ -259,7 +260,7 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
 }
 
 /* ===== ノート（一覧と編集）：配置は自作。チェックリストの行は #014 を使用 ===== */
-.notes{display:grid;grid-template-columns:minmax(220px,1fr) 4fr;gap:24px;align-items:start}
+.notes{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,4fr);gap:24px;align-items:start}
 .note-list{display:flex;flex-direction:column;gap:4px;margin-top:12px}
 .up-h{margin-top:24px}
 .up-day{margin:8px 0 4px;font-size:12px;font-weight:500;color:var(--text-sub);font-variant-numeric:tabular-nums}
@@ -284,19 +285,19 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
 .note-it svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 .note-it .pin{flex:none;font-size:12px;font-weight:500;color:var(--text)}
-.note-ed{display:flex;flex-direction:column;gap:12px;min-height:420px}
+.note-ed{display:flex;flex-direction:column;gap:12px;min-height:420px;min-width:0}
 .note-ed .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .note-ed .kind{padding:0 8px;border-radius:999px;background:var(--inner);font-size:12px;color:var(--text-sub);line-height:24px}
-.note-ed .ttl{flex:1;min-width:160px;font-size:20px;font-weight:700;line-height:1.3}
+.note-ed .ttl{flex:1;min-width:0;flex-basis:160px;font-size:20px;font-weight:700;line-height:1.3}
 .note-ed .nb{display:flex;flex-direction:column;flex:1}
-.note-ed textarea.field{flex:0 0 auto;min-height:max(360px,calc(100vh - 280px));resize:vertical;font-size:16px;line-height:1.6;overflow:hidden}
+.note-ed textarea.field{flex:0 0 auto;width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;min-height:max(360px,calc(100vh - 280px));resize:vertical;font-size:16px;line-height:1.6;overflow:hidden}
 .note-ed .meta{font-size:12px;color:var(--text-muted);font-variant-numeric:tabular-nums}
 .icon-q{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:6px;background:none;color:var(--text-sub)}
 .icon-q:hover{background:var(--inner);color:var(--text)}
 .icon-q[aria-pressed="true"]{color:var(--text)}
 .icon-q svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .icon-q[aria-pressed="true"] svg{fill:currentColor}
-@media (max-width:767px){.notes{grid-template-columns:1fr}.note-ed{min-height:0}.note-ed textarea.field{min-height:240px}}
+@media (max-width:767px){.notes{grid-template-columns:minmax(0,1fr)}.note-ed{min-height:0}.note-ed textarea.field{min-height:240px}}
 </style>
 </head>
 <body>
@@ -605,6 +606,10 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
     });
   });
   window.addEventListener('resize', function () { place(true); });
+  /* 変更点：iPhone で画面の幅が後から変わったり、裏に回って動きが止まったりしても、丸の位置を合わせ直す */
+  if (window.ResizeObserver) new ResizeObserver(function () { place(true); }).observe(root);
+  window.addEventListener('pageshow', function () { place(true); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (raf) { cancelAnimationFrame(raf); raf = 0; } place(true); } });
   set('today', true);
 })();
 </script>
