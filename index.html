@@ -1977,7 +1977,7 @@ var GNSheet = (function () {
   document.addEventListener('gn:stored', function () { if (cfg.on && !applying && !choice) { set(state, msg); schedule(); } });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && cfg.on) sync(); });
   setInterval(function () { if (document.visibilityState === 'visible' && cfg.on && !busy) sync(); }, POLL);
-  window.addEventListener('beforeunload', function (e) { if (cfg.on && (busy || dirty())) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', function (e) { if (cfg.on && dirty()) { e.preventDefault(); e.returnValue = ''; } });
   return {
     init: function () { if (cfg.on) { set('ok'); sync(); } else set('off'); },
     connect: connect, syncNow: sync, resolve: resolve, disconnect: disconnect, info: info,
