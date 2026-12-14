@@ -116,7 +116,12 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
 .field:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
 .count{color:var(--text-sub);font-size:14px;font-variant-numeric:tabular-nums}
 .quick{display:flex;gap:8px;margin-bottom:12px}
-.quick .field{flex:1}
+.quick .field{flex:1;min-width:0}
+.quick .icon-q svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qa-mic[aria-pressed="true"]{background:#111111;color:#FFFFFF}
+.qp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:24px;margin:-4px 0 12px;font-size:12px;line-height:1.4;color:var(--text-muted)}
+.qp-c{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:999px;background:var(--inner);color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
+.qp-n{color:var(--text-sub)}
 .link-form{margin-bottom:24px}
 .lf-grid{display:grid;grid-template-columns:2fr 3fr 2fr;gap:12px}
 .lf-grid small{display:block;margin-bottom:4px;font-size:12px;color:var(--text-sub)}
@@ -638,7 +643,8 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
       </div>
       <div class="sec">
         <div class="sec-h"><h2>今日やること</h2><small>期限と優先度の順</small></div>
-        <form class="quick" id="quickAdd"><input class="field" id="quickText" placeholder="今日のタスクを入力" aria-label="今日のタスクをすぐ追加"><button class="btn btn-main" type="submit">すぐ追加</button></form>
+        <form class="quick" id="quickAdd" data-default="today"><input class="field" id="quickText" placeholder="ひとことで追加" aria-label="ひとことで追加（日付・時刻・優先度も読み取ります）" aria-describedby="quickPrev" autocomplete="off"><button type="button" class="icon-q qa-mic" hidden aria-label="声で入力" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5V21"/></svg></button><button class="btn btn-main" type="submit">追加</button></form>
+        <p class="qp" id="quickPrev" aria-live="polite"></p>
         <ul class="u014-list" id="todayList"></ul>
         <div class="sec-h up-h"><h2>進行中の案件</h2><small>手待ちが長い順</small><a class="btn-q" href="#projects">案件をすべて見る</a></div>
         <div id="pjList"></div>
@@ -716,6 +722,8 @@ GNPill(document.currentScript.previousElementSibling, 'gn:filter', 'gn:counts');
       <label class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><input class="field" id="taskQ" type="search" placeholder="タスクを検索" aria-label="タスクを検索"></label>
       <span class="count" id="taskCount"></span>
     </div>
+    <form class="quick" id="quickAdd2"><input class="field" id="quickText2" placeholder="ひとことで追加" aria-label="ひとことで追加（日付・時刻・優先度も読み取ります）" aria-describedby="quickPrev2" autocomplete="off"><button type="button" class="icon-q qa-mic" hidden aria-label="声で入力" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5V21"/></svg></button><button class="btn btn-main" type="submit">追加</button></form>
+    <p class="qp" id="quickPrev2" aria-live="polite"></p>
     <ul class="u014-list" id="taskList"></ul>
   </section>
 
@@ -1819,6 +1827,124 @@ textarea.u273-in{min-height:132px;resize:vertical}
 </script>
 
 <script>
+/* ===== ひとことで追加：文から日付・時刻・優先度・種類を読み取る：自作（部品ではない処理部分） ===== */
+window.GNParse = (function () {
+  var WD = '日月火水木金土';
+  var KN = { '〇': 0, '零': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function add(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  /* 漢数字（九十九まで）を数字にする */
+  function kan(s) {
+    var m = s.match(/^([一二三四五六七八九])?十([一二三四五六七八九])?$/);
+    if (m) return String((m[1] ? KN[m[1]] : 1) * 10 + (m[2] ? KN[m[2]] : 0));
+    return s.split('').map(function (c) { return c in KN ? KN[c] : c; }).join('');
+  }
+  function norm(s) {
+    /* 全角の数字と英字だけを半角にする（名前の「：」などはそのまま残す） */
+    s = String(s || '').replace(/[０-９Ａ-Ｚａ-ｚ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+      .replace(/\u3000/g, ' ').replace(/(\d)\s*：\s*(\d)/g, '$1:$2').replace(/(\d)\s*／\s*(\d)/g, '$1/$2');
+    return s.replace(/[〇零一二三四五六七八九十]+(?=\s*(時|分|日|月|週間|か月|ヶ月|カ月))/g, kan);
+  }
+  /* 今週の月曜（週は月曜はじまり） */
+  function monday(d) { return add(d, -((d.getDay() + 6) % 7)); }
+
+  function parse(input, opt) {
+    opt = opt || {};
+    var now = opt.now ? new Date(opt.now) : new Date(); now.setSeconds(0, 0);
+    var t0 = new Date(now); t0.setHours(0, 0, 0, 0);
+    var s = ' ' + norm(input) + ' ', out = { category: 'タスク', priority: '中' }, date = null, time = '', isDue = false;
+    function cut(re, fn) {
+      var m = s.match(re); if (!m) return false;
+      if (fn(m) === false) return false;
+      s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); return true;
+    }
+    /* 種類 */
+    cut(/(^|\s)#?案件[:：]?(?=\s)/, function () { out.category = '案件'; });
+    /* 優先度 */
+    if (!cut(/(大至急|至急|急ぎ|いそぎ|緊急|最優先)/, function () { out.priority = '高'; }))
+      if (!cut(/(^|\s)([!！]{2,}|[!！])(?=\s)/, function () { out.priority = '高'; }))
+        if (!cut(/(^|\s)(優先度?\s*[:：]?\s*)?([高中低])(?=\s)/, function (m) { out.priority = m[3]; }))
+          cut(/(いつか|ひまな(とき|時)|暇な(とき|時))/, function () { out.priority = '低'; });
+    /* 期限の言い方（「期限 金曜」） */
+    if (cut(/(^|\s)(期限|締め?切り?|〆切?)\s*[:：]?(?=\s|\d|今|明|来|[日月火水木金土]曜)/, function () { isDue = true; })) {}
+    /* 日付 */
+    var D = [
+      [/(\d{4})[-\/年](\d{1,2})[-\/月](\d{1,2})日?/, function (m) { return new Date(+m[1], m[2] - 1, +m[3]); }],
+      [/(\d{1,2})[\/月](\d{1,2})日?(\s*[(（][日月火水木金土][)）])?/, function (m) {
+        var d = new Date(t0.getFullYear(), m[1] - 1, +m[2]); if (d < add(t0, -31)) d.setFullYear(d.getFullYear() + 1); return d; }],
+      [/(明後日|あさって)/, function () { return add(t0, 2); }],
+      [/(今日|きょう|本日)/, function () { return t0; }],
+      [/(明日|あした|あす)/, function () { return add(t0, 1); }],
+      [/(\d+)\s*日後/, function (m) { return add(t0, +m[1]); }],
+      [/(\d+)\s*週間後/, function (m) { return add(t0, 7 * m[1]); }],
+      [/再来週の?([日月火水木金土])曜日?/, function (m) { return add(monday(t0), 14 + (WD.indexOf(m[1]) + 6) % 7); }],
+      [/来週の?([日月火水木金土])曜日?/, function (m) { return add(monday(t0), 7 + (WD.indexOf(m[1]) + 6) % 7); }],
+      [/今週の?([日月火水木金土])曜日?/, function (m) { return add(monday(t0), (WD.indexOf(m[1]) + 6) % 7); }],
+      [/(再来週)/, function () { return add(monday(t0), 14); }],
+      [/(来週)/, function () { return add(monday(t0), 7); }],
+      [/来月末/, function () { return new Date(t0.getFullYear(), t0.getMonth() + 2, 0); }],
+      [/(今月末|月末)/, function () { return new Date(t0.getFullYear(), t0.getMonth() + 1, 0); }],
+      [/(^|[^\d月])(\d{1,2})日(?!後|間)/, function (m) {
+        var d = new Date(t0.getFullYear(), t0.getMonth(), +m[2]); if (d < t0) d = new Date(t0.getFullYear(), t0.getMonth() + 1, +m[2]); return d; }],
+      [/([日月火水木金土])曜日?/, function (m) { return add(t0, (WD.indexOf(m[1]) - t0.getDay() + 7) % 7); }]
+    ];
+    for (var i = 0; i < D.length && !date; i++) {
+      var m = s.match(D[i][0]); if (!m) continue;
+      var d = D[i][1](m); if (!d || isNaN(d)) continue;
+      var lead = (D[i][0].source.indexOf('(^|[^') === 0) ? m[1].length : 0;
+      var st = m.index + lead, en = m.index + m[0].length, rest = s.slice(en);
+      var dm = rest.match(/^\s*(までに|まで|〆切?|締め?切り?|期限|が期限)/);
+      if (dm) { isDue = true; en += dm[0].length; }
+      s = s.slice(0, st) + ' ' + s.slice(en); date = d;
+    }
+    /* 時刻 */
+    var T = [
+      [/(朝イチ|朝一|朝いち)/, function () { return [8, 30]; }],
+      [/(午前|午後|朝|夜|夕方|昼)?\s*(\d{1,2})\s*時\s*(半|(\d{1,2})\s*分)?/, function (m) {
+        var h = +m[2], mi = m[3] === '半' ? 30 : m[4] ? +m[4] : 0;
+        if (/午後|夜|夕方/.test(m[1] || '') && h < 12) h += 12;
+        if (m[1] === '昼' && h < 6) h += 12;
+        if (!m[1] && h >= 1 && h <= 6) h += 12; /* 「3時」は仕事中なので午後とみなす */
+        return [h, mi]; }],
+      [/(\d{1,2}):(\d{2})/, function (m) { return [+m[1], +m[2]]; }]
+    ];
+    for (var j = 0; j < T.length && !time; j++) {
+      var tm = s.match(T[j][0]); if (!tm) continue;
+      var hm = T[j][1](tm); if (hm[0] > 23 || hm[1] > 59) continue;
+      time = pad(hm[0]) + ':' + pad(hm[1]);
+      s = s.slice(0, tm.index) + ' ' + s.slice(tm.index + tm[0].length);
+      s = s.replace(/^(\s*)(から|に)(?=\s)/, '$1');
+    }
+    if (time && !date) date = t0;
+    if (date) {
+      var ds = ymd(date);
+      if (isDue) { out.due = ds; if (time) out.scheduled_at = ds + ' ' + time; }
+      else out.scheduled_at = ds + (time ? ' ' + time : '');
+    } else if (opt.defaultDue) out.due = opt.defaultDue;
+    /* 残りを名前にする（前後の助詞や区切りを落とす） */
+    var name = s.replace(/\s+/g, ' ').trim()
+      .replace(/^(?:[のにをでへと、,。.・:：]\s*)+/, '').replace(/(?:\s*[のにをでへと、,。.・:：])+$/, '')
+      .replace(/^(?:から|まで(に)?)\s*/, '').replace(/\s*(から|まで(に)?)$/, '').trim();
+    out.text = name || String(input || '').trim();
+    out.dateFound = !!date;
+    return out;
+  }
+
+  /* 読み取った結果を、画面に出す短い言葉にする */
+  function labels(r) {
+    function md(s) { var p = s.split(' ')[0].split('-'), d = new Date(+p[0], p[1] - 1, +p[2]); return (+p[1]) + '/' + (+p[2]) + '（' + WD[d.getDay()] + '）' + (s.indexOf(' ') > 0 ? s.split(' ')[1] : ''); }
+    var a = [];
+    if (r.category === '案件') a.push('案件');
+    if (r.scheduled_at) a.push('予定 ' + md(r.scheduled_at));
+    if (r.due) a.push('期限 ' + md(r.due));
+    if (r.priority !== '中') a.push('優先度 ' + r.priority);
+    return a;
+  }
+  return { parse: parse, labels: labels };
+})();
+</script>
+<script>
 /* ===== データの保存（work_memo_data.json 互換）：自作（部品ではない処理部分） ===== */
 var GN = (function () {
   var KEY = 'gyomu-note.v1', OLD_KEY = 'taskboard.v1';
@@ -2548,11 +2674,45 @@ var GNSheet = (function () {
     if (all.length > list.length) { var m = document.createElement('a'); m.className = 'up-more'; m.href = '#projects'; m.textContent = 'ほか ' + (all.length - list.length) + ' 件は案件の画面で'; box.appendChild(m); }
     if (!all.length) { var p = document.createElement('p'); p.className = 'empty-s'; p.textContent = '取り掛かり中・手待ち中の案件はありません'; box.appendChild(p); }
   }
-  $('quickAdd').addEventListener('submit', function (e) {
-    e.preventDefault(); var v = $('quickText').value.trim(); if (!v) { $('quickText').focus(); return; }
-    GN.addTask('タスク', { text: v, due: GN.ymd(new Date()) }); $('quickText').value = '';
-    GN.emit('gn:toast', { msg: '今日が期限のタスクとして追加しました' });
-  });
+  /* ひとことで追加：打った文（または話した文）から日付・時刻・優先度・種類を読み取って追加する */
+  var HINT = '例：明日10時 センサー確認 高／金曜まで 発注書／案件 コンベア調整';
+  function wireQuick(form, inp, pv) {
+    var today = form.dataset.default === 'today', mic = form.querySelector('.qa-mic');
+    function read() { return GNParse.parse(inp.value, { defaultDue: today ? GN.ymd(new Date()) : '' }); }
+    function show() {
+      pv.innerHTML = '';
+      if (!inp.value.trim()) { pv.textContent = HINT; return; }
+      var r = read(), n = document.createElement('span'); n.className = 'qp-n'; n.textContent = '「' + r.text + '」'; pv.appendChild(n);
+      var ls = GNParse.labels(r); if (!r.dateFound && today) ls = ls.map(function (l) { return l.indexOf('期限') === 0 ? '期限 今日' : l; });
+      if (!ls.length) ls = ['日付なし'];
+      ls.forEach(function (l) { var c = document.createElement('span'); c.className = 'qp-c'; c.textContent = l; pv.appendChild(c); });
+    }
+    inp.addEventListener('input', show); show();
+    form.addEventListener('submit', function (e) {
+      e.preventDefault(); if (!inp.value.trim()) { inp.focus(); return; }
+      var r = read(), s = GN.snapshot();
+      GN.addTask(r.category, { text: r.text, priority: r.priority, scheduled_at: r.scheduled_at || '', due: r.due || '' });
+      var ls = GNParse.labels(r);
+      GN.emit('gn:toast', { msg: '「' + r.text + '」を追加しました' + (ls.length ? '（' + ls.join('・') + '）' : ''), undo: function () { GN.restore(s); } });
+      inp.value = ''; show();
+    });
+    /* 声で入力（ブラウザが対応しているときだけボタンを出す） */
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR || !mic) return;
+    mic.hidden = false;
+    var rec = null;
+    mic.addEventListener('click', function () {
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = 'ja-JP'; rec.interimResults = true; rec.maxAlternatives = 1;
+      var base = inp.value.trim();
+      rec.onresult = function (ev) { var t = ''; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; inp.value = (base ? base + ' ' : '') + t; show(); };
+      rec.onerror = function (ev) { if (ev.error !== 'aborted' && ev.error !== 'no-speech') GN.emit('gn:toast', { msg: '声の入力が使えませんでした。キーボードの音声入力を使ってください', fail: true }); };
+      rec.onend = function () { rec = null; mic.setAttribute('aria-pressed', 'false'); mic.setAttribute('aria-label', '声で入力'); inp.focus(); };
+      try { rec.start(); mic.setAttribute('aria-pressed', 'true'); mic.setAttribute('aria-label', '声の入力を止める'); } catch (e) { rec = null; }
+    });
+  }
+  wireQuick($('quickAdd'), $('quickText'), $('quickPrev'));
+  wireQuick($('quickAdd2'), $('quickText2'), $('quickPrev2'));
 
   /* --- タスク --- */
   function renderTasks() {
