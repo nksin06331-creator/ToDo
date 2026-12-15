@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="gn-build" content="5f9c798ef43a">
+<meta name="gn-build" content="810b1232cc9a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>業務ノート</title>
 <style>/* THEME-PALETTE */
@@ -4289,6 +4289,291 @@ html.gn-rm .u437-tip.is-glide,html.gn-rm .u437-in,html.gn-rm .u437-tip.is-on .u4
   window.GNTip = { add: function (k, f) { R[k] = f; }, hide: hide, rows: rows, kv: kv, esc: esc };
 })();
 </script>
+<!-- Lucian UX/UI Prompt #030 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#030 -->
+<!-- 変更点：期間（2 つの日付）ではなく 1 日だけ選ぶ形にし、チェックイン欄・決定ボタンは使わない（押した日でそのまま決める）。
+     過去の日も選べる。月名・曜日は日本語（日曜は赤、土曜は藍）。上に「今日・明日・あさって・来週月曜・なし」のすぐ選べるボタンを足した。
+     幅 350px → 320px、角丸 28px → 20px、文字 14.5px・620 → 14px・500、月名 16.5px・760 → 16px・700。
+     入力欄そのものは裏で値を持つだけにして、表には「12/16（水）」と出るボタンを置く（追加の窓と詳細パネルの日付欄すべて）。
+     時刻を選ぶ窓は合う部品が無いため自作（打って決める入力欄と、15 分きざみの一覧。見た目はこの部品に合わせた） -->
+<style>
+.gp-src{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;opacity:0;pointer-events:none;clip-path:inset(50%)}
+.gp-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--ux-line-2);border-radius:12px;background:var(--kw);color:var(--ux-ink);font:inherit;font-size:14px;font-weight:500;text-align:left;font-variant-numeric:tabular-nums;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .4s var(--ux-spring)}
+.gp-btn:hover{border-color:var(--k4)}
+.gp-btn.is-open,.gp-btn:focus-visible{outline:0;border-color:var(--ux-accent);box-shadow:0 0 0 4px var(--ux-accent-soft)}
+.gp-btn svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--ux-ink-3);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gp-btn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp-btn .gp-ph{color:var(--ux-ink-3);font-weight:400}
+.gp-btn small{flex:none;margin-left:auto;white-space:nowrap;font-size:12px;font-weight:400;color:var(--ux-ink-3)}
+.gp{position:fixed;z-index:90;pointer-events:auto;width:344px;max-width:calc(100vw - 16px);padding:12px;border-radius:20px;background:var(--kw);box-shadow:0 0 0 1px var(--ux-line),0 24px 56px -20px var(--ux-shadow-strong)}
+.gp[hidden]{display:none}
+html:not(.gn-rm) .gp.is-in{animation:gp-in .32s cubic-bezier(.2,1.25,.3,1)}
+@keyframes gp-in{from{opacity:0;transform:translateY(-6px) scale(.96)}}
+.gp-qk{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-bottom:8px}
+.gp-qk button{height:36px;padding:0 4px;white-space:nowrap;border:0;border-radius:999px;background:var(--ux-surface-2);color:var(--ux-ink);font:inherit;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;transition:background-color .2s,color .2s,transform .4s var(--ux-spring)}
+.gp-qk button:hover{background:var(--ux-surface-3)}
+.gp-qk button:active{transform:scale(.92)}
+.gp-qk button.is-on{background:var(--ux-accent);color:var(--ux-accent-ink)}
+.gp-qk button:focus-visible,.gp-d:focus-visible,.gp-nav button:focus-visible,.gp-t button:focus-visible{outline:2px solid var(--ux-accent);outline-offset:1px}
+.gp-top{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 8px}
+.gp-m{position:relative;height:24px;overflow:hidden;flex:1}
+.gp-m span{position:absolute;left:0;top:0;line-height:24px;font-size:16px;font-weight:700;transition:transform .45s var(--ux-ease),opacity .3s}
+.gp-nav{display:flex;gap:4px}
+.gp-nav button{width:36px;height:36px;border:0;padding:0;border-radius:50%;background:var(--ux-surface-2);color:var(--ux-ink);display:grid;place-items:center;transition:transform .35s var(--ux-spring),background-color .2s}
+.gp-nav button:hover{background:var(--ux-surface-3)}
+.gp-nav button:active{transform:scale(.88)}
+.gp-nav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.gp-wk{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px;font-size:12px;font-weight:500;color:var(--ux-ink-3);text-align:center}
+.gp-wk span:first-child{color:var(--red-t,var(--ux-danger))}
+.gp-wk span:last-child{color:var(--ux-accent)}
+.gp-view{position:relative;height:240px;overflow:hidden}
+.gp-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(6,1fr);transition:transform .45s var(--ux-ease),opacity .35s var(--ux-ease)}
+.gp-cell{display:grid;place-items:center}
+.gp-d{position:relative;width:40px;height:40px;border:0;padding:0;border-radius:50%;background:none;font:inherit;font-size:14px;font-weight:500;color:var(--ux-ink);font-variant-numeric:tabular-nums;transition:background-color .2s var(--ux-ease),color .2s,transform .35s var(--ux-spring)}
+.gp-d:hover{background:var(--ux-surface-2)}
+.gp-d.sun{color:var(--red-t,var(--ux-danger))}
+.gp-d.sat{color:var(--ux-accent)}
+.gp-d.past{opacity:.55}
+.gp-d.today::after{content:"";position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--ux-accent)}
+.gp-d.is-sel{background:var(--ux-accent);color:var(--ux-accent-ink);font-weight:700;box-shadow:0 8px 16px -8px var(--ux-accent)}
+html:not(.gn-rm) .gp-d.is-sel{animation:gp-pick .4s var(--ux-spring)}
+.gp-d.is-sel.today::after{background:var(--ux-accent-ink)}
+@keyframes gp-pick{from{transform:scale(.7)}}
+.gp.is-time{width:248px;padding:8px}
+.gp-hint{white-space:nowrap}
+.gp-tin{display:block;width:100%;height:52px;padding:0 12px;border:1px solid var(--ux-line-2);border-radius:12px;background:var(--ux-surface-2);color:var(--ux-ink);font:inherit;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.02em}
+.gp-tin::placeholder{color:var(--ux-ink-3);font-size:16px;font-weight:500;letter-spacing:0}
+.gp-tin:focus{outline:0;border-color:var(--ux-accent);background:var(--kw);box-shadow:0 0 0 4px var(--ux-accent-soft)}
+.gp-tin.is-bad{border-color:var(--red-t,var(--ux-danger))}
+.gp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px}
+.gp-hint{margin:0 4px;font-size:12px;color:var(--ux-ink-3)}
+.gp-none{flex:none;height:32px;padding:0 12px;border:0;border-radius:999px;background:var(--ux-surface-2);color:var(--ux-ink);font:inherit;font-size:12px;font-weight:500;transition:background-color .2s,transform .35s var(--ux-spring)}
+.gp-none:hover{background:var(--ux-surface-3)}
+.gp-none:active{transform:scale(.92)}
+.gp-none.is-on{background:var(--ux-accent);color:var(--ux-accent-ink)}
+.gp-list{position:relative;max-height:296px;margin:0 -8px -8px;padding:4px 8px 8px;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;border-top:1px solid var(--ux-line)}
+.gp-list button{display:flex;align-items:center;justify-content:space-between;width:100%;height:40px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--ux-ink);font:inherit;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;text-align:left;transition:background-color .15s,color .15s}
+.gp-list button:hover,.gp-list button.is-hl{background:var(--ux-surface-2)}
+.gp-list button.is-on{background:var(--ux-accent);color:var(--ux-accent-ink);font-weight:700}
+.gp-list button.night{color:var(--ux-ink-3)}
+.gp-list button.is-on.night{color:var(--ux-accent-ink)}
+.gp-list button small{font-size:12px;font-weight:400;opacity:.75}
+
+@media (max-width:767px){
+  .gp{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-width:none;border-radius:24px;padding:16px}
+  html:not(.gn-rm) .gp.is-in{animation:gp-up .36s cubic-bezier(.2,1.1,.3,1)}
+  .gp-d{width:44px;height:44px}
+  .gp-view{height:264px}
+  .gp-qk button{height:44px}
+  .gp.is-time{width:auto}
+  .gp-list{max-height:50vh}
+  .gp-list button{height:48px;font-size:16px}
+  .gp-none{height:44px}
+}
+@keyframes gp-up{from{transform:translateY(40px);opacity:0}}
+</style>
+<div class="gp" id="gpBox" hidden role="dialog" aria-modal="false"></div>
+<script>
+/* 日付と時刻を選ぶ窓。input[type=date] / input[type=time] を見つけると、表にボタンを置いて、押したら窓を開く */
+(function () {
+  var box = document.getElementById('gpBox'), WD = '日月火水木金土', cur = null, view = null, grid = null;
+  var rm = function () { return document.documentElement.classList.contains('gn-rm'); };
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var ymd = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  var parse = function (k) { return new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)); };
+  var add = function (n) { var d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+  var CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>';
+  var CLK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
+  var DESC = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  function rel(k) {
+    var n = Math.round((parse(k) - parse(add(0))) / 86400000);
+    return n === 0 ? '今日' : n === 1 ? '明日' : n === 2 ? 'あさって' : n === -1 ? '昨日' : n > 0 && n < 7 ? n + '日後' : '';
+  }
+  function text(inp) {
+    var v = DESC.get.call(inp);
+    var far = v && Math.abs(parse(v) - parse(add(0))) > 300 * 86400000;
+    if (inp.dataset.gp === 'date') return v ? (far ? v.slice(0, 4) + '/' : '') + (+v.slice(5, 7)) + '/' + (+v.slice(8, 10)) + '（' + WD[parse(v).getDay()] + '）' : '';
+    return v ? v.slice(0, 5) : '';
+  }
+  function label(inp) {
+    var b = inp._gpBtn; if (!b) return;
+    var t = text(inp), v = DESC.get.call(inp);
+    b.innerHTML = (inp.dataset.gp === 'date' ? CAL : CLK) + (t ? '<span></span>' : '<span class="gp-ph"></span>') + (t && inp.dataset.gp === 'date' && rel(v) ? '<small></small>' : '');
+    b.querySelector('span').textContent = t || (inp.dataset.gp === 'date' ? '日付なし' : (inp.dataset.gpEmpty || '時刻なし'));
+    var s = b.querySelector('small'); if (s) s.textContent = rel(v);
+    if (s && b.clientWidth && b.clientWidth < 176) s.remove();
+  }
+  function attach(inp) {
+    if (inp._gpBtn || inp.dataset.native) return;
+    inp.dataset.gp = inp.type === 'time' ? 'time' : 'date';
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'gp-btn';
+    b.setAttribute('aria-haspopup', 'dialog');
+    inp._gpBtn = b; inp.classList.add('gp-src'); inp.tabIndex = -1; inp.setAttribute('aria-hidden', 'true');
+    inp.parentNode.insertBefore(b, inp);
+    Object.defineProperty(inp, 'value', { configurable: true, get: function () { return DESC.get.call(inp); }, set: function (v) { DESC.set.call(inp, v); label(inp); } });
+    b.addEventListener('click', function (e) { e.preventDefault(); if (cur && cur.inp === inp) close(); else open(inp); });
+    var lab = b.closest('label'); if (lab) lab.addEventListener('click', function (e) { if (e.target === lab || !e.target.closest('button,input,select,textarea')) { e.preventDefault(); } });
+    label(inp);
+  }
+  function set(v) {
+    var inp = cur.inp; inp.value = v;
+    inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  /* ---------- 日付 ---------- */
+  function monthName(y, m) { return y + '年' + (m + 1) + '月'; }
+  function buildMonth(dir) {
+    var g = document.createElement('div'); g.className = 'gp-grid'; g.setAttribute('role', 'grid');
+    var first = new Date(view.y, view.m, 1).getDay(), n = new Date(view.y, view.m + 1, 0).getDate(), sel = DESC.get.call(cur.inp), today = add(0);
+    for (var i = 0; i < 42; i++) {
+      var c = document.createElement('div'); c.className = 'gp-cell'; c.setAttribute('role', 'gridcell');
+      var d = i - first + 1;
+      if (d >= 1 && d <= n) {
+        var k = view.y + '-' + pad(view.m + 1) + '-' + pad(d), b = document.createElement('button');
+        b.type = 'button'; b.className = 'gp-d' + (i % 7 === 0 ? ' sun' : i % 7 === 6 ? ' sat' : '') + (k < today ? ' past' : '') + (k === today ? ' today' : '') + (k === sel ? ' is-sel' : '');
+        b.textContent = d; b.dataset.k = k; b.tabIndex = -1; b.setAttribute('aria-label', (view.m + 1) + '月' + d + '日（' + WD[i % 7] + '）'); b.setAttribute('aria-selected', String(k === sel));
+        c.appendChild(b);
+      }
+      g.appendChild(c);
+    }
+    var vw = box.querySelector('.gp-view'), old = grid; grid = g;
+    var mEl = box.querySelector('.gp-m'), os = mEl.lastElementChild, ns = document.createElement('span'); ns.textContent = monthName(view.y, view.m);
+    if (old && dir && !rm()) {
+      g.style.transform = 'translateX(' + (dir * 100) + '%)'; g.style.opacity = '0'; vw.appendChild(g); void g.offsetWidth;
+      g.style.transform = 'none'; g.style.opacity = '1'; old.style.transform = 'translateX(' + (-dir * 100) + '%)'; old.style.opacity = '0';
+      setTimeout(function () { old.remove(); }, 460);
+      ns.style.transform = 'translateY(' + (dir * 100) + '%)'; ns.style.opacity = '0'; mEl.appendChild(ns); void ns.offsetWidth;
+      ns.style.transform = 'none'; ns.style.opacity = '1'; if (os) { os.style.transform = 'translateY(' + (-dir * 100) + '%)'; os.style.opacity = '0'; setTimeout(function () { os.remove(); }, 460); }
+    } else { if (old) old.remove(); vw.appendChild(g); mEl.innerHTML = ''; mEl.appendChild(ns); }
+    roving();
+  }
+  function roving(k) {
+    var btns = Array.prototype.slice.call(grid.querySelectorAll('.gp-d'));
+    var t = btns.filter(function (b) { return b.dataset.k === k; })[0] || grid.querySelector('.gp-d.is-sel') || grid.querySelector('.gp-d.today') || btns[0];
+    btns.forEach(function (b) { b.tabIndex = b === t ? 0 : -1; }); return t;
+  }
+  function step(s) { var d = new Date(view.y, view.m + s, 1); view = { y: d.getFullYear(), m: d.getMonth() }; buildMonth(s); }
+  function dateUI() {
+    var v = DESC.get.call(cur.inp), base = v ? parse(v) : new Date(), opt = cur.inp.dataset.gpOptional !== 'no';
+    view = { y: base.getFullYear(), m: base.getMonth() }; grid = null;
+    var mon = new Date(); mon.setDate(mon.getDate() + ((8 - mon.getDay()) % 7 || 7));
+    var Q = [['今日', add(0)], ['明日', add(1)], ['あさって', add(2)], ['来週月曜', ymd(mon)]];
+    if (opt) Q.push(['なし', '']);
+    box.innerHTML = '<div class="gp-qk" role="group" aria-label="すぐ選ぶ"></div><div class="gp-top"><div class="gp-m" aria-live="polite"></div><div class="gp-nav"><button type="button" data-step="-1" aria-label="前の月"><svg viewBox="0 0 16 16"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg></button><button type="button" data-step="1" aria-label="次の月"><svg viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5"/></svg></button></div></div><div class="gp-wk" aria-hidden="true"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div><div class="gp-view"></div>';
+    var qk = box.querySelector('.gp-qk');
+    Q.forEach(function (q) { var b = document.createElement('button'); b.type = 'button'; b.textContent = q[0]; b.dataset.k = q[1]; if (q[1] === v) b.classList.add('is-on'); qk.appendChild(b); });
+    qk.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { set(b.dataset.k); close(true); } });
+    Array.prototype.forEach.call(box.querySelectorAll('.gp-nav button'), function (b) { b.addEventListener('click', function () { step(+b.dataset.step); }); });
+    var vw = box.querySelector('.gp-view');
+    vw.addEventListener('click', function (e) { var b = e.target.closest('.gp-d'); if (b) { set(b.dataset.k); close(true); } });
+    vw.addEventListener('keydown', function (e) {
+      var b = e.target.closest('.gp-d'); if (!b) return;
+      var st = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+      if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); step(e.key === 'PageUp' ? -1 : 1); var t0 = roving(); if (t0) t0.focus(); return; }
+      if (!st) return; e.preventDefault();
+      var d = parse(b.dataset.k); d.setDate(d.getDate() + st); var k = ymd(d);
+      if (d.getMonth() !== view.m) { view = { y: d.getFullYear(), m: d.getMonth() }; buildMonth(st > 0 ? 1 : -1); }
+      var t = roving(k); if (t) t.focus();
+    });
+    buildMonth(0);
+    return roving();
+  }
+  /* ---------- 時刻：大きな入力欄（打って Enter）と、15 分きざみの一覧（Google カレンダーと同じ形） ---------- */
+  function readTime(t) {
+    t = String(t || '').replace(/[０-９：]/g, function (c) { return c === '：' ? ':' : String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/\s/g, '');
+    var pm = /午後|pm|PM/.test(t), m, h, mi;
+    t = t.replace(/午前|午後|am|pm|AM|PM/g, '');
+    if ((m = t.match(/^(\d{1,2})時(半|(\d{1,2})分?)?$/))) { h = +m[1]; mi = m[2] === '半' ? 30 : m[3] ? +m[3] : 0; }
+    else if ((m = t.match(/^(\d{1,2})[:.](\d{1,2})$/))) { h = +m[1]; mi = +m[2]; }
+    else if ((m = t.match(/^(\d{3,4})$/))) { h = +m[1].slice(0, -2); mi = +m[1].slice(-2); }
+    else if ((m = t.match(/^(\d{1,2})$/))) { h = +m[1]; mi = 0; }
+    else return null;
+    if (pm && h < 12) h += 12;
+    if (h > 23 || mi > 59) return null;
+    return pad(h) + ':' + pad(mi);
+  }
+  function timeUI() {
+    var v = DESC.get.call(cur.inp).slice(0, 5), empty = cur.inp.dataset.gpEmpty || '時刻なし';
+    box.classList.add('is-time');
+    box.innerHTML = '<input class="gp-tin" type="text" inputmode="numeric" autocomplete="off" aria-label="時刻を入力" placeholder="例 1430・14:30・2時半"><div class="gp-row"><p class="gp-hint">打って Enter か、下から選ぶ</p><button type="button" class="gp-none"></button></div><div class="gp-list" role="listbox" aria-label="時刻"></div>';
+    var tin = box.querySelector('.gp-tin'), list = box.querySelector('.gp-list'), hl = null;
+    tin.value = v;
+    var none = box.querySelector('.gp-none'); none.textContent = empty; if (!v) none.classList.add('is-on');
+    none.addEventListener('click', function () { set(''); close(true); });
+    for (var i = 0; i < 96; i++) {
+      var t = pad(Math.floor(i / 4)) + ':' + pad(i % 4 * 15), b = document.createElement('button');
+      b.type = 'button'; b.dataset.t = t; b.setAttribute('role', 'option'); b.tabIndex = -1;
+      b.className = (i < 24 || i >= 88 ? 'night' : '');
+      b.innerHTML = '<span></span>'; b.firstChild.textContent = t.replace(/^0/, '');
+      list.appendChild(b);
+    }
+    function mark(val) {
+      hl = null;
+      Array.prototype.forEach.call(list.children, function (b) { var on = b.dataset.t === val; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); });
+    }
+    function near(val) {
+      if (!val) return list.querySelector('[data-t="09:00"]');
+      var mins = +val.slice(0, 2) * 60 + +val.slice(3, 5), idx = Math.floor(mins / 15);
+      return list.children[idx];
+    }
+    function show(el, smooth) { if (!el) return; list.style.scrollBehavior = smooth ? 'smooth' : 'auto'; list.scrollTop = el.offsetTop - list.clientHeight / 2 + el.offsetHeight / 2; }
+    function light(el) { if (hl) hl.classList.remove('is-hl'); hl = el; if (el) { el.classList.add('is-hl'); show(el, true); } }
+    mark(v);
+    list.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { set(b.dataset.t); close(true); } });
+    tin.addEventListener('input', function () {
+      var r = readTime(tin.value); tin.classList.toggle('is-bad', !!tin.value.trim() && !r);
+      if (r) light(list.querySelector('[data-t="' + r + '"]') || near(r)); else if (hl) { hl.classList.remove('is-hl'); hl = null; }
+    });
+    tin.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault(); e.stopPropagation();
+        if (!tin.value.trim()) { set(''); close(true); return; }
+        var r = readTime(tin.value); if (r) { set(r); close(true); } else tin.classList.add('is-bad');
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        var all = Array.prototype.slice.call(list.children), at = all.indexOf(hl || list.querySelector('.is-on') || near(readTime(tin.value) || v));
+        var nx = all[Math.max(0, Math.min(all.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))];
+        light(nx); tin.value = nx.dataset.t; tin.classList.remove('is-bad');
+      }
+    });
+    tin._gpShow = function () { show(list.querySelector('.is-on') || near(v), false); };
+    return tin;
+  }
+  function place() {
+    if (!cur) return;
+    if (matchMedia('(max-width:767px)').matches) { box.style.left = ''; box.style.top = ''; return; }
+    var r = cur.btn.getBoundingClientRect(), w = box.offsetWidth, hh = box.offsetHeight;
+    var x = Math.min(Math.max(8, r.left), innerWidth - w - 8), y = r.bottom + 8;
+    if (y + hh > innerHeight - 8) y = Math.max(8, r.top - hh - 8);
+    box.style.left = x + 'px'; box.style.top = y + 'px';
+  }
+  function open(inp) {
+    if (cur) close();
+    cur = { inp: inp, btn: inp._gpBtn };
+    cur.btn.classList.add('is-open'); cur.btn.setAttribute('aria-expanded', 'true');
+    box.setAttribute('aria-label', inp.dataset.gp === 'date' ? '日付を選ぶ' : '時刻を選ぶ');
+    var host = inp.closest('.aw,.u273') || document.body; if (box.parentNode !== host) host.appendChild(box);
+    box.hidden = false; box.classList.remove('is-in', 'is-time');
+    var f = inp.dataset.gp === 'date' ? dateUI() : timeUI();
+    place(); void box.offsetWidth; box.classList.add('is-in');
+    if (f && f._gpShow) f._gpShow();
+    setTimeout(function () { if (f) { f.focus({ preventScroll: true }); if (f.select) f.select(); if (f._gpShow) f._gpShow(); } }, 20);
+  }
+  function close(back) {
+    if (!cur) return;
+    var b = cur.btn; b.classList.remove('is-open'); b.setAttribute('aria-expanded', 'false');
+    box.hidden = true; cur = null; grid = null;
+    if (back) b.focus({ preventScroll: true });
+  }
+  document.addEventListener('keydown', function (e) { if (cur && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); } }, true);
+  document.addEventListener('pointerdown', function (e) { if (cur && !box.contains(e.target) && e.target !== cur.btn && !cur.btn.contains(e.target)) close(); }, true);
+  window.addEventListener('resize', function () { place(); });
+  document.addEventListener('scroll', function () { if (cur && !matchMedia('(max-width:767px)').matches) place(); }, true);
+  function scan(root) { Array.prototype.forEach.call((root || document).querySelectorAll('.aw-set input[type="date"],.aw-set input[type="time"],.u273 input[type="date"],.u273 input[type="time"]'), attach); }
+  new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) if (ms[i].addedNodes.length) { scan(); return; } }).observe(document.body, { childList: true, subtree: true });
+  scan();
+  window.GNPick = { attach: attach, close: close, isOpen: function () { return !!cur; } };
+})();
+</script>
+
 <!-- ===== 追加の窓：タスク・案件・予定を 1 つの大きな入力で作る。合う部品が無いため自作（外枠と動きは #046 の検索の窓に合わせ、種類の切り替えは #039） ===== -->
 <style>
 .aw{position:fixed;inset:0;z-index:72;display:flex;justify-content:center;align-items:flex-start;padding:10vh 16px 16px;background:rgba(0,0,0,.24)}
@@ -4380,7 +4665,7 @@ html:not(.gn-rm) .aw.is-in{animation:aw-fade .24s var(--ux-ease)}html:not(.gn-rm
   function build() {
     set.innerHTML = ''; fields = {};
     var add = function (k, label, html, wide) { var l = el('label', wide ? 'is-wide' : ''); l.appendChild(document.createTextNode(label)); l.insertAdjacentHTML('beforeend', html); var c = l.lastChild; c.dataset.k = k; c.addEventListener('input', function () { c.dataset.touched = '1'; show(); }); set.appendChild(l); fields[k] = c; };
-    if (type === '予定') { add('date', '日付', '<input type="date">'); add('time', '時刻（空欄で終日）', '<input type="time">'); add('details', '詳細（場所など）', '<input type="text" maxlength="200">', true); }
+    if (type === '予定') { add('date', '日付', '<input type="date">'); add('time', '時刻', '<input type="time" data-gp-empty="終日">'); add('details', '詳細（場所など）', '<input type="text" maxlength="200">', true); }
     else {
       add('sdate', '予定日', '<input type="date">'); add('stime', '予定の時刻', '<input type="time">'); add('due', '期限', '<input type="date">');
       add('priority', '優先度', '<select><option>高</option><option selected>中</option><option>低</option></select>');
