@@ -1,0 +1,345 @@
+<!-- ===== 動的版（/v2/）：見て分かる動きの層 =====
+     tools/build_v2.py が layer.html のあとに差し込みます。データには触らず、見せ方と動きだけを足します。
+     動きを減らす設定（prefers-reduced-motion）のときは、どれも動かしません。 -->
+
+<!-- Lucian UX/UI Prompt #098 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#098 -->
+<!-- 変更点：数字が桁ごとに回る仕組み（.u098-num / .u098-col）と、下の推移の線の考え方だけを使う。
+     「今日」の画面のいちばん上に「今日の状況」として 4 つの数（今日やること・期限切れ・手待ちの案件・今週の完了）と、日付・時刻を出す。
+     数は画面を開くたびに 0 から回って止まり、タスクを終えると変わった桁だけが回る。時刻も分が変わると回る。
+     ライブ表示の赤い点・一時停止ボタン・指標の切り替えタブは使わない（業務の数はリアルタイムに揺れないため）。推移の線は、今週の完了の 7 日分の棒に置き換えた。
+     数字 50px・太さ 850 → 28px・700（主要数値の段）。行の高さ 58→36px。固定 340px をやめて横に 4 つ並べる（スマホは 2 つずつ）。白黒。 -->
+<style>
+.u098-num{display:inline-flex;align-items:flex-start;height:var(--h,36px);overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);line-height:var(--h,36px);font-variant-numeric:tabular-nums;vertical-align:bottom}
+.u098-col{display:inline-flex;flex-direction:column;transform:translateY(calc(var(--d) * var(--h,36px) * -1));transition:transform .9s cubic-bezier(.3,1.25,.5,1);transition-delay:calc(var(--i) * 45ms)}
+.u098-col span{height:var(--h,36px)}
+.u098-sym{display:inline-block}
+.v2-stat{margin-bottom:24px}
+.v2-clock{display:flex;align-items:baseline;gap:12px;margin-bottom:12px;font-size:14px;color:var(--text-sub)}
+.v2-clock .d{display:none}
+@media (max-width:767px){.v2-clock .d{display:inline}.v2-clock .now{display:none}}
+.v2-clock .u098-num{--h:24px;font-size:20px;font-weight:700;color:var(--text)}
+.v2-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.v2-tile{position:relative;display:flex;flex-direction:column;gap:4px;min-height:44px;padding:16px;border-radius:12px;background:var(--glass);border:1px solid var(--glass-edge);color:var(--text);text-decoration:none;transition:background-color .2s}
+.v2-tile:hover{background:#FAFAFA}
+.v2-tile small{font-size:12px;color:var(--text-muted)}
+.v2-tile .v2-n{display:flex;align-items:baseline;gap:4px}
+.v2-tile .u098-num{font-size:28px;font-weight:700}
+.v2-tile em{font-style:normal;font-size:14px;color:var(--text-sub)}
+.v2-bars{position:absolute;right:16px;bottom:16px;display:flex;align-items:flex-end;gap:4px;height:32px}
+.v2-bars i{width:8px;height:calc(var(--v) * 100%);min-height:4px;border-radius:2px;background:var(--u1);transform-origin:50% 100%;transition:transform .7s cubic-bezier(.3,1.25,.5,1);transition-delay:calc(var(--i) * 60ms)}
+.v2-bars i:last-child{background:var(--text)}
+.v2-bars.is-low i{transform:scaleY(0)}
+@media (max-width:767px){.v2-tiles{grid-template-columns:1fr 1fr}.v2-bars{display:none}}
+@media (prefers-reduced-motion: reduce){.u098-col,.v2-bars i{transition:none}}
+</style>
+
+<!-- Lucian UX/UI Prompt #216 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#216 -->
+<!-- 変更点：ヒーローの見本ではなく、画面を切り替えるたびの「出てくる動き」だけを使う。
+     見出し（#viewTitle）は 1 文字ずつ、下から枠の中にせり上がる（元は 1 語ずつ。日本語は語の区切りが無いため文字ごと）。
+     画面の中の箱と行は、上から順に少しずつ遅れて下から浮かび上がる（元の [data-s] と同じ 14px・.55s/.7s・cubic-bezier(.2,.8,.2,1)）。
+     最初に見えている分だけを順に出し、下にある分は、スクロールして見えたときに出す（IntersectionObserver）。やり直しボタンは使わない。 -->
+<style>
+.u216-w{display:inline-block;overflow:hidden;vertical-align:top}
+.u216-w>span{display:inline-block}
+</style>
+
+<!-- Lucian UX/UI Prompt #212 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#212 -->
+<!-- 変更点：見本のブログの枠ではなく、画面の見出しの行（.top）を上に貼り付ける。下へスクロールすると隠れ、上へ戻すと出てくる。
+     少しスクロールすると、すりガラス風の白い帯になり、下の線でどこまで読んだかを出す（元の .u212-pg）。
+     帯の色を白黒に（白 82%＋ぼかし 12px、線は #111111）。高さは変えない（ボタンの大きさを保つため）。 -->
+<style>
+.top{position:sticky;top:0;z-index:30;margin-left:-32px;margin-right:-32px;padding:8px 32px;transition:transform .38s cubic-bezier(.2,.8,.2,1),background-color .3s,box-shadow .3s}
+.top.is-solid{background:rgba(244,244,244,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 1px 0 var(--inner-edge)}
+.top.is-hide{transform:translateY(-110%)}
+.u212-pg{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--text);opacity:0;transition:opacity .3s}
+.top.is-solid .u212-pg{opacity:1}
+@media (max-width:767px){.top{margin-left:-12px;margin-right:-12px;padding:8px 12px}}
+@media (prefers-reduced-motion: reduce){.top{transition:none}}
+</style>
+
+<!-- Lucian UX/UI Prompt #228 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#228 -->
+<!-- 変更点：4 枚の見本カードではなく、画面の中の白い箱（.main・カンバンの列・今日の状況の 4 つ）の縁を、マウスの位置で光らせる。
+     紫と青の光をやめ、黒の濃淡に（縁 rgba(17,17,17,.55)、中のにじみ rgba(0,0,0,.035)）。暗い背景をやめ、今の白い箱のまま。
+     縁は 1 つの擬似要素（::after）と mask で描き、箱の中の作りは変えない。マウスのときだけ（指の操作では出さない）。 -->
+<style>
+.v2-glow{position:relative}
+.v2-glow::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;background:radial-gradient(220px circle at var(--cx,-500px) var(--cy,-500px),rgba(17,17,17,calc(var(--o,0) * .55)),transparent 70%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.v2-glow.v2-lit{background-image:radial-gradient(320px circle at var(--cx,-500px) var(--cy,-500px),rgba(0,0,0,calc(var(--o,0) * .035)),transparent 60%)}
+@media (hover:none){.v2-glow::after{display:none}}
+</style>
+
+<!-- Lucian UX/UI Prompt #050 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#050 -->
+<!-- 変更点：ニュースカードではなく、案件のカンバンのカード（.u255-cd）と、今日の状況の 4 つの箱を、マウスの位置に合わせて少し傾ける（元 最大 10° → 6°）。
+     光の反射（.u050-glare）は白の soft-light のまま、縁の光は #228 にまかせる。既読ボタンは使わない。
+     カードを持ち上げて動かしている間（.is-lift・.is-land）は傾けない（カンバンの動きとぶつからないため）。 -->
+<style>
+.v2-tilt{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .6s var(--ux-ease),box-shadow .2s,background .2s}
+.v2-tilt.is-live{transition:transform .12s linear,box-shadow .2s,background .2s}
+.u255-cd.v2-tilt.is-lift,.u255-cd.v2-tilt.is-land{transform:none}
+.u050-glare{position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;background:radial-gradient(200px circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.6),transparent 60%);mix-blend-mode:soft-light;opacity:0;transition:opacity .4s}
+.v2-tilt.is-live .u050-glare{opacity:1}
+@media (prefers-reduced-motion: reduce){.v2-tilt,.v2-tilt.is-live{transition:none;transform:none}}
+</style>
+
+<!-- Lucian UX/UI Prompt #205 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#205 -->
+<!-- 変更点：大きな MOTION の文字ではなく、左のメニューの「業務ノート」の文字に付ける。マウスを近づけると、近い文字ほど持ち上がる波になる。
+     開いたときに 1 回だけ左から右へ波が流れる（元の「波を送る」ボタンの動き）。高さ 34→8px、影は使わない。波の高さのつまみは使わない。
+     色は黒のまま（アクセントへの色の変化は使わない）。 -->
+<style>
+.u205-l{position:relative;display:inline-block;transform:translateY(var(--y,0px));will-change:transform}
+.v2-chip{margin-left:8px;padding:0 8px;border-radius:999px;background:var(--text);color:#FFFFFF;font-size:12px;font-weight:500;line-height:24px;white-space:nowrap}
+.u417.is-rail .v2-chip{display:none}
+</style>
+
+<!-- 一覧の行の、すべる下地（自作：マウスを載せた行の後ろに、薄い下地がばねで追いかけて動く。合う部品が無いため） -->
+<style>
+.v2-hov{position:absolute;left:0;right:0;top:0;height:0;border-radius:8px;background:var(--ux-surface-2);pointer-events:none;opacity:0;transform:translateY(var(--y,0px));transition:transform .35s var(--ux-spring),height .35s var(--ux-spring),opacity .2s}
+.v2-hov.on{opacity:1}
+.v2-hov.snap{transition:opacity .2s}
+.u014-list{position:relative}
+.u014-list>li{position:relative;z-index:1}
+.u014-list button.u014-main:hover{background:none}
+@media (hover:none){.v2-hov{display:none}}
+@media (prefers-reduced-motion: reduce){.v2-hov{transition:opacity .2s}}
+</style>
+
+<script>
+/* ===== 見て分かる動きのつなぎ（自作：部品どうしを gn:change・hashchange でつなぐ） ===== */
+(function () {
+  if (!window.GN) return;
+  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var mouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  var $ = function (id) { return document.getElementById(id); };
+  var EASE = 'cubic-bezier(.2,.8,.2,1)';
+  function active() { return document.querySelector('.content > section[id^="v-"]:not([hidden])'); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+
+  /* ---------- #098 桁ごとに回る数字 ---------- */
+  function digits(el, str, fresh) {
+    var cols = el.querySelectorAll('.u098-col');
+    var same = !fresh && el.dataset.shown && el.dataset.shown.replace(/\d/g, '0') === str.replace(/\d/g, '0');
+    if (!same) {
+      el.innerHTML = '';
+      str.split('').forEach(function (ch, i) {
+        var s = document.createElement('span');
+        if (/\d/.test(ch)) { s.className = 'u098-col'; s.style.setProperty('--d', 0); s.style.setProperty('--i', i); s.innerHTML = '<span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>'; }
+        else { s.className = 'u098-sym'; s.textContent = ch; }
+        s.setAttribute('aria-hidden', 'true');
+        el.appendChild(s);
+      });
+      void el.offsetWidth;
+      cols = el.querySelectorAll('.u098-col');
+    }
+    var j = 0;
+    str.split('').forEach(function (ch) { if (/\d/.test(ch)) cols[j++].style.setProperty('--d', ch); });
+    el.dataset.shown = str;
+  }
+
+  /* ---------- 今日の状況 ---------- */
+  var WD = ['日', '月', '火', '水', '木', '金', '土'];
+  var stat = document.createElement('section');
+  stat.className = 'v2-stat'; stat.setAttribute('aria-label', '今日の状況');
+  stat.innerHTML = '<div class="v2-clock"><span class="d"></span><span class="now">いま</span><span class="u098-num" id="v2Time"></span></div>' +
+    '<div class="v2-tiles">' +
+    '<a class="v2-tile" href="#tasks" data-k="today"><small>今日やること</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
+    '<a class="v2-tile" href="#tasks" data-k="over"><small>期限切れ</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
+    '<a class="v2-tile" href="#projects" data-k="wait"><small>手待ちの案件</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
+    '<a class="v2-tile" href="#history" data-k="week"><small>今週の完了</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span><span class="v2-bars is-low" aria-hidden="true"></span></a>' +
+    '</div>';
+  var vt = $('v-today'); if (vt) vt.insertBefore(stat, vt.firstChild);
+  function counts() {
+    var now = new Date(), td = ymd(now), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7)); var ms = ymd(mon);
+    var tasks = GN.tasks(), days = [];
+    for (var i = 6; i >= 0; i--) { var d = new Date(now); d.setDate(now.getDate() - i); days.push(ymd(d)); }
+    var per = days.map(function (dd) { return GN.data().tasks.filter(function (t) { return t.done && (t.completed_at || '').slice(0, 10) === dd; }).length; });
+    return {
+      today: tasks.filter(function (t) { return !t.done && ((t.due && t.due.slice(0, 10) <= td) || (t.scheduled_at && t.scheduled_at.slice(0, 10) <= td)); }).length,
+      over: tasks.filter(function (t) { return !t.done && t.due && t.due.slice(0, 10) < td; }).length,
+      wait: GN.projects().filter(function (t) { return !t.done && t.progress === '手待ち中'; }).length,
+      week: GN.data().tasks.filter(function (t) { return t.done && (t.completed_at || '').slice(0, 10) >= ms; }).length,
+      per: per, days: days
+    };
+  }
+  function paintStat(fresh) {
+    var c = counts();
+    stat.querySelectorAll('.v2-tile').forEach(function (a) {
+      var k = a.dataset.k, el = a.querySelector('.u098-num');
+      if (fresh && !rm) { digits(el, String(c[k]).replace(/\d/g, '0'), true); void el.offsetWidth; }
+      digits(el, String(c[k]), false);
+      a.setAttribute('aria-label', a.querySelector('small').textContent + ' ' + c[k] + '件');
+    });
+    var bars = stat.querySelector('.v2-bars'), mx = Math.max.apply(null, c.per.concat([1]));
+    if (bars.children.length !== 7) bars.innerHTML = c.per.map(function (v, i) { return '<i style="--i:' + i + '"></i>'; }).join('');
+    Array.prototype.forEach.call(bars.children, function (b, i) { b.style.setProperty('--v', (c.per[i] / mx).toFixed(3)); });
+    if (fresh && !rm) { bars.classList.add('is-low'); void bars.offsetWidth; }
+    requestAnimationFrame(function () { bars.classList.remove('is-low'); });
+  }
+  function paintClock(fresh) {
+    var n = new Date();
+    stat.querySelector('.v2-clock .d').textContent = (n.getMonth() + 1) + '月' + n.getDate() + '日（' + WD[n.getDay()] + '）';
+    var t = $('v2Time'), s = pad(n.getHours()) + ':' + pad(n.getMinutes());
+    if (fresh && !rm) { digits(t, '00:00', true); void t.offsetWidth; }
+    digits(t, s, false); t.setAttribute('aria-label', '今の時刻 ' + s);
+  }
+  setInterval(function () { if (!document.hidden) paintClock(false); }, 10000);
+  document.addEventListener('gn:change', function () { requestAnimationFrame(function () { paintStat(false); }); });
+
+  /* ---------- #216 画面を開いたときの出てくる動き ---------- */
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    var k = 0;
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      rise(e.target, (k++) * 40);
+    });
+  }, { rootMargin: '0px 0px -24px 0px' }) : null;
+  function rise(el, delay) {
+    el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: delay, easing: EASE, fill: 'backwards' });
+  }
+  function splitTitle() {
+    var h = $('viewTitle'); if (!h) return;
+    var txt = h.textContent;
+    h.innerHTML = '';
+    h.setAttribute('aria-label', txt);
+    Array.from(txt).forEach(function (ch, i) {
+      var box = document.createElement('span'), inner = document.createElement('span');
+      box.className = 'u216-w'; box.setAttribute('aria-hidden', 'true'); inner.textContent = ch;
+      box.appendChild(inner); h.appendChild(box);
+      if (!rm) inner.animate([{ transform: 'translateY(105%)' }, { transform: 'none' }], { duration: 750, delay: 40 + i * 45, easing: EASE, fill: 'backwards' });
+    });
+  }
+  var ITEMS = 'li[data-tid], .u014-list > li, .u255-cd, .note-it, .pj-it, .ai-it, .v2-tile, .u014-head';
+  function enter() {
+    splitTitle();
+    var sec = active(); if (!sec) return;
+    if (sec.id === 'v-today') { paintClock(true); paintStat(true); }
+    if (rm) return;
+    var sum = document.querySelector('.top .today'); if (sum) rise(sum, 160);
+    var blocks = Array.prototype.slice.call(sec.querySelectorAll(':scope > *, :scope > .grid-today > .sec > *, :scope > .side-grid > *'))
+      .filter(function (b) { return b.offsetParent !== null && !b.querySelector(ITEMS) && !b.matches(ITEMS); });
+    var items = Array.prototype.slice.call(sec.querySelectorAll(ITEMS)).filter(function (x) { return x.offsetParent !== null; });
+    var H = window.innerHeight, k = 0;
+    var cont = Array.prototype.slice.call(sec.querySelectorAll(':scope > *, :scope > .grid-today > .sec > *, :scope > .side-grid > *')).filter(function (b) { return b.offsetParent !== null && b.querySelector(ITEMS); });
+    blocks.concat(cont).sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top; }).forEach(function (b) {
+      if (b.getBoundingClientRect().top < H) { if (!b.querySelector(ITEMS)) rise(b, 120 + (k++) * 60); }
+      else if (io && !b.querySelector(ITEMS)) io.observe(b);
+    });
+    items.sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top; }).forEach(function (el, i) {
+      if (el.getBoundingClientRect().top < H) rise(el, 180 + Math.min(i, 16) * 35);
+      else if (io) io.observe(el);
+    });
+  }
+  window.addEventListener('hashchange', function () { requestAnimationFrame(enter); });
+  requestAnimationFrame(function () { requestAnimationFrame(enter); });
+
+  /* ---------- #212 上に貼り付いて、下へスクロールで隠れる見出し ---------- */
+  var top = document.querySelector('.top'), pg = document.createElement('span');
+  pg.className = 'u212-pg'; pg.setAttribute('aria-hidden', 'true'); if (top) top.appendChild(pg);
+  var lastY = window.scrollY, acc = 0;
+  window.addEventListener('scroll', function () {
+    if (!top) return;
+    var y = window.scrollY, d = y - lastY; lastY = y;
+    acc = (d > 0) === (acc > 0) ? acc + d : d;
+    top.classList.toggle('is-solid', y > 20);
+    if (y < 60 || top.contains(document.activeElement)) top.classList.remove('is-hide');
+    else if (acc > 8) top.classList.add('is-hide');
+    else if (acc < -6) top.classList.remove('is-hide');
+    pg.style.width = (y / Math.max(1, document.documentElement.scrollHeight - window.innerHeight) * 100).toFixed(1) + '%';
+  }, { passive: true });
+  window.addEventListener('hashchange', function () { if (top) top.classList.remove('is-hide'); });
+
+  /* ---------- #205 メニューの文字の波 ---------- */
+  var lb = document.querySelector('.u417-lb');
+  if (lb) {
+    var word = lb.textContent; lb.textContent = ''; lb.setAttribute('aria-label', word);
+    var L = Array.from(word).map(function (ch) { var s = document.createElement('span'); s.className = 'u205-l'; s.textContent = ch; s.setAttribute('aria-hidden', 'true'); lb.appendChild(s); return { el: s, x: 0, y: 0, v: 0 }; });
+    var chip = document.createElement('span'); chip.className = 'v2-chip'; chip.textContent = '動的版'; lb.parentNode.appendChild(chip);
+    var px = null, pulse = null, wraf = 0, AMP = 8, SIG = 14;
+    var g = function (d, s) { return Math.exp(-(d * d) / (2 * s * s)); };
+    var measure = function () { var b = lb.getBoundingClientRect().left; L.forEach(function (l) { var r = l.el.getBoundingClientRect(); l.x = r.left - b + r.width / 2; }); };
+    var wave = function (now) {
+      wraf = 0;
+      var moving = false, pc = null;
+      if (pulse) { var k = (now - pulse) / 1100; if (k >= 1) pulse = null; else pc = -30 + (lb.offsetWidth + 60) * k; }
+      L.forEach(function (l) {
+        var tgt = 0;
+        if (px != null) tgt -= AMP * g(l.x - px, SIG);
+        if (pc != null) tgt -= AMP * 1.35 * g(l.x - pc, SIG * 1.2);
+        l.v += (tgt - l.y) * 0.16; l.v *= 0.8; l.y += l.v;
+        if (Math.abs(l.v) > 0.02 || Math.abs(tgt - l.y) > 0.05) moving = true;
+        l.el.style.setProperty('--y', l.y.toFixed(2) + 'px');
+      });
+      if (moving || pulse) wraf = requestAnimationFrame(wave);
+    };
+    var kickW = function () { if (!wraf && !rm) wraf = requestAnimationFrame(wave); };
+    var hd = lb.closest('.u417-hd') || lb;
+    hd.addEventListener('pointermove', function (e) { if (e.pointerType === 'touch') return; measure(); px = e.clientX - lb.getBoundingClientRect().left; kickW(); });
+    hd.addEventListener('pointerleave', function () { px = null; kickW(); });
+    setTimeout(function () { measure(); pulse = performance.now(); kickW(); }, 600);
+  }
+
+  if (!mouse || rm) { window.GNMotion = { enter: enter }; return; }
+
+  /* ---------- #228 箱の縁がマウスで光る ---------- */
+  var GLOW = '.main, .u255-col, .v2-tile, .u014';
+  var gp = { x: -9999, y: -9999 }, gO = 0, gT = 0, graf = 0, glast = 0;
+  function glowEls() { var s = active(); return s ? Array.prototype.slice.call(s.querySelectorAll(GLOW)).filter(function (e) { return e.offsetParent !== null; }) : []; }
+  function gapply() {
+    glowEls().forEach(function (el) {
+      if (!el.classList.contains('v2-glow')) el.classList.add('v2-glow', 'v2-lit');
+      var r = el.getBoundingClientRect();
+      el.style.setProperty('--cx', (gp.x - r.left).toFixed(1) + 'px'); el.style.setProperty('--cy', (gp.y - r.top).toFixed(1) + 'px'); el.style.setProperty('--o', gO.toFixed(3));
+    });
+  }
+  function gframe(now) {
+    graf = 0;
+    var dt = Math.min(0.05, Math.max(0, (now - glast) / 1000)); glast = now;
+    gO += (gT - gO) * Math.min(1, dt * (gT ? 8 : 2.5));
+    gapply();
+    if (Math.abs(gT - gO) > 0.005) graf = requestAnimationFrame(gframe);
+  }
+  function gkick() { if (!graf) { glast = performance.now(); graf = requestAnimationFrame(gframe); } }
+  document.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; gp = { x: e.clientX, y: e.clientY }; gT = 1; gkick(); }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', function () { gT = 0; gkick(); });
+  window.addEventListener('scroll', function () { if (gT) gkick(); }, { passive: true });
+
+  /* ---------- #050 カードがマウスで傾く ---------- */
+  var tiltEl = null;
+  function untilt() { if (!tiltEl) return; tiltEl.classList.remove('is-live'); tiltEl.style.setProperty('--rx', '0deg'); tiltEl.style.setProperty('--ry', '0deg'); tiltEl = null; }
+  document.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    var el = e.target.closest && e.target.closest('.u255-cd, .v2-tile');
+    if (el !== tiltEl) untilt();
+    if (!el || e.buttons || el.classList.contains('is-lift')) return;
+    if (!el.classList.contains('v2-tilt')) { el.classList.add('v2-tilt'); var gl = document.createElement('span'); gl.className = 'u050-glare'; gl.setAttribute('aria-hidden', 'true'); el.appendChild(gl); }
+    tiltEl = el;
+    var r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    el.classList.add('is-live');
+    el.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); el.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+    el.style.setProperty('--ry', ((x - 0.5) * 12).toFixed(2) + 'deg'); el.style.setProperty('--rx', ((0.5 - y) * 12).toFixed(2) + 'deg');
+  }, { passive: true });
+  document.addEventListener('pointerdown', untilt, true);
+
+  /* ---------- 一覧の行の、すべる下地 ---------- */
+  var hov = null, hovList = null;
+  function hovFor(ul) {
+    if (hovList === ul && hov && hov.parentNode === ul) return hov;
+    if (hov) hov.remove();
+    hov = document.createElement('span'); hov.className = 'v2-hov snap'; hov.setAttribute('aria-hidden', 'true');
+    ul.insertBefore(hov, ul.firstChild); hovList = ul;
+    return hov;
+  }
+  document.addEventListener('pointerover', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    var li = e.target.closest && e.target.closest('.u014-list > li.u014-row');
+    if (!li) { if (hov && !(e.target.closest && e.target.closest('.u014-list'))) hov.classList.remove('on'); return; }
+    var ul = li.parentNode, fresh = hovList !== ul || !hov || !hov.classList.contains('on'), h = hovFor(ul);
+    if (fresh) h.classList.add('snap'); else h.classList.remove('snap');
+    h.style.setProperty('--y', li.offsetTop + 'px'); h.style.height = li.offsetHeight + 'px';
+    void h.offsetWidth; h.classList.remove('snap'); h.classList.add('on');
+  });
+  document.addEventListener('gn:change', function () { if (hov) { hov.remove(); hov = null; hovList = null; } });
+  window.GNMotion = { enter: enter };
+})();
+</script>

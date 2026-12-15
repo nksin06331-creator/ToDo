@@ -222,15 +222,6 @@ html.v2-touch{overscroll-behavior-y:contain}
   </div>
 </div>
 
-<!-- 画面の切り替え（自作：ブラウザの View Transitions を使う。動きを減らす設定のときは使わない） -->
-<style>
-::view-transition-old(root){animation:v2-out .16s var(--ux-ease) both}
-::view-transition-new(root){animation:v2-in .28s var(--ux-ease) both}
-@keyframes v2-out{to{opacity:0}}
-@keyframes v2-in{from{opacity:0;transform:translateY(8px)}}
-.u417{view-transition-name:v2-side}
-.u041{view-transition-name:v2-tabbar}
-</style>
 
 <script>
 /* ===== 動的版の操作：自作のつなぎ（部品どうしを data-tid と CustomEvent でつなぐ） ===== */
@@ -695,23 +686,6 @@ html.v2-touch{overscroll-behavior-y:contain}
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.a === 'clear') { clearSel(); return; }
     act(b.dataset.a, Array.from(sel));
-  });
-
-  /* ---------- 画面の切り替えの動き ---------- */
-  document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('.u417 a[href^="#"], .u041 a[href^="#"]');
-    if (!a || rm || !document.startViewTransition || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    var h = a.getAttribute('href');
-    if (h === location.hash || (h === '#today' && !location.hash)) return;
-    e.preventDefault();
-    clearSel();
-    document.startViewTransition(function () {
-      return new Promise(function (res) {
-        window.addEventListener('hashchange', function once() { window.removeEventListener('hashchange', once); requestAnimationFrame(res); });
-        location.hash = h;
-        setTimeout(res, 300);
-      });
-    });
   });
 
   /* 初めて開いたときの案内 */
