@@ -14,8 +14,8 @@ try { if (localStorage.getItem('gyomu-note.motion') === 'on') document.documentE
 li[data-tid]{touch-action:pan-y;transform:translateX(var(--sx,0px));transition:transform .45s var(--ux-spring)}
 li[data-tid].v2-drag{transition:none;z-index:1;background:var(--v2-bg,var(--ux-page))}
 li[data-tid].v2-fly{transition:transform .24s var(--ux-ease);z-index:1;background:var(--v2-bg,var(--ux-page))}
-.v2-swbg{position:absolute;left:0;right:0;display:flex;align-items:center;padding:0 24px;border-radius:12px;color:#FFFFFF;background:#111111;font-size:14px;font-weight:700;pointer-events:none}
-.v2-swbg[data-dir="l"]{justify-content:flex-end;background:#4A4A4A}
+.v2-swbg{position:absolute;left:0;right:0;display:flex;align-items:center;padding:0 24px;border-radius:12px;color:var(--kw);background:var(--k0);font-size:14px;font-weight:700;pointer-events:none}
+.v2-swbg[data-dir="l"]{justify-content:flex-end;background:var(--k2)}
 .v2-swbg i{display:none;align-items:center;gap:8px;font-style:normal}
 .v2-swbg[data-dir="r"] .r,.v2-swbg[data-dir="l"] .l{display:inline-flex}
 .v2-swbg svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:scale(var(--k,.6));transition:transform .2s}
@@ -120,7 +120,7 @@ li[data-tid].v2-sel.v2-kf{box-shadow:inset 4px 0 0 var(--ux-ink),inset 0 0 0 2px
 .u093[hidden]{display:none}
 .u093-win{position:absolute;left:50%;bottom:24px;width:min(360px,calc(100vw - 32px));margin-left:calc(min(360px,calc(100vw - 32px)) / -2);display:flex;flex-direction:column;align-items:center;padding:32px 24px 24px;border-radius:24px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 -24px 40px -28px var(--ux-shadow-strong);text-align:center;pointer-events:auto;cursor:pointer;transform:translateY(130%);visibility:hidden;transition:transform .6s var(--ux-spring),visibility 0s .6s}
 .u093.done .u093-win{transform:none;visibility:visible;transition:transform .7s var(--ux-spring)}
-.u093-bdg{position:relative;width:80px;height:80px;border-radius:24px;display:grid;place-items:center;background:#111111;color:#fff;transform:scale(.3) rotate(-25deg);opacity:0;transition:transform .7s var(--ux-spring) .2s,opacity .2s .2s}
+.u093-bdg{position:relative;width:80px;height:80px;border-radius:24px;display:grid;place-items:center;background:var(--k0);color:var(--kw);transform:scale(.3) rotate(-25deg);opacity:0;transition:transform .7s var(--ux-spring) .2s,opacity .2s .2s}
 .u093.done .u093-bdg{transform:none;opacity:1}
 .u093-bdg svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .u093-bdg::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 0 rgba(17,17,17,.4);opacity:0}

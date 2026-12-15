@@ -1,8 +1,8 @@
 /* 業務ノート：オフラインでも開けるようにするための仕組み（Service Worker）
    ・画面のファイルは「まずネット、だめなら保存してある版」で出す。更新はすぐ反映される
    ・スプレッドシートとの同期（script.google.com など）には手を出さない */
-var CACHE = 'gyomu-note-v2';
-var FILES = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './v2/', './v2/index.html', './v2/manifest.json'];
+var CACHE = 'gyomu-note-v3';
+var FILES = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/mark.svg', './icons/favicon-32.png', './v2/', './v2/index.html', './v2/manifest.json'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
