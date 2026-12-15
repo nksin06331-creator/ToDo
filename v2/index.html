@@ -3016,7 +3016,7 @@ var GNPhoto = (function () {
     for (var i = 0; i <= 14; i++) {
       var d = new Date(base); d.setDate(base.getDate() + i);
       var key = GN.ymd(d), due = open.filter(function (t) { return t.due === key; });
-      var col = document.createElement('div'); col.className = 'day' + (i === 0 ? ' is-today' : '') + (d.getDay() % 6 === 0 ? ' is-off' : '');
+      var col = document.createElement('div'); col.className = 'day' + (i === 0 ? ' is-today' : '') + (d.getDay() % 6 === 0 ? ' is-off' : ''); col.dataset.k = key;
       var stack = document.createElement('div'); stack.className = 'stack';
       due.slice(0, due.length > 5 ? 4 : 5).forEach(function (t) { var s = document.createElement('span'); s.className = 'dot lv-' + (GN.level(t) || 'u1'); stack.appendChild(s); });
       if (due.length > 5) { var m = document.createElement('span'); m.className = 'more'; m.textContent = '+' + (due.length - 4); stack.appendChild(m); }
@@ -3697,6 +3697,105 @@ var GNPhoto = (function () {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('../sw.js').catch(function () {}); });
 }
+</script>
+<!-- Lucian UX/UI Prompt #437 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#437 -->
+<!-- 変更点：書式のツールバーではなく、「今日」の期限の帯（期限切れ・日ごとの列・15日以降）にマウスを載せたときの吹き出しに使う。
+     中身を 1 行の名前とショートカットから、日付の見出しと、その日の期限・予定・Google カレンダーの一覧（最大 6 件と「ほか N 件」）に変えた。
+     吹き出しは画面の上に固定（position:fixed）にして、箱からはみ出しても切れないようにした。幅 最大 320px、文字 13px・600 → 14px・500／12px。
+     色は黒地に白字のまま（--ux-ink → #111111）。開くまでの待ち 400ms → 250ms（列を横にたどって見るため）。隣の列に移ると、吹き出しが待たずにすべって付いてくる動きはそのまま。
+     最初に勝手に開く動きと、ボタンの押し込みは使わない。指の操作では出さない（スマホは今までどおり）。 -->
+<style>
+.u437-tip{position:fixed;left:0;top:0;z-index:80;transform:translate(var(--x,0px),var(--y,0px));pointer-events:none}
+.u437-tip.is-glide{transition:transform .42s cubic-bezier(.3,1.35,.5,1)}
+.u437-in{position:relative;display:flex;flex-direction:column;gap:4px;width:max-content;max-width:320px;padding:12px;border-radius:12px;font-size:14px;font-weight:500;line-height:1.4;background:#111111;color:#FFFFFF;box-shadow:0 8px 20px -8px rgba(0,0,0,.45);transform-origin:var(--ax,50%) 100%;opacity:0;transform:translateY(6px) scale(.6);transition:opacity .14s var(--ux-ease),transform .16s var(--ux-ease)}
+.u437-tip.is-on .u437-in{opacity:1;transform:none;transition:opacity .16s var(--ux-ease),transform .5s cubic-bezier(.3,1.6,.5,1)}
+.u437-tip.is-below .u437-in{transform-origin:var(--ax,50%) 0}
+.u437-ar{position:absolute;left:var(--ax,50%);bottom:-4px;width:9px;height:9px;margin-left:-4.5px;transform:rotate(45deg);border-radius:2px;background:inherit;transition:left .42s cubic-bezier(.3,1.35,.5,1)}
+.u437-tip.is-below .u437-ar{bottom:auto;top:-4px}
+.u437-in b{font-size:14px;font-weight:700}
+.u437-in ul{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.u437-in li{display:flex;align-items:baseline;gap:8px;min-width:0}
+.u437-in li i{flex:none;min-width:40px;font-style:normal;font-size:12px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+.u437-in li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+.u437-in li.is-done span{text-decoration:line-through;color:rgba(255,255,255,.7)}
+.u437-in small{font-size:12px;color:rgba(255,255,255,.7)}
+.band-days .day,.band-over,.band-later{cursor:default}
+.band-days .day.is-tip{background:var(--ux-surface-2)}
+@media (prefers-reduced-motion: reduce){.u437-tip.is-glide,.u437-in,.u437-tip.is-on .u437-in,.u437-ar{transition:none}}
+</style>
+<div class="u437-tip" role="tooltip" id="bandTip"><div class="u437-in"><i class="u437-ar"></i></div></div>
+<script>
+/* 期限の帯の吹き出し（#437 の出し方と、自作の中身） */
+(function () {
+  var band = document.querySelector('.band'), tip = document.getElementById('bandTip'), box = tip.querySelector('.u437-in'), ar = tip.querySelector('.u437-ar');
+  if (!band || !window.GN) return;
+  var cur = null, openT = 0, closeT = 0, lastClose = 0;
+  function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+  function md(k) { var p = k.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2]); return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + GN.WD[d.getDay()] + '）'; }
+  function rows(list, label) {
+    var max = list.length > 6 ? 5 : 6;
+    var h = '<ul>' + list.slice(0, max).map(function (it) {
+      return '<li class="' + (it.done ? 'is-done' : '') + '"><i>' + esc(label(it)) + '</i><span>' + esc(it.title || '（名前なし）') + '</span></li>';
+    }).join('') + '</ul>';
+    if (list.length > max) h += '<small>ほか ' + (list.length - max) + ' 件</small>';
+    return h;
+  }
+  function content(el) {
+    var open = GN.data().tasks.filter(function (t) { return !t.done && t.due; });
+    var asItem = function (t) { return { title: t.text, due: t.due, category: t.category }; };
+    if (el.classList.contains('band-over')) {
+      var ov = open.filter(function (t) { return GN.days(t.due) < 0; }).sort(function (a, b) { return a.due < b.due ? -1 : 1; }).map(asItem);
+      return '<b>期限切れ ' + ov.length + ' 件</b>' + (ov.length ? rows(ov, function (it) { var p = it.due.split('-'); return +p[1] + '/' + +p[2]; }) : '<small>期限を過ぎたものはありません</small>');
+    }
+    if (el.classList.contains('band-later')) {
+      var lt = open.filter(function (t) { return GN.days(t.due) > 14; }).sort(function (a, b) { return a.due < b.due ? -1 : 1; }).map(asItem);
+      return '<b>15 日以降の期限 ' + lt.length + ' 件</b>' + (lt.length ? rows(lt, function (it) { var p = it.due.split('-'); return +p[1] + '/' + +p[2]; }) : '<small>15 日以降に期限のものはありません</small>');
+    }
+    var k = el.dataset.k, items = GN.calItems().filter(function (it) { return it.date === k; });
+    var due = items.filter(function (it) { return it.relation === '期限' || (it.kind === 'task' && GN.find(it.id) && GN.find(it.id).due === k); });
+    var other = items.filter(function (it) { return due.indexOf(it) < 0; });
+    var lab = function (it) { return it.time || (it.kind === 'gcal' ? '終日' : it.kind === 'event' ? '予定' : it.category === '案件' ? '案件' : 'タスク'); };
+    var h = '<b>' + md(k) + '</b>';
+    if (!items.length) return h + '<small>期限も予定もありません</small>';
+    if (due.length) h += '<small>期限 ' + due.length + ' 件</small>' + rows(due, function (it) { return it.category === '案件' ? '案件' : '期限'; });
+    if (other.length) h += '<small>予定 ' + other.length + ' 件</small>' + rows(other, lab);
+    return h;
+  }
+  function place(el) {
+    var r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, cx = r.left + r.width / 2;
+    var x = Math.max(8, Math.min(innerWidth - 8 - w, cx - w / 2)), below = r.top - h - 10 < 8;
+    var y = below ? r.bottom + 10 : r.top - h - 10;
+    tip.classList.toggle('is-below', below);
+    tip.style.setProperty('--x', x.toFixed(1) + 'px'); tip.style.setProperty('--y', y.toFixed(1) + 'px');
+    tip.style.setProperty('--ax', Math.max(16, Math.min(w - 16, cx - x)).toFixed(1) + 'px');
+  }
+  function show(el, glide) {
+    box.innerHTML = content(el); box.appendChild(ar);
+    tip.classList.toggle('is-glide', !!glide);
+    place(el);
+    if (cur) { cur.classList.remove('is-tip'); cur.removeAttribute('aria-describedby'); }
+    cur = el; el.classList.add('is-tip'); el.setAttribute('aria-describedby', 'bandTip');
+    tip.classList.add('is-on');
+  }
+  function hide() {
+    clearTimeout(openT); if (!cur) return;
+    cur.classList.remove('is-tip'); cur.removeAttribute('aria-describedby'); cur = null;
+    tip.classList.remove('is-on'); lastClose = Date.now();
+  }
+  function want(el) {
+    clearTimeout(closeT); clearTimeout(openT);
+    if (cur === el) return;
+    if (cur || Date.now() - lastClose < 300) show(el, !!cur);
+    else openT = setTimeout(function () { if (el.isConnected) show(el, false); }, 250);
+  }
+  function target(e) { return e.target.closest && e.target.closest('.band-days .day, .band-over, .band-later'); }
+  band.addEventListener('pointerover', function (e) { if (e.pointerType === 'touch') return; var el = target(e); if (el) want(el); });
+  band.addEventListener('pointerout', function (e) { if (e.pointerType === 'touch') return; var el = target(e); if (el && !el.contains(e.relatedTarget)) { clearTimeout(openT); clearTimeout(closeT); closeT = setTimeout(hide, 120); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cur) hide(); });
+  window.addEventListener('scroll', hide, { passive: true });
+  document.addEventListener('gn:change', function () { if (cur && !cur.isConnected) hide(); else if (cur) { box.innerHTML = content(cur); box.appendChild(ar); place(cur); } });
+  window.addEventListener('hashchange', hide);
+})();
 </script>
 <script>/* 動きの設定（自作）：「常に動かす」がオンなら、PC の「アニメーション効果」がオフでも動かす。ほかの部品より先に決める */
 try { if (localStorage.getItem('gyomu-note.motion') === 'on') document.documentElement.classList.add('v2-move'); } catch (e) {}
