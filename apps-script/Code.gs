@@ -13,7 +13,7 @@
  * このファイルに合言葉や個人の情報は入っていません。合言葉は setup を実行したときに作られ、
  * このスクリプトのプロパティにだけ保存されます。
  */
-var VERSION = 4;
+var VERSION = 5;
 var PHOTO_DIR_NAME = '業務ノートの写真';
 var DRIVE = 'https://www.googleapis.com/drive/v3/files', UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
 var TOMBSTONE_DAYS = 30; /* 削除の印を残しておく日数（ほかの PC に削除を伝えるため） */
@@ -185,23 +185,35 @@ function photoTrash_(before, after) {
   try { drive_('patch', DRIVE + '/' + id, JSON.stringify({ trashed: now })); } catch (e) {}
 }
 
-/* Google カレンダー（既定のカレンダー）の予定を読む。5 分間は前の結果を使う */
+/* Google カレンダーの予定を読む。Google カレンダーの画面で表示（チェック）している
+   カレンダーをすべて読む（自分のカレンダーのほか、共有されたカレンダーや祝日も）。5 分間は前の結果を使う */
 function gcal_() {
-  var cache = CacheService.getScriptCache(), hit = cache.get('gcal');
+  var cache = CacheService.getScriptCache(), hit = cache.get('gcal2');
   if (hit) { try { return JSON.parse(hit); } catch (e) {} }
   var out;
   try {
     var tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone(), now = Date.now();
     var from = new Date(now - GCAL_PAST_DAYS * 86400000), to = new Date(now + GCAL_AHEAD_DAYS * 86400000);
     var f = function (d, all) { return Utilities.formatDate(d, tz, all ? 'yyyy-MM-dd' : 'yyyy-MM-dd HH:mm'); };
-    out = { ok: true, events: CalendarApp.getDefaultCalendar().getEvents(from, to).slice(0, 600).map(function (ev) {
-      var all = ev.isAllDayEvent();
-      return { title: ev.getTitle(), all_day: all, start: f(all ? ev.getAllDayStartDate() : ev.getStartTime(), all), end: f(all ? ev.getAllDayEndDate() : ev.getEndTime(), all), location: ev.getLocation() || '' };
-    }) };
+    var cals = CalendarApp.getAllCalendars().filter(function (c) { try { return c.isSelected() && !c.isHidden(); } catch (e) { return true; } });
+    if (!cals.length) cals = [CalendarApp.getDefaultCalendar()];
+    var seen = {}, events = [], skipped = [];
+    cals.forEach(function (cal) {
+      var name = cal.getName(), list;
+      try { list = cal.getEvents(from, to); } catch (e) { skipped.push(name); return; }
+      list.forEach(function (ev) {
+        var all = ev.isAllDayEvent(), start = f(all ? ev.getAllDayStartDate() : ev.getStartTime(), all);
+        var key = ev.getId() + '|' + start;
+        if (seen[key]) return; seen[key] = true;
+        events.push({ title: ev.getTitle(), all_day: all, start: start, end: f(all ? ev.getAllDayEndDate() : ev.getEndTime(), all), location: ev.getLocation() || '', cal: name });
+      });
+    });
+    events.sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : 0; });
+    out = { ok: true, events: events.slice(0, 1200), calendars: cals.map(function (c) { return c.getName(); }), skipped: skipped };
   } catch (err) {
     out = { ok: false, error: String(err && err.message || err) };
   }
-  try { cache.put('gcal', JSON.stringify(out), out.ok ? 300 : 60); } catch (e) {}
+  try { cache.put('gcal2', JSON.stringify(out), out.ok ? 300 : 60); } catch (e) {}
   return out;
 }
 

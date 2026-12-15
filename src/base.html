@@ -2859,7 +2859,7 @@ var GN = (function () {
       var items = [];
       gcal.forEach(function (g) {
         var s = String(g.start || ''), d0 = s.slice(0, 10); if (!isDate(d0)) return;
-        var base = { kind: 'gcal', id: '', time: g.all_day ? '' : s.slice(11, 16), title: String(g.title || ''), category: 'Google カレンダー', relation: '', done: false };
+        var base = { kind: 'gcal', id: '', time: g.all_day ? '' : s.slice(11, 16), title: String(g.title || ''), category: 'Google カレンダー', cal: String(g.cal || ''), relation: '', done: false };
         if (!g.all_day) { items.push(Object.assign({ date: d0 }, base)); return; }
         /* 終日の予定は、終わりの日の前日まで毎日に出す（最大 31 日） */
         var e = String(g.end || '').slice(0, 10), d = parse(d0);
@@ -3492,7 +3492,7 @@ var GNPhoto = (function () {
       b.innerHTML = '<span class="tm"></span><span class="tt"></span><span class="kd"></span>';
       b.querySelector('.tm').textContent = it.time || '終日';
       b.querySelector('.tt').textContent = it.title || '（無題）';
-      b.querySelector('.kd').textContent = it.kind === 'gcal' ? 'Google' : '予定'; b.dataset.tip = it.kind; b.dataset.tipId = it.id || ''; b.dataset.tipDate = it.date; b.dataset.tipTime = it.time || ''; b.dataset.tipTitle = it.title || '';
+      b.querySelector('.kd').textContent = it.kind === 'gcal' ? 'Google' : '予定'; b.dataset.tip = it.kind; b.dataset.tipCal = it.cal || ''; b.dataset.tipId = it.id || ''; b.dataset.tipDate = it.date; b.dataset.tipTime = it.time || ''; b.dataset.tipTitle = it.title || '';
       b.addEventListener('click', function () {
         if (it.kind === 'gcal') window.open('https://calendar.google.com/calendar/r/day/' + it.date.replace(/-/g, '/'), '_blank', 'noopener');
         else open('event', it.id, all.filter(function (x) { return x.kind === 'event'; }).map(function (x) { return x.id; }));
@@ -3682,7 +3682,7 @@ var GNPhoto = (function () {
       b.innerHTML = '<span class="tm"></span><span class="tt"></span><span class="kd"></span>';
       b.querySelector('.tm').textContent = it.time || (it.relation === '期限' ? '期限' : '終日');
       b.querySelector('.tt').textContent = it.title || '（無題）';
-      b.querySelector('.kd').textContent = it.kind === 'task' ? (it.category === '案件' ? '案件' : 'タスク') : it.category; b.dataset.tip = it.kind; b.dataset.tipId = it.id || ''; b.dataset.tipDate = it.date; b.dataset.tipTime = it.time || ''; b.dataset.tipTitle = it.title || '';
+      b.querySelector('.kd').textContent = it.kind === 'task' ? (it.category === '案件' ? '案件' : 'タスク') : it.category; b.dataset.tip = it.kind; b.dataset.tipCal = it.cal || ''; b.dataset.tipId = it.id || ''; b.dataset.tipDate = it.date; b.dataset.tipTime = it.time || ''; b.dataset.tipTitle = it.title || '';
       b.addEventListener('click', function () {
         if (it.kind === 'gcal') { window.open('https://calendar.google.com/calendar/r/day/' + it.date.replace(/-/g, '/'), '_blank', 'noopener'); return; }
         if (it.kind === 'event') open('event', it.id, list.filter(function (x) { return x.kind === 'event'; }).map(function (x) { return x.id; })); else open('task', it.id, taskIds()); });
@@ -4191,8 +4191,9 @@ html.gn-rm .u437-tip.is-glide,html.gn-rm .u437-in,html.gn-rm .u437-tip.is-on .u4
     var e = (GN.data().calendar_events || []).filter(function (x) { return x.id === el.dataset.tipId; })[0]; if (!e) return '';
     return '<b>' + esc(e.title || '（無題）') + '</b>' + kv([['種類', '予定'], ['日時', md(e.start_at)]]) + para(e.details);
   };
+  function calName(c) { c = String(c || ''); return /@/.test(c) ? c.split('@')[0] : c; } /* メールアドレスの名前のカレンダーは @ より前だけ出す */
   R.gcal = function (el) {
-    return '<b>' + esc(el.dataset.tipTitle || '（無題）') + '</b>' + kv([['種類', 'Google カレンダー'], ['日時', md(el.dataset.tipDate) + (el.dataset.tipTime ? ' ' + el.dataset.tipTime : '　終日')]]) + '<small>押すと Google カレンダーで開きます</small>';
+    return '<b>' + esc(el.dataset.tipTitle || '（無題）') + '</b>' + kv([['種類', 'Google カレンダー'], ['カレンダー', calName(el.dataset.tipCal)], ['日時', md(el.dataset.tipDate) + (el.dataset.tipTime ? ' ' + el.dataset.tipTime : '　終日')]]) + '<small>押すと Google カレンダーで開きます</small>';
   };
   R.note = function (el) {
     var n = GN.notes().filter(function (x) { return x.id === el.dataset.tipId; })[0]; if (!n) return '';
@@ -4919,10 +4920,10 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
     var out = [], all = [];
     (GN.gcalRaw ? GN.gcalRaw() : []).forEach(function (g) {
       var s = String(g.start || ''), e = String(g.end || '');
-      if (g.all_day) { if (s.slice(0, 10) <= k && (e.slice(0, 10) > k || (!e && s.slice(0, 10) === k))) all.push({ src: 'gcal', title: g.title || '（無題）', tip: { title: g.title, date: k } }); return; }
+      if (g.all_day) { if (s.slice(0, 10) <= k && (e.slice(0, 10) > k || (!e && s.slice(0, 10) === k))) all.push({ src: 'gcal', title: g.title || '（無題）', tip: { title: g.title, date: k, cal: g.cal } }); return; }
       var s0 = s.slice(0, 10), e0 = e.slice(0, 10); if (s0 > k || (e0 && e0 < k) || (!e0 && s0 !== k)) return;
       var a = s0 < k ? 0 : mins(s.slice(11)), b = e0 > k ? 1440 : mins(e.slice(11)); if (a == null) return; if (b == null || b <= a) b = Math.min(1440, a + 60);
-      out.push({ src: 'gcal', a: a, b: b, title: g.title || '（無題）', time: s.slice(11, 16), tip: { title: g.title, date: s0, time: s.slice(11, 16) } });
+      out.push({ src: 'gcal', a: a, b: b, title: g.title || '（無題）', time: s.slice(11, 16), tip: { title: g.title, date: s0, time: s.slice(11, 16), cal: g.cal } });
     });
     var d = GN.data();
     (d.calendar_events || []).forEach(function (e) {
@@ -4960,7 +4961,7 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
     box.appendChild(h);
     if (r.all.length) {
       var ul = el('ul', 'allday'); ul.setAttribute('aria-label', '終日の予定');
-      r.all.forEach(function (a) { var li = el('li', 'src-' + a.src, '終日　' + a.title); if (a.tip) { li.dataset.tip = 'gcal'; li.dataset.tipTitle = a.tip.title || ''; li.dataset.tipDate = a.tip.date; } else if (a.id) { li.dataset.tip = 'event'; li.dataset.tipId = a.id; } ul.appendChild(li); });
+      r.all.forEach(function (a) { var li = el('li', 'src-' + a.src, '終日　' + a.title); if (a.tip) { li.dataset.tip = 'gcal'; li.dataset.tipTitle = a.tip.title || ''; li.dataset.tipCal = a.tip.cal || ''; li.dataset.tipDate = a.tip.date; } else if (a.id) { li.dataset.tip = 'event'; li.dataset.tipId = a.id; } ul.appendChild(li); });
       box.appendChild(ul);
     }
     var sc = el('div', 'tl-sc'), tl = el('div', 'timeline'), ticks = el('div', 'ticks'), lanes = el('div', 'lanes');
@@ -4979,7 +4980,7 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
       b.setAttribute('aria-label', it.time + ' ' + it.title + (it.kind ? '、詳細を開く' : ''));
       if (it.kind === 'task') { b.dataset.tip = 'task'; b.dataset.tipId = it.id; b.dataset.tid = it.id; }
       else if (it.kind === 'event') { b.dataset.tip = 'event'; b.dataset.tipId = it.id; }
-      else { b.dataset.tip = 'gcal'; b.dataset.tipTitle = it.tip.title || ''; b.dataset.tipDate = it.tip.date; b.dataset.tipTime = it.tip.time; b.tabIndex = -1; }
+      else { b.dataset.tip = 'gcal'; b.dataset.tipTitle = it.tip.title || ''; b.dataset.tipCal = it.tip.cal || ''; b.dataset.tipDate = it.tip.date; b.dataset.tipTime = it.tip.time; b.tabIndex = -1; }
       if (it.kind) b.addEventListener('click', function () { GN.emit('gn:open', { kind: it.kind, id: it.id, ids: [] }); });
       lanes.appendChild(b);
     });
