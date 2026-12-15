@@ -861,9 +861,9 @@ window.GNView = (function () {
   <section id="v-today" data-title="今日">
     <div class="main">
       <section class="band" aria-label="期限の帯（今日から14日間）">
-        <div class="band-over" id="bandOver"></div>
+        <div class="band-over" id="bandOver" data-tip="over"></div>
         <div class="band-days" id="bandDays" role="img"></div>
-        <div class="band-later" id="bandLater"></div>
+        <div class="band-later" id="bandLater" data-tip="later"></div>
       </section>
     </div>
     <div class="grid-today">
@@ -1037,7 +1037,7 @@ GNPill(document.currentScript.previousElementSibling, 'gn:filter', 'gn:counts');
     });
   }
   function card(t) {
-    var e = document.createElement('div'); e.className = 'u255-cd'; e.tabIndex = 0; e.setAttribute('role', 'listitem'); e.dataset.id = t.id;
+    var e = document.createElement('div'); e.className = 'u255-cd'; e.tabIndex = 0; e.setAttribute('role', 'listitem'); e.dataset.id = t.id; e.dataset.tip = 'task'; e.dataset.tipId = t.id;
     e.innerHTML = (t.request_no ? '<span class="u255-no"></span>' : '') + '<b></b><span class="u255-meta"></span><em aria-hidden="true"></em>';
     if (t.request_no) e.querySelector('.u255-no').textContent = '依頼No. ' + t.request_no;
     var b = e.querySelector('b'); b.textContent = t.text || '（無題）'; b.classList.toggle('is-empty', !t.text);
@@ -3016,7 +3016,7 @@ var GNPhoto = (function () {
     for (var i = 0; i <= 14; i++) {
       var d = new Date(base); d.setDate(base.getDate() + i);
       var key = GN.ymd(d), due = open.filter(function (t) { return t.due === key; });
-      var col = document.createElement('div'); col.className = 'day' + (i === 0 ? ' is-today' : '') + (d.getDay() % 6 === 0 ? ' is-off' : ''); col.dataset.k = key;
+      var col = document.createElement('div'); col.className = 'day' + (i === 0 ? ' is-today' : '') + (d.getDay() % 6 === 0 ? ' is-off' : ''); col.dataset.k = key; col.dataset.tip = 'day';
       var stack = document.createElement('div'); stack.className = 'stack';
       due.slice(0, due.length > 5 ? 4 : 5).forEach(function (t) { var s = document.createElement('span'); s.className = 'dot lv-' + (GN.level(t) || 'u1'); stack.appendChild(s); });
       if (due.length > 5) { var m = document.createElement('span'); m.className = 'more'; m.textContent = '+' + (due.length - 4); stack.appendChild(m); }
@@ -3069,7 +3069,7 @@ var GNPhoto = (function () {
         }, 450);
       }
     });
-    li.dataset.tid = t.id; /* 動的版（/v2/）の操作が行を見分けるための印 */
+    li.dataset.tip = 'task'; li.dataset.tipId = t.id; li.dataset.tid = t.id; /* 動的版（/v2/）の操作が行を見分けるための印 */
     return li;
   }
   function todayList() {
@@ -3101,7 +3101,7 @@ var GNPhoto = (function () {
       b.innerHTML = '<span class="tm"></span><span class="tt"></span><span class="kd"></span>';
       b.querySelector('.tm').textContent = it.time || '終日';
       b.querySelector('.tt').textContent = it.title || '（無題）';
-      b.querySelector('.kd').textContent = it.kind === 'gcal' ? 'Google' : '予定';
+      b.querySelector('.kd').textContent = it.kind === 'gcal' ? 'Google' : '予定'; b.dataset.tip = it.kind; b.dataset.tipId = it.id || ''; b.dataset.tipDate = it.date; b.dataset.tipTime = it.time || ''; b.dataset.tipTitle = it.title || '';
       b.addEventListener('click', function () {
         if (it.kind === 'gcal') window.open('https://calendar.google.com/calendar/r/day/' + it.date.replace(/-/g, '/'), '_blank', 'noopener');
         else open('event', it.id, all.filter(function (x) { return x.kind === 'event'; }).map(function (x) { return x.id; }));
@@ -3119,7 +3119,7 @@ var GNPhoto = (function () {
       .sort(function (a, b) { var w = (b.progress === '手待ち中') - (a.progress === '手待ち中'); return w || age(b) - age(a); });
     var list = all.slice(0, 6), ids = all.map(function (t) { return t.id; });
     list.forEach(function (t) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'pj-it';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pj-it'; b.dataset.tip = 'task'; b.dataset.tipId = t.id;
       var wait = t.progress === '手待ち中', a = age(t);
       b.innerHTML = '<span class="pg' + (wait ? ' is-wait' : '') + '"></span><span class="bd"><b></b><span></span></span><span class="ag' + (wait && a >= 7 ? ' is-long' : '') + '"></span>';
       b.querySelector('.pg').textContent = wait ? '手待ち' : '取り掛かり中';
@@ -3267,7 +3267,7 @@ var GNPhoto = (function () {
       var k = GN.ymd(d), its = byDate[k] || [];
       var b = document.createElement('button'); b.type = 'button';
       b.className = 'cal-d' + (d.getMonth() !== m ? ' is-out' : '') + (k === todayK ? ' is-today' : '') + (k === calSel ? ' is-sel' : '');
-      b.dataset.k = k;
+      b.dataset.k = k; b.dataset.tip = 'day';
       b.setAttribute('aria-label', (d.getMonth() + 1) + '月' + d.getDate() + '日' + (its.length ? '、' + its.length + '件' : ''));
       b.setAttribute('aria-pressed', k === calSel ? 'true' : 'false');
       var n = document.createElement('span'); n.className = 'n'; n.textContent = d.getDate(); b.appendChild(n);
@@ -3290,7 +3290,7 @@ var GNPhoto = (function () {
       b.innerHTML = '<span class="tm"></span><span class="tt"></span><span class="kd"></span>';
       b.querySelector('.tm').textContent = it.time || (it.relation === '期限' ? '期限' : '終日');
       b.querySelector('.tt').textContent = it.title || '（無題）';
-      b.querySelector('.kd').textContent = it.kind === 'task' ? (it.category === '案件' ? '案件' : 'タスク') : it.category;
+      b.querySelector('.kd').textContent = it.kind === 'task' ? (it.category === '案件' ? '案件' : 'タスク') : it.category; b.dataset.tip = it.kind; b.dataset.tipId = it.id || ''; b.dataset.tipDate = it.date; b.dataset.tipTime = it.time || ''; b.dataset.tipTitle = it.title || '';
       b.addEventListener('click', function () {
         if (it.kind === 'gcal') { window.open('https://calendar.google.com/calendar/r/day/' + it.date.replace(/-/g, '/'), '_blank', 'noopener'); return; }
         if (it.kind === 'event') open('event', it.id, list.filter(function (x) { return x.kind === 'event'; }).map(function (x) { return x.id; })); else open('task', it.id, taskIds()); });
@@ -3316,7 +3316,7 @@ var GNPhoto = (function () {
     if (noteQ) notes = notes.filter(function (n) { return (n.title + ' ' + n.body + ' ' + n.items.map(function (i) { return i.text; }).join(' ')).toLowerCase().indexOf(noteQ) >= 0; });
     var box = $('noteList'); box.innerHTML = '';
     notes.forEach(function (n) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'note-it';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'note-it'; b.dataset.tip = 'note'; b.dataset.tipId = n.id;
       b.setAttribute('aria-current', n.id === noteSel ? 'true' : 'false');
       b.innerHTML = (n.type === 'checklist' ? ICON_C : ICON_T) + '<span class="nt"><span></span><small></small></span>' + (n.pinned ? '<b class="pin">固定</b>' : '');
       b.querySelector('.nt span').textContent = n.title || '無題のノート';
@@ -3408,7 +3408,7 @@ var GNPhoto = (function () {
   document.addEventListener('gn:aif', function (e) { aiF = e.detail.key; aiDays = 14; renderAi(); });
   function aiOpen(a) { return a.kind === 'AIの作業' ? a.status !== '完了' : a.status === '未確認'; }
   function aiItem(a) {
-    var it = document.createElement('div'); it.className = 'ai-it' + (a.kind !== 'AIの作業' && a.status === '未確認' ? ' is-new' : '');
+    var it = document.createElement('div'); it.className = 'ai-it' + (a.kind !== 'AIの作業' && a.status === '未確認' ? ' is-new' : ''); it.dataset.tip = 'ai'; it.dataset.tipId = a.id;
     it.innerHTML = '<div class="bd"><div class="hd"><span class="kd"></span><span class="ti"></span></div><p class="tx"></p><div class="ft"></div></div>';
     it.querySelector('.kd').textContent = a.kind || 'メモ';
     it.querySelector('.ti').textContent = a.title;
@@ -3484,7 +3484,7 @@ var GNPhoto = (function () {
       h.firstChild.textContent = g || 'グループなし'; h.lastChild.textContent = its.length + '件'; box.appendChild(h);
       var grid = document.createElement('div'); grid.className = 'lk-grid';
       its.forEach(function (l) {
-        var c = document.createElement('div'), web = isWeb(l.url); c.className = 'lk';
+        var c = document.createElement('div'), web = isWeb(l.url); c.className = 'lk'; c.dataset.tip = 'link'; c.dataset.tipId = l.id;
         var go = document.createElement(web ? 'a' : 'button');
         if (web) { go.href = l.url; go.target = '_blank'; go.rel = 'noopener noreferrer'; } else { go.type = 'button'; go.className = 'go'; }
         go.innerHTML = '<b></b><small></small>'; go.querySelector('b').textContent = l.title || '（無題）'; go.querySelector('small').textContent = web ? host(l.url) : l.url + '（押すとコピー）';
@@ -3699,10 +3699,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 </script>
 <!-- Lucian UX/UI Prompt #437 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#437 -->
-<!-- 変更点：書式のツールバーではなく、「今日」の期限の帯（期限切れ・日ごとの列・15日以降）にマウスを載せたときの吹き出しに使う。
-     中身を 1 行の名前とショートカットから、日付の見出しと、その日の期限・予定・Google カレンダーの一覧（最大 6 件と「ほか N 件」）に変えた。
+<!-- 変更点：書式のツールバーではなく、マウスを載せたときの詳細の吹き出しに使う（タスク・案件・予定・Google カレンダー・ノート・リンク・AIメモ・カレンダーの日・期限の帯・アイコンだけのボタン）。
+     中身を 1 行の名前とショートカットから、見出しと項目の表（種類・予定・期限・機番など）と本文の始め、または一覧（最大 6 件と「ほか N 件」）に変えた。アイコンだけのボタンは名前だけの小さい吹き出し。
      吹き出しは画面の上に固定（position:fixed）にして、箱からはみ出しても切れないようにした。幅 最大 320px、文字 13px・600 → 14px・500／12px。
-     色は黒地に白字のまま（--ux-ink → #111111）。開くまでの待ち 400ms → 250ms（列を横にたどって見るため）。隣の列に移ると、吹き出しが待たずにすべって付いてくる動きはそのまま。
+     色は黒地に白字のまま（--ux-ink → #111111）。開くまでの待ち 400ms → 350ms（アイコンのボタンは 500ms）。キーボードで移ったときも出す。隣の列に移ると、吹き出しが待たずにすべって付いてくる動きはそのまま。
      最初に勝手に開く動きと、ボタンの押し込みは使わない。指の操作では出さない（スマホは今までどおり）。 -->
 <style>
 .u437-tip{position:fixed;left:0;top:0;z-index:80;transform:translate(var(--x,0px),var(--y,0px));pointer-events:none}
@@ -3721,17 +3721,26 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 .u437-in small{font-size:12px;color:rgba(255,255,255,.7)}
 .band-days .day,.band-over,.band-later{cursor:default}
 .band-days .day.is-tip{background:var(--ux-surface-2)}
+.u437-in dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:12px}
+.u437-in dt{color:rgba(255,255,255,.7)}
+.u437-in dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.u437-in p{margin:0;padding-top:8px;border-top:1px solid rgba(255,255,255,.16);font-size:12px;font-weight:400;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
+.u437-tip.is-small .u437-in{padding:4px 12px;border-radius:8px;font-size:12px}
+.u437-in{max-width:360px}
 @media (prefers-reduced-motion: reduce){.u437-tip.is-glide,.u437-in,.u437-tip.is-on .u437-in,.u437-ar{transition:none}}
 </style>
 <div class="u437-tip" role="tooltip" id="bandTip"><div class="u437-in"><i class="u437-ar"></i></div></div>
 <script>
-/* 期限の帯の吹き出し（#437 の出し方と、自作の中身） */
+/* マウスを載せると詳細が出る吹き出し（#437 の出し方と、自作の中身）
+   data-tip の種類：task・event・gcal・note・link・ai・day・over・later。アイコンだけのボタンは名前を出す。
+   ほかの層（動的版など）からは GNTip.add(種類, 中身を作る関数) で種類を足せる */
 (function () {
-  var band = document.querySelector('.band'), tip = document.getElementById('bandTip'), box = tip.querySelector('.u437-in'), ar = tip.querySelector('.u437-ar');
-  if (!band || !window.GN) return;
-  var cur = null, openT = 0, closeT = 0, lastClose = 0;
+  var tip = document.getElementById('bandTip'), box = tip.querySelector('.u437-in'), ar = tip.querySelector('.u437-ar');
+  if (!window.GN) return;
+  var cur = null, openT = 0, closeT = 0, lastClose = 0, R = {};
   function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
-  function md(k) { var p = k.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2]); return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + GN.WD[d.getDay()] + '）'; }
+  function md(k) { if (!k) return ''; var p = k.slice(0, 10).split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2]); return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + GN.WD[d.getDay()] + '）' + (k.length > 10 ? ' ' + k.slice(11, 16) : ''); }
+  function sd(k) { var p = k.split('-'); return +p[1] + '/' + +p[2]; }
   function rows(list, label) {
     var max = list.length > 6 ? 5 : 6;
     var h = '<ul>' + list.slice(0, max).map(function (it) {
@@ -3740,17 +3749,45 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     if (list.length > max) h += '<small>ほか ' + (list.length - max) + ' 件</small>';
     return h;
   }
-  function content(el) {
-    var open = GN.data().tasks.filter(function (t) { return !t.done && t.due; });
-    var asItem = function (t) { return { title: t.text, due: t.due, category: t.category }; };
-    if (el.classList.contains('band-over')) {
-      var ov = open.filter(function (t) { return GN.days(t.due) < 0; }).sort(function (a, b) { return a.due < b.due ? -1 : 1; }).map(asItem);
-      return '<b>期限切れ ' + ov.length + ' 件</b>' + (ov.length ? rows(ov, function (it) { var p = it.due.split('-'); return +p[1] + '/' + +p[2]; }) : '<small>期限を過ぎたものはありません</small>');
-    }
-    if (el.classList.contains('band-later')) {
-      var lt = open.filter(function (t) { return GN.days(t.due) > 14; }).sort(function (a, b) { return a.due < b.due ? -1 : 1; }).map(asItem);
-      return '<b>15 日以降の期限 ' + lt.length + ' 件</b>' + (lt.length ? rows(lt, function (it) { var p = it.due.split('-'); return +p[1] + '/' + +p[2]; }) : '<small>15 日以降に期限のものはありません</small>');
-    }
+  function kv(pairs) {
+    pairs = pairs.filter(function (p) { return p[1] !== '' && p[1] != null; });
+    return pairs.length ? '<dl>' + pairs.map(function (p) { return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join('') + '</dl>' : '';
+  }
+  function para(t) { t = String(t || '').trim(); return t ? '<p>' + esc(t.length > 400 ? t.slice(0, 400) + '…' : t) + '</p>' : ''; }
+  function left(due) { var n = GN.days(due); return n < 0 ? (-n) + '日超過' : n === 0 ? '今日まで' : 'あと' + n + '日'; }
+  R.task = function (el) {
+    var t = GN.find(el.dataset.tipId); if (!t) return '';
+    var ph = GN.photos ? GN.photos(t.id).length : 0;
+    return '<b>' + esc(t.text || '（名前なし）') + '</b>' + kv([
+      ['種類', t.category + (t.done ? '（完了）' : '')], ['優先度', t.priority], ['進捗', t.category === '案件' ? t.progress : ''],
+      ['予定', t.scheduled_at ? md(t.scheduled_at) : ''], ['期限', t.due ? md(t.due) + (t.done ? '' : '　' + left(t.due)) : ''],
+      ['ライン', t.line_code], ['機番', t.machine_number], ['依頼No.', t.request_no],
+      ['写真', ph ? ph + '枚' : ''], ['完了', t.done && t.completed_at ? md(t.completed_at.replace('T', ' ')) : '']
+    ]) + para(t.memo);
+  };
+  R.event = function (el) {
+    var e = (GN.data().calendar_events || []).filter(function (x) { return x.id === el.dataset.tipId; })[0]; if (!e) return '';
+    return '<b>' + esc(e.title || '（無題）') + '</b>' + kv([['種類', '予定'], ['日時', md(e.start_at)]]) + para(e.details);
+  };
+  R.gcal = function (el) {
+    return '<b>' + esc(el.dataset.tipTitle || '（無題）') + '</b>' + kv([['種類', 'Google カレンダー'], ['日時', md(el.dataset.tipDate) + (el.dataset.tipTime ? ' ' + el.dataset.tipTime : '　終日')]]) + '<small>押すと Google カレンダーで開きます</small>';
+  };
+  R.note = function (el) {
+    var n = GN.notes().filter(function (x) { return x.id === el.dataset.tipId; })[0]; if (!n) return '';
+    var body = n.type === 'checklist'
+      ? rows(n.items.map(function (i) { return { title: i.text, done: i.checked }; }), function (i) { return i.done ? '済' : '・'; })
+      : para(n.body.split('\n').filter(function (l) { return l.trim(); }).slice(0, 8).join('\n'));
+    return '<b>' + esc(n.title || '無題のノート') + '</b>' + kv([['種類', n.type === 'checklist' ? 'チェックリスト' : 'メモ' + (n.pinned ? '（固定）' : '')], ['更新', md((n.updated_at || n.created_at || '').replace('T', ' '))]]) + body;
+  };
+  R.link = function (el) {
+    var l = GN.links().filter(function (x) { return x.id === el.dataset.tipId; })[0]; if (!l) return '';
+    return '<b>' + esc(l.title || '（無題）') + '</b>' + kv([['グループ', l.group], ['場所', l.url]]);
+  };
+  R.ai = function (el) {
+    var a = GN.ai().filter(function (x) { return x.id === el.dataset.tipId; })[0]; if (!a) return '';
+    return '<b>' + esc(a.title || '（無題）') + '</b>' + kv([['種類', a.kind], ['状態', a.status], ['書いた人', a.author], ['出どころ', a.source], ['日付', a.date ? md(a.date) + (a.slot ? '　' + (a.slot === '朝' ? '朝イチ' : '仕事終わり') : '') : '']]) + para(a.body);
+  };
+  R.day = function (el) {
     var k = el.dataset.k, items = GN.calItems().filter(function (it) { return it.date === k; });
     var due = items.filter(function (it) { return it.relation === '期限' || (it.kind === 'task' && GN.find(it.id) && GN.find(it.id).due === k); });
     var other = items.filter(function (it) { return due.indexOf(it) < 0; });
@@ -3760,17 +3797,29 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     if (due.length) h += '<small>期限 ' + due.length + ' 件</small>' + rows(due, function (it) { return it.category === '案件' ? '案件' : '期限'; });
     if (other.length) h += '<small>予定 ' + other.length + ' 件</small>' + rows(other, lab);
     return h;
+  };
+  function openDue(test) {
+    return GN.data().tasks.filter(function (t) { return !t.done && t.due && test(GN.days(t.due)); }).sort(function (a, b) { return a.due < b.due ? -1 : 1; })
+      .map(function (t) { return { title: t.text, due: t.due }; });
   }
+  R.over = function () { var l = openDue(function (n) { return n < 0; }); return '<b>期限切れ ' + l.length + ' 件</b>' + (l.length ? rows(l, function (it) { return sd(it.due); }) : '<small>期限を過ぎたものはありません</small>'); };
+  R.later = function () { var l = openDue(function (n) { return n > 14; }); return '<b>15 日以降の期限 ' + l.length + ' 件</b>' + (l.length ? rows(l, function (it) { return sd(it.due); }) : '<small>15 日以降に期限のものはありません</small>'); };
+  R.label = function (el) { return '<span>' + esc(el.getAttribute('aria-label')) + '</span>'; };
+
+  function kind(el) { return el.dataset.tip || 'label'; }
+  function content(el) { var f = R[kind(el)]; try { return f ? f(el) : ''; } catch (e) { return ''; } }
   function place(el) {
     var r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, cx = r.left + r.width / 2;
     var x = Math.max(8, Math.min(innerWidth - 8 - w, cx - w / 2)), below = r.top - h - 10 < 8;
-    var y = below ? r.bottom + 10 : r.top - h - 10;
+    var y = below ? Math.min(r.bottom + 10, innerHeight - h - 8) : r.top - h - 10;
     tip.classList.toggle('is-below', below);
     tip.style.setProperty('--x', x.toFixed(1) + 'px'); tip.style.setProperty('--y', y.toFixed(1) + 'px');
     tip.style.setProperty('--ax', Math.max(16, Math.min(w - 16, cx - x)).toFixed(1) + 'px');
   }
   function show(el, glide) {
-    box.innerHTML = content(el); box.appendChild(ar);
+    var html = content(el); if (!html) { hide(); return; }
+    box.innerHTML = html; box.appendChild(ar);
+    tip.classList.toggle('is-small', kind(el) === 'label');
     tip.classList.toggle('is-glide', !!glide);
     place(el);
     if (cur) { cur.classList.remove('is-tip'); cur.removeAttribute('aria-describedby'); }
@@ -3786,15 +3835,34 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     clearTimeout(closeT); clearTimeout(openT);
     if (cur === el) return;
     if (cur || Date.now() - lastClose < 300) show(el, !!cur);
-    else openT = setTimeout(function () { if (el.isConnected) show(el, false); }, 250);
+    else openT = setTimeout(function () { if (el.isConnected) show(el, false); }, el.dataset.tip ? 350 : 500);
   }
-  function target(e) { return e.target.closest && e.target.closest('.band-days .day, .band-over, .band-later'); }
-  band.addEventListener('pointerover', function (e) { if (e.pointerType === 'touch') return; var el = target(e); if (el) want(el); });
-  band.addEventListener('pointerout', function (e) { if (e.pointerType === 'touch') return; var el = target(e); if (el && !el.contains(e.relatedTarget)) { clearTimeout(openT); clearTimeout(closeT); closeT = setTimeout(hide, 120); } });
+  function busy() { return document.querySelector('.u436.is-open, .u046.is-open, .u038-menu.is-open, .u255-cd.is-lift'); }
+  function target(n) {
+    if (!n || !n.closest) return null;
+    var el = n.closest('[data-tip]');
+    if (el) return el;
+    var b = n.closest('button[aria-label], a[aria-label]');
+    return b && !b.textContent.trim() ? b : null;
+  }
+  document.addEventListener('pointerover', function (e) {
+    if (e.pointerType === 'touch') return;
+    var el = target(e.target);
+    if (!el || busy()) { if (cur && !(el && el === cur)) { clearTimeout(openT); clearTimeout(closeT); closeT = setTimeout(hide, 120); } else clearTimeout(openT); return; }
+    want(el);
+  });
+  document.addEventListener('pointerout', function (e) {
+    if (e.pointerType === 'touch') return;
+    var el = target(e.target); if (el && !el.contains(e.relatedTarget)) { clearTimeout(openT); clearTimeout(closeT); closeT = setTimeout(hide, 120); }
+  });
+  document.addEventListener('focusin', function (e) { var el = target(e.target); if (el && e.target.matches(':focus-visible') && !busy()) want(el); });
+  document.addEventListener('focusout', function () { clearTimeout(openT); closeT = setTimeout(hide, 120); });
+  document.addEventListener('pointerdown', hide, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cur) hide(); });
   window.addEventListener('scroll', hide, { passive: true });
-  document.addEventListener('gn:change', function () { if (cur && !cur.isConnected) hide(); else if (cur) { box.innerHTML = content(cur); box.appendChild(ar); place(cur); } });
   window.addEventListener('hashchange', hide);
+  document.addEventListener('gn:change', function () { if (cur && !cur.isConnected) hide(); else if (cur) { var h = content(cur); if (!h) { hide(); return; } box.innerHTML = h; box.appendChild(ar); place(cur); } });
+  window.GNTip = { add: function (k, f) { R[k] = f; }, hide: hide, rows: rows, kv: kv, esc: esc };
 })();
 </script>
 <script>/* 動きの設定（自作）：「常に動かす」がオンなら、PC の「アニメーション効果」がオフでも動かす。ほかの部品より先に決める */
@@ -4689,10 +4757,10 @@ html.v2-touch{overscroll-behavior-y:contain}
   stat.className = 'v2-stat'; stat.setAttribute('aria-label', '今日の状況');
   stat.innerHTML = '<div class="v2-clock"><span class="d"></span><span class="now">いま</span><span class="u098-num" id="v2Time"></span></div>' +
     '<div class="v2-tiles">' +
-    '<a class="v2-tile" href="#tasks" data-k="today"><small>今日やること</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
-    '<a class="v2-tile" href="#tasks" data-k="over"><small>期限切れ</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
-    '<a class="v2-tile" href="#projects" data-k="wait"><small>手待ちの案件</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
-    '<a class="v2-tile" href="#history" data-k="week"><small>今週の完了</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span><span class="v2-bars is-low" aria-hidden="true"></span></a>' +
+    '<a class="v2-tile" href="#tasks" data-tip="stat" data-k="today"><small>今日やること</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
+    '<a class="v2-tile" href="#tasks" data-tip="stat" data-k="over"><small>期限切れ</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
+    '<a class="v2-tile" href="#projects" data-tip="stat" data-k="wait"><small>手待ちの案件</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
+    '<a class="v2-tile" href="#history" data-tip="stat" data-k="week"><small>今週の完了</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span><span class="v2-bars is-low" aria-hidden="true"></span></a>' +
     '</div>';
   var vt = $('v-today'); if (vt) vt.insertBefore(stat, vt.firstChild);
   function counts() {
@@ -4730,6 +4798,17 @@ html.v2-touch{overscroll-behavior-y:contain}
     digits(t, s, false); t.setAttribute('aria-label', '今の時刻 ' + s);
   }
   setInterval(function () { if (!document.hidden) paintClock(false); }, 10000);
+  /* 今日の状況の箱にマウスを載せると、中身の一覧を出す（元の版の吹き出し GNTip を使う） */
+  if (window.GNTip) GNTip.add('stat', function (el) {
+    var now = new Date(), td = ymd(now), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7)); var ms = ymd(mon), k = el.dataset.k, list, lab;
+    var sd = function (v) { return v ? +v.slice(5, 7) + '/' + +v.slice(8, 10) : ''; };
+    if (k === 'today') { list = GN.tasks().filter(function (t) { return !t.done && ((t.due && t.due.slice(0, 10) <= td) || (t.scheduled_at && t.scheduled_at.slice(0, 10) <= td)); }); lab = function (t) { return t.due && t.due < td ? sd(t.due) + '超過' : t.scheduled_at ? (t.scheduled_at.slice(11, 16) || '今日') : '今日'; }; }
+    else if (k === 'over') { list = GN.tasks().filter(function (t) { return !t.done && t.due && t.due.slice(0, 10) < td; }); lab = function (t) { return sd(t.due); }; }
+    else if (k === 'wait') { list = GN.projects().filter(function (t) { return !t.done && t.progress === '手待ち中'; }); lab = function (t) { return t.machine_number || '案件'; }; }
+    else { list = GN.data().tasks.filter(function (t) { return t.done && (t.completed_at || '').slice(0, 10) >= ms; }).sort(function (a, b) { return a.completed_at < b.completed_at ? 1 : -1; }); lab = function (t) { return sd(t.completed_at); }; }
+    var title = el.querySelector('small').textContent;
+    return '<b>' + GNTip.esc(title) + ' ' + list.length + ' 件</b>' + (list.length ? GNTip.rows(list.map(function (t) { return { title: t.text, raw: t, done: false }; }), function (it) { return lab(it.raw); }) : '<small>ありません</small>') + '<small>押すと一覧を開きます</small>';
+  });
   document.addEventListener('gn:change', function () { requestAnimationFrame(function () { paintStat(false); }); });
 
   /* ---------- #216 画面を開いたときの出てくる動き ---------- */

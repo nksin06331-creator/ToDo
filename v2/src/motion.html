@@ -185,10 +185,10 @@
   stat.className = 'v2-stat'; stat.setAttribute('aria-label', '今日の状況');
   stat.innerHTML = '<div class="v2-clock"><span class="d"></span><span class="now">いま</span><span class="u098-num" id="v2Time"></span></div>' +
     '<div class="v2-tiles">' +
-    '<a class="v2-tile" href="#tasks" data-k="today"><small>今日やること</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
-    '<a class="v2-tile" href="#tasks" data-k="over"><small>期限切れ</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
-    '<a class="v2-tile" href="#projects" data-k="wait"><small>手待ちの案件</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
-    '<a class="v2-tile" href="#history" data-k="week"><small>今週の完了</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span><span class="v2-bars is-low" aria-hidden="true"></span></a>' +
+    '<a class="v2-tile" href="#tasks" data-tip="stat" data-k="today"><small>今日やること</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
+    '<a class="v2-tile" href="#tasks" data-tip="stat" data-k="over"><small>期限切れ</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
+    '<a class="v2-tile" href="#projects" data-tip="stat" data-k="wait"><small>手待ちの案件</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span></a>' +
+    '<a class="v2-tile" href="#history" data-tip="stat" data-k="week"><small>今週の完了</small><span class="v2-n"><span class="u098-num"></span><em>件</em></span><span class="v2-bars is-low" aria-hidden="true"></span></a>' +
     '</div>';
   var vt = $('v-today'); if (vt) vt.insertBefore(stat, vt.firstChild);
   function counts() {
@@ -226,6 +226,17 @@
     digits(t, s, false); t.setAttribute('aria-label', '今の時刻 ' + s);
   }
   setInterval(function () { if (!document.hidden) paintClock(false); }, 10000);
+  /* 今日の状況の箱にマウスを載せると、中身の一覧を出す（元の版の吹き出し GNTip を使う） */
+  if (window.GNTip) GNTip.add('stat', function (el) {
+    var now = new Date(), td = ymd(now), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7)); var ms = ymd(mon), k = el.dataset.k, list, lab;
+    var sd = function (v) { return v ? +v.slice(5, 7) + '/' + +v.slice(8, 10) : ''; };
+    if (k === 'today') { list = GN.tasks().filter(function (t) { return !t.done && ((t.due && t.due.slice(0, 10) <= td) || (t.scheduled_at && t.scheduled_at.slice(0, 10) <= td)); }); lab = function (t) { return t.due && t.due < td ? sd(t.due) + '超過' : t.scheduled_at ? (t.scheduled_at.slice(11, 16) || '今日') : '今日'; }; }
+    else if (k === 'over') { list = GN.tasks().filter(function (t) { return !t.done && t.due && t.due.slice(0, 10) < td; }); lab = function (t) { return sd(t.due); }; }
+    else if (k === 'wait') { list = GN.projects().filter(function (t) { return !t.done && t.progress === '手待ち中'; }); lab = function (t) { return t.machine_number || '案件'; }; }
+    else { list = GN.data().tasks.filter(function (t) { return t.done && (t.completed_at || '').slice(0, 10) >= ms; }).sort(function (a, b) { return a.completed_at < b.completed_at ? 1 : -1; }); lab = function (t) { return sd(t.completed_at); }; }
+    var title = el.querySelector('small').textContent;
+    return '<b>' + GNTip.esc(title) + ' ' + list.length + ' 件</b>' + (list.length ? GNTip.rows(list.map(function (t) { return { title: t.text, raw: t, done: false }; }), function (it) { return lab(it.raw); }) : '<small>ありません</small>') + '<small>押すと一覧を開きます</small>';
+  });
   document.addEventListener('gn:change', function () { requestAnimationFrame(function () { paintStat(false); }); });
 
   /* ---------- #216 画面を開いたときの出てくる動き ---------- */
