@@ -1,7 +1,4 @@
-<script>/* 動きの設定（自作）：「常に動かす」がオンなら、PC の「アニメーション効果」がオフでも動かす。ほかの部品より先に決める */
-try { if (localStorage.getItem('gyomu-note.motion') === 'on') document.documentElement.classList.add('v2-move'); } catch (e) {}
-</script>
-<!-- ===== 動的版（/v2/）だけに入る操作の層 =====
+<!-- ===== 操作の層 =====
      このファイルは tools/build_v2.py が index.html の </body> の直前に差し込みます。
      データ・同期・画面は元の版と同じ（同じブラウザなら同じデータを見ます）。ここでは操作だけを足します。
      部品どうしは CustomEvent（gn:change・gn:view・gn:toast・gn:ask-delete）と、行に付けた data-tid でつなぎます。 -->
@@ -27,7 +24,7 @@ body.v2-docked .u435{bottom:88px!important}
 li[data-tid].v2-sel{background:var(--ux-accent-soft);border-radius:6px;box-shadow:inset 4px 0 0 var(--ux-ink)}
 li[data-tid].v2-kf{border-radius:6px;box-shadow:inset 0 0 0 2px var(--ux-ink)}
 li[data-tid].v2-sel.v2-kf{box-shadow:inset 4px 0 0 var(--ux-ink),inset 0 0 0 2px var(--ux-ink)}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) li[data-tid],html:not(.v2-move) li[data-tid].v2-fly,html:not(.v2-move) .v2-swbg svg{transition:none}}
+@media all{html.gn-rm li[data-tid],html.gn-rm li[data-tid].v2-fly,html.gn-rm .v2-swbg svg{transition:none}}
 </style>
 
 <!-- Lucian UX/UI Prompt #038 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#038 -->
@@ -55,7 +52,7 @@ li[data-tid].v2-sel.v2-kf{box-shadow:inset 4px 0 0 var(--ux-ink),inset 0 0 0 2px
 .u038-sep{height:1px;margin:4px 8px;background:var(--ux-line)}
 .u038-cap{padding:4px 12px 8px;font-size:12px;color:var(--ux-ink-3)}
 .u038-cap[hidden]{display:none}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .u038-menu,html:not(.v2-move) .u038-menu.is-open,html:not(.v2-move) .u038-track,html:not(.v2-move) .u038-p{transition:none}}
+@media all{html.gn-rm .u038-menu,html.gn-rm .u038-menu.is-open,html.gn-rm .u038-track,html.gn-rm .u038-p{transition:none}}
 </style>
 <div class="u038-menu" role="menu" aria-label="タスクの操作" id="v2Menu">
   <div class="u038-track">
@@ -97,7 +94,7 @@ li[data-tid].v2-sel.v2-kf{box-shadow:inset 4px 0 0 var(--ux-ink),inset 0 0 0 2px
 .u178 button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .u178 :focus-visible{outline:2px solid var(--ux-page);outline-offset:2px}
 @media (max-width:767px){.u178{bottom:calc(96px + env(safe-area-inset-bottom))}.u178 .dock{padding-left:12px}.u178 button{padding:0 8px}}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .u178 *{transition:none!important}}
+@media all{html.gn-rm .u178 *{transition:none!important}}
 </style>
 <div class="ux u178" id="v2Dock" hidden>
   <div class="dock" role="toolbar" aria-label="選択したタスクの操作">
@@ -131,7 +128,7 @@ li[data-tid].v2-sel.v2-kf{box-shadow:inset 4px 0 0 var(--ux-ink),inset 0 0 0 2px
 .u093-cf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .u093-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (max-width:767px){.u093-win{bottom:calc(80px + env(safe-area-inset-bottom))}}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .u093-win,html:not(.v2-move) .u093.done .u093-win,html:not(.v2-move) .u093-bdg,html:not(.v2-move) .u093.done .u093-bdg{transition:none}html:not(.v2-move) .u093.done .u093-bdg::after{animation:none}}
+@media all{html.gn-rm .u093-win,html.gn-rm .u093.done .u093-win,html.gn-rm .u093-bdg,html.gn-rm .u093.done .u093-bdg{transition:none}html.gn-rm .u093.done .u093-bdg::after{animation:none}}
 </style>
 <div class="u093" id="v2Win" hidden>
   <div class="u093-win" aria-hidden="true">
@@ -167,7 +164,7 @@ li[data-tid].v2-sel.v2-kf{box-shadow:inset 4px 0 0 var(--ux-ink),inset 0 0 0 2px
 .content.v2-pulling{transform:translateY(calc(var(--pull,0) * 1px))}
 .content.v2-rel{transition:transform .5s var(--ux-spring)}
 html.v2-touch{overscroll-behavior-y:contain}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .u085.is-load .u085-ind svg{animation:none}html:not(.v2-move) .u085.rel .u085-ind,html:not(.v2-move) .u085.rel .u085-msg,html:not(.v2-move) .content.v2-rel{transition:none}}
+@media all{html.gn-rm .u085.is-load .u085-ind svg{animation:none}html.gn-rm .u085.rel .u085-ind,html.gn-rm .u085.rel .u085-msg,html.gn-rm .content.v2-rel{transition:none}}
 </style>
 <div class="ux u085" id="v2Ptr" aria-hidden="true">
   <span class="u085-ind"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" pathLength="100"/><path d="M12 1.6l3.4 2.6L12 6.8z"/></svg></span>
@@ -192,7 +189,7 @@ html.v2-touch{overscroll-behavior-y:contain}
 <div class="v2-help" id="v2Help" hidden>
   <div class="v2-help-in" role="dialog" aria-modal="true" aria-labelledby="v2HelpT" tabindex="-1">
     <h2 id="v2HelpT">操作の一覧</h2>
-    <p>動的版です。データは元の版と同じものを使います。</p>
+    <p>マウス・キーボード・指で、すばやく操作できます。</p>
     <h3>キーボード</h3>
     <dl>
       <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>下・上の行へ移る</dd>
@@ -230,7 +227,7 @@ html.v2-touch{overscroll-behavior-y:contain}
 /* ===== 動的版の操作：自作のつなぎ（部品どうしを data-tid と CustomEvent でつなぐ） ===== */
 (function () {
   if (!window.GN || !document.body) return;
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('v2-move');
+  var rm = document.documentElement.classList.contains('gn-rm');
   var $ = function (id) { return document.getElementById(id); };
   var menu = $('v2Menu'), dock = $('v2Dock'), win = $('v2Win'), ptr = $('v2Ptr'), help = $('v2Help');
   var sel = new Set(), anchor = null, kf = null, kbActive = false, bypass = false, suppressClick = false;
@@ -695,7 +692,7 @@ html.v2-touch{overscroll-behavior-y:contain}
   try {
     if (!localStorage.getItem('gyomu-note.v2hint')) {
       localStorage.setItem('gyomu-note.v2hint', '1');
-      setTimeout(function () { GN.emit('gn:toast', { msg: '動的版です。? で操作の一覧' }); }, 800);
+      setTimeout(function () { GN.emit('gn:toast', { msg: '? で操作の一覧を開けます' }); }, 800);
     }
   } catch (err) {}
   window.GNV2 = { act: act, select: toggleSel, clear: clearSel, undo: function () { undoStep(true); }, redo: function () { undoStep(false); }, celebrate: celebrate, sync: syncNow, help: openHelp, menu: openMenu };

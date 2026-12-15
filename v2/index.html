@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<!-- このファイルは tools/build_v2.py で作っています。直接は直さず、index.html か v2/src/ の中を直してください。 -->
+<!-- このファイルは tools/build.py で作っています。直接は直さず、src/ の中を直してください。 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta name="gn-build" content="4ee6ed014a6d">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>業務ノート（動的版）</title>
+<title>業務ノート</title>
 <style>/* THEME-PALETTE */
 /* 色の段（白黒）。夜用の黒い画面では明るさを逆にする。部品の決め打ちの色も、この変数に置き換え済み（tools/theme_vars.py） */
 :root{--k0:#111111;--k1:#333333;--k2:#4A4A4A;--k3:#6E6E6E;--k4:#8A8A8A;--k5:#C8C8C8;--k6:#D4D4D4;--k7:#DDDDDD;--k8:#E0E0E0;--k9:#EBEBEB;--k10:#F4F4F4;--k11:#FAFAFA;--kw:#FFFFFF;--kw70:rgba(255,255,255,.7);--kw16:rgba(255,255,255,.16)}
@@ -27,6 +28,9 @@ html[data-theme="dark"] .cal-d .ch,html[data-theme="dark"] .cal-it[class*="src-"
   window.GNTheme = { pick: pick, mode: function () { try { return localStorage.getItem('gyomu-note.theme') || 'auto'; } catch (e) { return 'auto'; } },
     set: function (m) { try { localStorage.setItem('gyomu-note.theme', m); } catch (e) {} pick(); document.dispatchEvent(new CustomEvent('gn:theme')); } };
   pick(); setInterval(function () { var before = document.documentElement.getAttribute('data-theme'); pick(); if (before !== document.documentElement.getAttribute('data-theme')) document.dispatchEvent(new CustomEvent('gn:theme')); }, 60000);
+  /* 動き：端末の「動きを減らす」がオンで、このアプリの「動きを常に出す」がオフのときだけ止める（gn-rm）。v2-move＝常に出す */
+  try { var mv = localStorage.getItem('gyomu-note.motion') === 'on'; if (mv) document.documentElement.classList.add('v2-move');
+        if (!mv && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('gn-rm'); } catch (e) {}
   /* 表示の密度と文字の大きさも最初に決める */
   try { var d = localStorage.getItem('gyomu-note.density'); if (d === 'dense') document.documentElement.classList.add('dense');
         var z = localStorage.getItem('gyomu-note.zoom'); if (z === 'sm' || z === 'lg') document.documentElement.classList.add('zoom-' + z); } catch (e) {}
@@ -123,7 +127,7 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
 .sheet-box .st{display:flex;align-items:center;gap:8px;margin:0 0 12px;color:var(--text)}
 .sheet-box .st svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .sheet-box .note{font-size:12px;color:var(--text-muted)}
-@media (prefers-reduced-motion:reduce){.sync.is-busy svg{animation:none}}
+html.gn-rm .sync.is-busy svg{animation:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border:1px solid var(--inner-edge);border-radius:999px;background:var(--glass);color:var(--text);font-size:14px;font-weight:500;white-space:nowrap}
 .btn:hover{background:var(--k9)}
 .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -413,7 +417,7 @@ a.btn{text-decoration:none}
 .u417.is-rail .u417-tg svg{transform:rotate(180deg)}
 .u417-tg:focus-visible{outline:2px solid var(--ux-accent);outline-offset:-8px}
 @media (max-width:767px){.u417{display:none}}
-@media (prefers-reduced-motion:reduce){.u417-sb,.u417-pl,.u417-lb,.u417-tg svg,.u417-tg span{transition:none!important}.u417-bd{animation:none}}
+html.gn-rm .u417-sb,html.gn-rm .u417-pl,html.gn-rm .u417-lb,html.gn-rm .u417-tg svg,html.gn-rm .u417-tg span{transition:none!important}html.gn-rm .u417-bd{animation:none}
 </style>
 <nav class="ux u417" aria-label="メニュー">
   <aside class="u417-sb">
@@ -505,7 +509,7 @@ a.btn{text-decoration:none}
 .u046-foot{display:flex;align-items:center;gap:12px;height:44px;flex:none;padding:0 16px;border-top:1px solid var(--ux-line);font-size:12px;color:var(--ux-ink-3)}
 .u046-foot .u046-kbd{height:20px;padding:0 4px;margin-right:4px}
 @media (max-width:767px){.u046{padding-top:16px}.u046-foot{display:none}}
-@media (prefers-reduced-motion:reduce){.u046-pal{animation:none}.u046-hl{transition:none}}
+html.gn-rm .u046-pal{animation:none}html.gn-rm .u046-hl{transition:none}
 </style>
 <div class="ux u046" hidden>
   <div class="u046-pal" role="dialog" aria-modal="true" aria-label="全体を検索">
@@ -628,7 +632,7 @@ a.btn{text-decoration:none}
 .u041-more a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:6px;color:var(--ux-ink);text-decoration:none;font-size:14px;font-weight:500}
 .u041-more a[aria-current="page"]{background:var(--ux-surface-2);font-weight:700}
 }
-@media (max-width:767px) and (prefers-reduced-motion:reduce){.u041-ic{transition:none}}
+@media (max-width:767px){html.gn-rm .u041-ic{transition:none}}
 </style>
 <nav class="ux u041" aria-label="画面の切り替え">
   <div class="u041-bar" aria-hidden="true"></div>
@@ -652,7 +656,7 @@ a.btn{text-decoration:none}
 (function () {
   var root = document.currentScript.previousElementSibling;
   var tabs = Array.prototype.slice.call(root.querySelectorAll('.u041-tab')), more = root.querySelector('.u041-more'), moreBtn = tabs[tabs.length - 1];
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rm = document.documentElement.classList.contains('gn-rm');
   var x = 0, v = 0, target = 0, raf = 0, cur = 'today';
   function center(t) { return t.parentNode.offsetLeft + t.offsetWidth / 2; }
   function step() {
@@ -740,7 +744,7 @@ window.GNView = (function () {
   var root = document.currentScript.previousElementSibling;
   var view = root.querySelector('.u061-view'), img = root.querySelector('.u061-img');
   var scrim = root.querySelector('.u061-scrim'), xBtn = root.querySelector('.u061-x'), delBtn = root.querySelector('.u061-del'), cap = root.querySelector('.u061-cap');
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rm = document.documentElement.classList.contains('gn-rm');
   var P = [], back = null;
   function art(p) {
     var box = document.createElement('div'); box.className = 'u061-wait'; box.textContent = '読み込み中…';
@@ -944,7 +948,7 @@ window.GNView = (function () {
 .u039-tab[aria-selected="true"]{color:var(--ux-accent-ink)}
 .u039-tab:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
 @media (max-width:400px){.u039-tab{padding:0 4px;font-size:12px}}
-@media (prefers-reduced-motion: reduce){.u039-pill{transition:none}}
+html.gn-rm .u039-pill{transition:none}
 </style>
 <div class="ux u039">
   <div class="u039-tabs" role="tablist" aria-label="絞り込み">
@@ -1048,7 +1052,7 @@ GNPill(document.currentScript.previousElementSibling, 'gn:filter', 'gn:counts');
 .u472 [data-k="3"]{--u472-c:rgba(0,0,0,.08)}
 html[data-theme="dark"] .u472 [data-k="3"]{--u472-c:rgba(255,255,255,.14)}
 .u472-lg [data-k="2"]{color:var(--ux-ink)}
-@media (prefers-reduced-motion:reduce){.u472-s,.u472-sw>p,.u472-s::before{transition:none}}
+html.gn-rm .u472-s,html.gn-rm .u472-sw>p,html.gn-rm .u472-s::before{transition:none}
 </style>
     <div class="ux u472" id="pjMix">
       <section class="u472-c" aria-labelledby="u472-t">
@@ -1062,7 +1066,7 @@ html[data-theme="dark"] .u472 [data-k="3"]{--u472-c:rgba(255,255,255,.14)}
   var root = document.currentScript.previousElementSibling;
   var bar = root.querySelector('.u472-bar'), lg = root.querySelector('.u472-lg'), si = root.querySelector('.u472-si');
   var dot = si.querySelector('i'), tl = root.querySelector('.u472-tl'), tv = root.querySelector('.u472-tv'), tp = root.querySelector('.u472-tp');
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('v2-move');
+  var rm = document.documentElement.classList.contains('gn-rm');
   var NAMES = ['取り掛かり前', '取り掛かり中', '手待ち中', '完了'], cur = -1, played = false, segs = [], keys = [];
   function show(i) {
     if (i === cur) return; cur = i;
@@ -1150,7 +1154,7 @@ html[data-theme="dark"] .u472 [data-k="3"]{--u472-c:rgba(255,255,255,.14)}
 .u255-cd.is-fold{display:none}
 .u255-more{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 4px;font-size:12px;color:var(--ux-ink-2)}
 @media (max-width:767px){.u255-bd{grid-template-columns:1fr}.u255-col{min-height:0}.u255-cd{touch-action:auto}.pj-tabs{display:block;max-width:none}.u255-col:not(.is-show){display:none}.u255-col .u255-ch{display:none}.u255-col{padding-top:8px}}
-@media (prefers-reduced-motion: reduce){.u255-cd,.u255-cd.is-land,.u255-ph,.u255-cd em{transition:none}.u255-ch b.is-pop{animation:none}}
+html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .u255-cd em{transition:none}html.gn-rm .u255-ch b.is-pop{animation:none}
 </style>
 <div class="ux u255" id="board"><div class="u255-bd"></div></div>
 <script>
@@ -1334,7 +1338,7 @@ html[data-theme="dark"] .u472 [data-k="3"]{--u472-c:rgba(255,255,255,.14)}
 .u044-body>div{overflow:hidden;min-height:0}
 .u044-a{padding:0 16px 12px;opacity:0;transform:translateY(-8px);transition:opacity .25s var(--ux-ease),transform .45s var(--ux-spring);visibility:hidden}
 .u044-it.open .u044-a{opacity:1;transform:none;transition-delay:.12s;visibility:visible}
-@media (prefers-reduced-motion:reduce){.u044-pm,.u044-pm::before,.u044-pm::after,.u044-body,.u044-a{transition:none}}
+html.gn-rm .u044-pm,html.gn-rm .u044-pm::before,html.gn-rm .u044-pm::after,html.gn-rm .u044-body,html.gn-rm .u044-a{transition:none}
 </style>
         <div class="ux u044 color-set" id="colorSet">
           <div class="u044-it">
@@ -1459,9 +1463,8 @@ html[data-theme="dark"] .u472 [data-k="3"]{--u472-c:rgba(255,255,255,.14)}
         </div>
       </div>
       <div class="main" id="verBox">
-        <div class="sec-h"><h2>元の版</h2></div>
-        <p>いま開いているのは動的版です。元の版も同じデータで使えます。</p>
-        <div class="btns"><a class="btn" href="../">元の版を開く</a></div>
+        <div class="sec-h"><h2>動き</h2></div>
+        <p>この端末だけの設定です。</p>
       </div>
       <div class="main">
         <div class="sec-h"><h2>書き出す</h2></div>
@@ -1515,7 +1518,7 @@ html[data-theme="dark"] .u472 [data-k="3"]{--u472-c:rgba(255,255,255,.14)}
 .u032-retry:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
 .u032-spin{width:20px;height:20px;border-radius:50%;border:2.5px solid var(--ux-surface-3);border-top-color:var(--ux-accent);animation:u032-rot .8s linear infinite}
 @keyframes u032-rot{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion: reduce){.u032-dash rect,.u032-spin,.u032-row{animation:none!important}.u032-zone,.u032-orb{transition:none}}
+html.gn-rm .u032-dash rect,html.gn-rm .u032-spin,html.gn-rm .u032-row{animation:none!important}html.gn-rm .u032-zone,html.gn-rm .u032-orb{transition:none}
 </style>
 <div class="ux u032">
   <button class="u032-zone" type="button">
@@ -1542,7 +1545,7 @@ html[data-theme="dark"] .u472 [data-k="3"]{--u472-c:rgba(255,255,255,.14)}
 .u003-fill{position:absolute;inset:0;background:var(--k0);color:var(--kw);clip-path:inset(0 calc(100% - var(--p) * 100%) 0 0 round 999px)}
 .u003-btn.is-holding{transform:scale(.97);animation:u003-shake .12s linear infinite;animation-play-state:var(--shake,paused)}
 @keyframes u003-shake{0%,100%{translate:0 0}25%{translate:-.6px .3px}75%{translate:.6px -.3px}}
-@media (prefers-reduced-motion:reduce){.u003-btn{transition:none}.u003-btn.is-holding{animation:none}}
+html.gn-rm .u003-btn{transition:none}html.gn-rm .u003-btn.is-holding{animation:none}
 </style>
 <div class="ux u003" id="holdBox" hidden>
   <div class="u003-file"><b>このデータに入れ替えますか</b><small class="u003-sum"></small></div>
@@ -1559,7 +1562,7 @@ html[data-theme="dark"] .u472 [data-k="3"]{--u472-c:rgba(255,255,255,.14)}
 <script>
 var GNHold = (function () {
   var root = document.getElementById('holdBox'), btn = root.querySelector('.u003-btn'), sum = root.querySelector('.u003-sum'), no = root.querySelector('.u003-no');
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rm = document.documentElement.classList.contains('gn-rm');
   var HOLD = 1200, p = 0, raf = 0, last = 0, holding = false, done = null, cancel = null;
   function set(v) { p = v; btn.style.setProperty('--p', v.toFixed(4)); }
   function tick(now) {
@@ -1591,7 +1594,7 @@ var GNHold = (function () {
   var zone = root.querySelector('.u032-zone');
   var pick = root.querySelector('.u032-file');
   var list = root.querySelector('.u032-list');
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rm = document.documentElement.classList.contains('gn-rm');
   function size(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
   function run(row, file) {
     var st = row.querySelector('.u032-st');
@@ -1715,7 +1718,7 @@ button.u014-main:hover{background:var(--ux-surface-2)}
 .u014-add{display:flex;gap:8px;padding:8px 0}
 .u014-add .field{flex:1}
 @media (max-width:767px){.u014{padding:12px 16px 4px}}
-@media (prefers-reduced-motion: reduce){.u014-ring .fg,.u014-num,.u014-done,.u014-box,.u014-box::before,.u014-box path,.u014-t,.u014-t::after,.u014-sub span{transition:none}}
+html.gn-rm .u014-ring .fg,html.gn-rm .u014-num,html.gn-rm .u014-done,html.gn-rm .u014-box,html.gn-rm .u014-box::before,html.gn-rm .u014-box path,html.gn-rm .u014-t,html.gn-rm .u014-t::after,html.gn-rm .u014-sub span{transition:none}
 </style>
 <script>
 var GNCheck = (function () {
@@ -1822,7 +1825,7 @@ var GNCheck = (function () {
 .u440-go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .u440 .u440-go:focus-visible{outline:2px solid var(--ux-accent);outline-offset:4px}
 .u440-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media (prefers-reduced-motion: reduce){.u440-il,.u440-il .sh,.u440-il .sp{animation:none}}
+html.gn-rm .u440-il,html.gn-rm .u440-il .sh,html.gn-rm .u440-il .sp{animation:none}
 </style>
 <template id="emptyTpl">
 <div class="ux u440">
@@ -1849,7 +1852,7 @@ var GNCheck = (function () {
 </template>
 <script>
 var GNEmpty = (function () {
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rm = document.documentElement.classList.contains('gn-rm');
   function make() {
     var root = document.getElementById('emptyTpl').content.firstElementChild.cloneNode(true);
     var hs = root.querySelectorAll('.u440-h b'), go = root.querySelector('.u440-go'), live = root.querySelector('.u440-live');
@@ -1926,7 +1929,7 @@ textarea.u273-in{min-height:132px;resize:vertical}
 .u273-del svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .u273 button:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
 @media (max-width:767px){.u273-pn{top:8px;right:8px;bottom:8px}.u273-pg{padding:8px 16px 16px}}
-@media (prefers-reduced-motion: reduce){.u273-pn,.u273-pg,.u273-ov{transition:none}}
+html.gn-rm .u273-pn,html.gn-rm .u273-pg,html.gn-rm .u273-ov{transition:none}
 </style>
 <div class="ux u273">
   <div class="u273-ov" aria-hidden="true"></div>
@@ -1939,7 +1942,7 @@ textarea.u273-in{min-height:132px;resize:vertical}
 (function () {
   var root = document.currentScript.previousElementSibling;
   var pn = root.querySelector('.u273-pn'), bd = root.querySelector('.u273-bd'), ix = root.querySelector('.u273-ix'), pv = root.querySelector('.u273-pv'), nx = root.querySelector('.u273-nx'), x = root.querySelector('.u273-x'), ov = root.querySelector('.u273-ov');
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rm = document.documentElement.classList.contains('gn-rm');
   var cur = null, kind = 'task', ids = [];
   var TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
   function opts(sel, list, val) { list.forEach(function (v) { var o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); }); sel.value = val; }
@@ -2172,7 +2175,7 @@ textarea.u273-in{min-height:132px;resize:vertical}
 .u436-no[aria-disabled="true"]{opacity:.45}
 .u436 .u436-no:focus-visible,.u436 .u436-ok:focus-visible{outline:2px solid var(--k0);outline-offset:2px}
 .u436-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media (prefers-reduced-motion: reduce){.u436-d,.u436.is-gone .u436-d{transition:none}.u436.is-del .u436-ic,.u436.is-del .u436-ic *{animation:none!important}}
+html.gn-rm .u436-d,html.gn-rm .u436.is-gone .u436-d{transition:none}html.gn-rm .u436.is-del .u436-ic,html.gn-rm .u436.is-del .u436-ic *{animation:none!important}
 </style>
 <div class="ux u436" hidden>
   <div class="u436-d" role="alertdialog" aria-modal="true" tabindex="-1">
@@ -2188,7 +2191,7 @@ textarea.u273-in{min-height:132px;resize:vertical}
   var root = document.currentScript.previousElementSibling;
   var q = function (s) { return root.querySelector(s); };
   var d = q('.u436-d'), ic = q('.u436-ic'), no = q('.u436-no'), ok = q('.u436-ok'), live = q('.u436-live'), msg = d.querySelector('p'), h3 = d.querySelector('h3');
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rm = document.documentElement.classList.contains('gn-rm');
   var uid = 'u436' + Math.random().toString(36).slice(2, 7);
   h3.id = uid + 't'; msg.id = uid + 'p';
   d.setAttribute('aria-labelledby', uid + 't'); d.setAttribute('aria-describedby', uid + 'p');
@@ -2278,7 +2281,7 @@ textarea.u273-in{min-height:132px;resize:vertical}
 .u435-t.is-undo .u435-pb i{background:var(--ux-ink-3)}
 @keyframes u435-pb{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .u435-rg.is-paused .u435-pb i{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.u435-pb{display:none}}
+html.gn-rm .u435-pb{display:none}
 </style>
 <div class="ux u435">
   <section class="u435-rg" aria-label="通知"></section>
@@ -2287,7 +2290,7 @@ textarea.u273-in{min-height:132px;resize:vertical}
 (function () {
   var root = document.currentScript.previousElementSibling;
   var rg = root.querySelector('.u435-rg');
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rm = document.documentElement.classList.contains('gn-rm');
   var T = { undone: '元に戻しました', undo: '元に戻す', close: '閉じる' };
   var H = 56, GAP = 8, LIFE = 5000, MAX = 3;
   var toasts = [], open = false, paused = false;
@@ -2325,11 +2328,12 @@ textarea.u273-in{min-height:132px;resize:vertical}
     var bs = el.querySelectorAll('.u435-tx b');
     bs[0].textContent = opt.msg; bs[0].title = opt.msg; bs[1].textContent = T.undone;
     var un = el.querySelector('.u435-un');
-    un.textContent = T.undo; un.hidden = !opt.undo;
+    un.textContent = opt.action ? opt.action.label : T.undo; un.hidden = !opt.undo && !opt.action;
     el.querySelector('.u435-x').setAttribute('aria-label', T.close);
     var t = { el: el };
     el.querySelector('.u435-x').addEventListener('click', function () { dismiss(t); });
     un.addEventListener('click', function () {
+      if (opt.action) { dismiss(t); opt.action.run(); return; }
       if (t.undone) return;
       t.undone = true;
       opt.undo();
@@ -2348,7 +2352,7 @@ textarea.u273-in{min-height:132px;resize:vertical}
       void el.offsetWidth;
       el.style.transition = '';
     } else rg.appendChild(el);
-    bar(t, LIFE);
+    bar(t, opt.life || LIFE);
     var live = toasts.filter(function (x) { return !x.gone; });
     if (live.length > MAX) dismiss(live[0], 0, true);
     layout();
@@ -3375,7 +3379,7 @@ var GNPhoto = (function () {
     view = v; window.GNProjectId = pid;
     VIEWS.forEach(function (k) { $('v-' + k).hidden = k !== v; });
     $('viewTitle').textContent = $('v-' + v).dataset.title;
-    document.title = $('v-' + v).dataset.title + '｜業務ノート（動的版）';
+    document.title = $('v-' + v).dataset.title + '｜業務ノート';
     acts.innerHTML = '';
     /* 追加は大きな「追加の窓」で行う（詳しく入れたいときは窓の「詳しく入れる」から詳細パネルへ） */
     if (v === 'today' || v === 'tasks') acts.appendChild(btn('タスク', true, function () { GNAdd.open({ type: 'タスク' }); }));
@@ -4095,6 +4099,24 @@ var GNPhoto = (function () {
 </script>
 <script>
 /* アプリとして使えるようにする（PWA）：自作 */
+/* 新しい版の確認：開いたままの PC でも、公開した新しい版に気づけるようにする。15 分ごとと、画面に戻ったときに確かめる */
+(function () {
+  var mine = (document.querySelector('meta[name="gn-build"]') || {}).content, told = false, last = 0;
+  if (!mine || !/^https?:/.test(location.protocol)) return;
+  function check() {
+    if (told || Date.now() - last < 60000) return; last = Date.now();
+    fetch(location.pathname, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) {
+      var m = h.match(/<meta name="gn-build" content="([^"]+)"/);
+      if (!m || m[1] === mine || told) return;
+      told = true;
+      document.dispatchEvent(new CustomEvent('gn:flush'));
+      document.dispatchEvent(new CustomEvent('gn:toast', { detail: { msg: '新しい版があります', life: 600000, action: { label: '読み直す', run: function () { location.reload(); } } } }));
+    }).catch(function () {});
+  }
+  setInterval(check, 15 * 60000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+  window.GNCheckVersion = function () { last = 0; check(); };
+})();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('../sw.js').catch(function () {}); });
 }
@@ -4128,7 +4150,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 .u437-in p{margin:0;padding-top:8px;border-top:1px solid var(--kw16);font-size:12px;font-weight:400;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
 .u437-tip.is-small .u437-in{padding:4px 12px;border-radius:8px;font-size:12px}
 .u437-in{max-width:360px}
-@media (prefers-reduced-motion: reduce){.u437-tip.is-glide,.u437-in,.u437-tip.is-on .u437-in,.u437-ar{transition:none}}
+html.gn-rm .u437-tip.is-glide,html.gn-rm .u437-in,html.gn-rm .u437-tip.is-on .u437-in,html.gn-rm .u437-ar{transition:none}
 </style>
 <div class="u437-tip" role="tooltip" id="bandTip"><div class="u437-in"><i class="u437-ar"></i></div></div>
 <script>
@@ -4271,14 +4293,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 .aw{position:fixed;inset:0;z-index:72;display:flex;justify-content:center;align-items:flex-start;padding:10vh 16px 16px;background:rgba(0,0,0,.24)}
 .aw[hidden]{display:none}
 .aw-pal{position:relative;width:min(680px,100%);max-height:84vh;display:flex;flex-direction:column;border-radius:16px;background:var(--kw);box-shadow:0 0 0 1px var(--ux-line),0 32px 64px -24px rgba(0,0,0,.45);overflow:hidden}
-@media (prefers-reduced-motion:no-preference){
-  .aw.is-in{animation:aw-fade .24s var(--ux-ease)}
-  .aw.is-in .aw-pal{animation:aw-pop .42s cubic-bezier(.2,1.25,.3,1)}
-  .aw.is-out{animation:aw-fade .18s var(--ux-ease) reverse forwards}
-  .aw.is-out .aw-pal{animation:aw-pop .18s var(--ux-ease) reverse forwards}
-  .aw-chip{animation:aw-chip .28s cubic-bezier(.2,1.2,.3,1) backwards}
-  .aw-done li{animation:aw-row .36s cubic-bezier(.2,1.1,.3,1) backwards}
-}
+html:not(.gn-rm) .aw.is-in{animation:aw-fade .24s var(--ux-ease)}html:not(.gn-rm) .aw.is-in .aw-pal{animation:aw-pop .42s cubic-bezier(.2,1.25,.3,1)}html:not(.gn-rm) .aw.is-out{animation:aw-fade .18s var(--ux-ease) reverse forwards}html:not(.gn-rm) .aw.is-out .aw-pal{animation:aw-pop .18s var(--ux-ease) reverse forwards}html:not(.gn-rm) .aw-chip{animation:aw-chip .28s cubic-bezier(.2,1.2,.3,1) backwards}html:not(.gn-rm) .aw-done li{animation:aw-row .36s cubic-bezier(.2,1.1,.3,1) backwards}
 @keyframes aw-fade{from{opacity:0}}
 @keyframes aw-pop{from{opacity:0;transform:translateY(-12px) scale(.97)}}
 @keyframes aw-chip{from{opacity:0;transform:translateY(4px) scale(.92)}}
@@ -4448,7 +4463,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   function close() {
     if (root.hidden) return;
     root.classList.remove('is-in'); root.classList.add('is-out');
-    var rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var rm = document.documentElement.classList.contains('gn-rm');
     setTimeout(function () { root.hidden = true; root.classList.remove('is-out'); if (back && back.focus && back.isConnected) back.focus({ preventScroll: true }); }, rm ? 0 : 170);
   }
   window.GNAdd = { open: open, close: close, isOpen: function () { return !root.hidden; } };
@@ -4525,7 +4540,7 @@ html.is-dragging .band-days .day,html.is-dragging .cal-d{outline:1px dashed var(
 .dd-dock button{flex:none;min-width:64px;height:48px;padding:0 12px;border:1px dashed var(--k5);border-radius:12px;background:var(--glass);color:var(--text);font-size:12px;line-height:16px;text-align:center}
 .dd-dock button b{display:block;font-size:14px;font-weight:700}
 .dd-dock button.is-drop{border-style:solid}
-@media (prefers-reduced-motion:no-preference){.dd-dock{animation:dd-in .2s var(--ux-ease)}@keyframes dd-in{from{opacity:0;transform:translate(-50%,-8px)}}}
+html:not(.gn-rm) .dd-dock{animation:dd-in .2s var(--ux-ease)}@keyframes dd-in{from{opacity:0;transform:translate(-50%,-8px)}}
 
 /* E：案件のページ */
 .pp-top{display:flex;align-items:center;justify-content:space-between;margin:-8px 0 8px}
@@ -4556,7 +4571,7 @@ html.is-dragging .band-days .day,html.is-dragging .cal-d{outline:1px dashed var(
 .boot div{display:grid;justify-items:center;gap:12px}
 .boot svg{width:72px;height:72px}
 .boot b{font-size:16px;font-weight:700;letter-spacing:.04em}
-@media (prefers-reduced-motion:no-preference){.boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}.boot rect.bar{transform-origin:50% 100%;animation:boot-bar .5s var(--ux-ease) backwards}.boot rect.bar:nth-of-type(3){animation-delay:.06s}.boot rect.bar:nth-of-type(4){animation-delay:.12s}.boot rect.bar:nth-of-type(5){animation-delay:.18s}@keyframes boot-bar{from{transform:scaleY(0)}}}
+html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}html:not(.gn-rm) .boot rect.bar{transform-origin:50% 100%;animation:boot-bar .5s var(--ux-ease) backwards}html:not(.gn-rm) .boot rect.bar:nth-of-type(3){animation-delay:.06s}html:not(.gn-rm) .boot rect.bar:nth-of-type(4){animation-delay:.12s}html:not(.gn-rm) .boot rect.bar:nth-of-type(5){animation-delay:.18s}@keyframes boot-bar{from{transform:scaleY(0)}}
 .u417-mk svg.gn-mark{width:20px;height:20px;stroke:none}
 </style>
 <script>
@@ -4579,7 +4594,7 @@ html.is-dragging .band-days .day,html.is-dragging .cal-d{outline:1px dashed var(
     var b = el('div', 'boot'); b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<div>' + MARK.replace('class="gn-mark"', '') + '<b>業務ノート</b></div>';
     document.body.appendChild(b);
     var rm = function () { b.classList.add('is-out'); setTimeout(function () { b.remove(); }, 400); };
-    setTimeout(rm, matchMedia('(prefers-reduced-motion: reduce)').matches ? 200 : 700);
+    setTimeout(rm, document.documentElement.classList.contains('gn-rm') ? 200 : 700);
   })();
 
   /* ===== A・D：表示の設定 ===== */
@@ -4880,10 +4895,7 @@ html.is-dragging .band-days .day,html.is-dragging .cal-d{outline:1px dashed var(
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
-<script>/* 動きの設定（自作）：「常に動かす」がオンなら、PC の「アニメーション効果」がオフでも動かす。ほかの部品より先に決める */
-try { if (localStorage.getItem('gyomu-note.motion') === 'on') document.documentElement.classList.add('v2-move'); } catch (e) {}
-</script>
-<!-- ===== 動的版（/v2/）だけに入る操作の層 =====
+<!-- ===== 操作の層 =====
      このファイルは tools/build_v2.py が index.html の </body> の直前に差し込みます。
      データ・同期・画面は元の版と同じ（同じブラウザなら同じデータを見ます）。ここでは操作だけを足します。
      部品どうしは CustomEvent（gn:change・gn:view・gn:toast・gn:ask-delete）と、行に付けた data-tid でつなぎます。 -->
@@ -4909,7 +4921,7 @@ body.v2-docked .u435{bottom:88px!important}
 li[data-tid].v2-sel{background:var(--ux-accent-soft);border-radius:6px;box-shadow:inset 4px 0 0 var(--ux-ink)}
 li[data-tid].v2-kf{border-radius:6px;box-shadow:inset 0 0 0 2px var(--ux-ink)}
 li[data-tid].v2-sel.v2-kf{box-shadow:inset 4px 0 0 var(--ux-ink),inset 0 0 0 2px var(--ux-ink)}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) li[data-tid],html:not(.v2-move) li[data-tid].v2-fly,html:not(.v2-move) .v2-swbg svg{transition:none}}
+@media all{html.gn-rm li[data-tid],html.gn-rm li[data-tid].v2-fly,html.gn-rm .v2-swbg svg{transition:none}}
 </style>
 
 <!-- Lucian UX/UI Prompt #038 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#038 -->
@@ -4937,7 +4949,7 @@ li[data-tid].v2-sel.v2-kf{box-shadow:inset 4px 0 0 var(--ux-ink),inset 0 0 0 2px
 .u038-sep{height:1px;margin:4px 8px;background:var(--ux-line)}
 .u038-cap{padding:4px 12px 8px;font-size:12px;color:var(--ux-ink-3)}
 .u038-cap[hidden]{display:none}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .u038-menu,html:not(.v2-move) .u038-menu.is-open,html:not(.v2-move) .u038-track,html:not(.v2-move) .u038-p{transition:none}}
+@media all{html.gn-rm .u038-menu,html.gn-rm .u038-menu.is-open,html.gn-rm .u038-track,html.gn-rm .u038-p{transition:none}}
 </style>
 <div class="u038-menu" role="menu" aria-label="タスクの操作" id="v2Menu">
   <div class="u038-track">
@@ -4979,7 +4991,7 @@ li[data-tid].v2-sel.v2-kf{box-shadow:inset 4px 0 0 var(--ux-ink),inset 0 0 0 2px
 .u178 button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .u178 :focus-visible{outline:2px solid var(--ux-page);outline-offset:2px}
 @media (max-width:767px){.u178{bottom:calc(96px + env(safe-area-inset-bottom))}.u178 .dock{padding-left:12px}.u178 button{padding:0 8px}}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .u178 *{transition:none!important}}
+@media all{html.gn-rm .u178 *{transition:none!important}}
 </style>
 <div class="ux u178" id="v2Dock" hidden>
   <div class="dock" role="toolbar" aria-label="選択したタスクの操作">
@@ -5013,7 +5025,7 @@ li[data-tid].v2-sel.v2-kf{box-shadow:inset 4px 0 0 var(--ux-ink),inset 0 0 0 2px
 .u093-cf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .u093-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (max-width:767px){.u093-win{bottom:calc(80px + env(safe-area-inset-bottom))}}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .u093-win,html:not(.v2-move) .u093.done .u093-win,html:not(.v2-move) .u093-bdg,html:not(.v2-move) .u093.done .u093-bdg{transition:none}html:not(.v2-move) .u093.done .u093-bdg::after{animation:none}}
+@media all{html.gn-rm .u093-win,html.gn-rm .u093.done .u093-win,html.gn-rm .u093-bdg,html.gn-rm .u093.done .u093-bdg{transition:none}html.gn-rm .u093.done .u093-bdg::after{animation:none}}
 </style>
 <div class="u093" id="v2Win" hidden>
   <div class="u093-win" aria-hidden="true">
@@ -5049,7 +5061,7 @@ li[data-tid].v2-sel.v2-kf{box-shadow:inset 4px 0 0 var(--ux-ink),inset 0 0 0 2px
 .content.v2-pulling{transform:translateY(calc(var(--pull,0) * 1px))}
 .content.v2-rel{transition:transform .5s var(--ux-spring)}
 html.v2-touch{overscroll-behavior-y:contain}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .u085.is-load .u085-ind svg{animation:none}html:not(.v2-move) .u085.rel .u085-ind,html:not(.v2-move) .u085.rel .u085-msg,html:not(.v2-move) .content.v2-rel{transition:none}}
+@media all{html.gn-rm .u085.is-load .u085-ind svg{animation:none}html.gn-rm .u085.rel .u085-ind,html.gn-rm .u085.rel .u085-msg,html.gn-rm .content.v2-rel{transition:none}}
 </style>
 <div class="ux u085" id="v2Ptr" aria-hidden="true">
   <span class="u085-ind"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" pathLength="100"/><path d="M12 1.6l3.4 2.6L12 6.8z"/></svg></span>
@@ -5074,7 +5086,7 @@ html.v2-touch{overscroll-behavior-y:contain}
 <div class="v2-help" id="v2Help" hidden>
   <div class="v2-help-in" role="dialog" aria-modal="true" aria-labelledby="v2HelpT" tabindex="-1">
     <h2 id="v2HelpT">操作の一覧</h2>
-    <p>動的版です。データは元の版と同じものを使います。</p>
+    <p>マウス・キーボード・指で、すばやく操作できます。</p>
     <h3>キーボード</h3>
     <dl>
       <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>下・上の行へ移る</dd>
@@ -5112,7 +5124,7 @@ html.v2-touch{overscroll-behavior-y:contain}
 /* ===== 動的版の操作：自作のつなぎ（部品どうしを data-tid と CustomEvent でつなぐ） ===== */
 (function () {
   if (!window.GN || !document.body) return;
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('v2-move');
+  var rm = document.documentElement.classList.contains('gn-rm');
   var $ = function (id) { return document.getElementById(id); };
   var menu = $('v2Menu'), dock = $('v2Dock'), win = $('v2Win'), ptr = $('v2Ptr'), help = $('v2Help');
   var sel = new Set(), anchor = null, kf = null, kbActive = false, bypass = false, suppressClick = false;
@@ -5577,7 +5589,7 @@ html.v2-touch{overscroll-behavior-y:contain}
   try {
     if (!localStorage.getItem('gyomu-note.v2hint')) {
       localStorage.setItem('gyomu-note.v2hint', '1');
-      setTimeout(function () { GN.emit('gn:toast', { msg: '動的版です。? で操作の一覧' }); }, 800);
+      setTimeout(function () { GN.emit('gn:toast', { msg: '? で操作の一覧を開けます' }); }, 800);
     }
   } catch (err) {}
   window.GNV2 = { act: act, select: toggleSel, clear: clearSel, undo: function () { undoStep(true); }, redo: function () { undoStep(false); }, celebrate: celebrate, sync: syncNow, help: openHelp, menu: openMenu };
@@ -5585,7 +5597,7 @@ html.v2-touch{overscroll-behavior-y:contain}
 })();
 </script>
 
-<!-- ===== 動的版（/v2/）：見て分かる動きの層 =====
+<!-- ===== 見て分かる動きの層 =====
      tools/build_v2.py が layer.html のあとに差し込みます。データには触らず、見せ方と動きだけを足します。
      動きを減らす設定（prefers-reduced-motion。Windows の「アニメーション効果」オフも同じ）のときは動かしません。ただし「保存と読み込み」の「動きを常に出す」がオンなら動かします。 -->
 
@@ -5617,7 +5629,7 @@ html.v2-touch{overscroll-behavior-y:contain}
 .v2-bars i:last-child{background:var(--text)}
 .v2-bars.is-low i{transform:scaleY(0)}
 @media (max-width:767px){.v2-tiles{grid-template-columns:1fr 1fr}.v2-bars{display:none}}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .u098-col,html:not(.v2-move) .v2-bars i{transition:none}}
+@media all{html.gn-rm .u098-col,html.gn-rm .v2-bars i{transition:none}}
 </style>
 
 <!-- Lucian UX/UI Prompt #216 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#216 -->
@@ -5641,7 +5653,7 @@ html.v2-touch{overscroll-behavior-y:contain}
 .u212-pg{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--text);opacity:0;transition:opacity .3s}
 .top.is-solid .u212-pg{opacity:1}
 @media (max-width:767px){.top{margin-left:-12px;margin-right:-12px;padding:8px 12px}}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .top{transition:none}}
+@media all{html.gn-rm .top{transition:none}}
 </style>
 
 <!-- Lucian UX/UI Prompt #228 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#228 -->
@@ -5665,7 +5677,7 @@ html.v2-touch{overscroll-behavior-y:contain}
 .u255-cd.v2-tilt.is-lift,.u255-cd.v2-tilt.is-land{transform:none}
 .u050-glare{position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;background:radial-gradient(200px circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.6),transparent 60%);mix-blend-mode:soft-light;opacity:0;transition:opacity .4s}
 .v2-tilt.is-live .u050-glare{opacity:1}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .v2-tilt,html:not(.v2-move) .v2-tilt.is-live{transition:none;transform:none}}
+@media all{html.gn-rm .v2-tilt,html.gn-rm .v2-tilt.is-live{transition:none;transform:none}}
 </style>
 
 <!-- Lucian UX/UI Prompt #205 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#205 -->
@@ -5687,7 +5699,7 @@ html.v2-touch{overscroll-behavior-y:contain}
 .u014-list>li{position:relative;z-index:1}
 .u014-list button.u014-main:hover{background:none}
 @media (hover:none){.v2-hov{display:none}}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .v2-hov{transition:opacity .2s}}
+@media all{html.gn-rm .v2-hov{transition:opacity .2s}}
 </style>
 
 <!-- Lucian UX/UI Prompt #433 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#433 -->
@@ -5711,7 +5723,7 @@ html.v2-touch{overscroll-behavior-y:contain}
 /* ===== 見て分かる動きのつなぎ（自作：部品どうしを gn:change・hashchange でつなぐ） ===== */
 (function () {
   if (!window.GN) return;
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('v2-move');
+  var rm = document.documentElement.classList.contains('gn-rm');
   var osReduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- 動きを常に出す（#433 のスイッチ） ---------- */
@@ -5720,7 +5732,7 @@ html.v2-touch{overscroll-behavior-y:contain}
     var row = document.createElement('label'); row.className = 'u433-row u433-sw-row';
     row.innerHTML = '動きを常に出す<input class="u433-in" type="checkbox" role="switch"><span class="u433-sw" aria-hidden="true"></span>';
     var note = document.createElement('p'); note.className = 'v2-mv-note';
-    note.textContent = osReduce ? 'この PC は「アニメーション効果」がオフのため、今は動きを止めています。オンにすると動きます。' : 'この PC では動きが出ています。';
+    note.textContent = !osReduce ? 'この端末では動きが出ています。' : rm ? 'この端末は「アニメーション効果」がオフのため、今は動きを止めています。オンにすると動きます。' : '端末の設定に関係なく、動きを出しています。';
     vb.appendChild(row); vb.appendChild(note);
     var inp = row.querySelector('input'); inp.checked = document.documentElement.classList.contains('v2-move');
     inp.addEventListener('change', function () {
@@ -5895,7 +5907,6 @@ html.v2-touch{overscroll-behavior-y:contain}
   if (lb) {
     var word = lb.textContent; lb.textContent = ''; lb.setAttribute('aria-label', word);
     var L = Array.from(word).map(function (ch) { var s = document.createElement('span'); s.className = 'u205-l'; s.textContent = ch; s.setAttribute('aria-hidden', 'true'); lb.appendChild(s); return { el: s, x: 0, y: 0, v: 0 }; });
-    var chip = document.createElement('span'); chip.className = 'v2-chip'; chip.textContent = '動的版'; lb.parentNode.appendChild(chip);
     var px = null, pulse = null, wraf = 0, AMP = 8, SIG = 14;
     var g = function (d, s) { return Math.exp(-(d * d) / (2 * s * s)); };
     var measure = function () { var b = lb.getBoundingClientRect().left; L.forEach(function (l) { var r = l.el.getBoundingClientRect(); l.x = r.left - b + r.width / 2; }); };

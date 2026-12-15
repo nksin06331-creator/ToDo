@@ -1,4 +1,4 @@
-<!-- ===== 動的版（/v2/）：見て分かる動きの層 =====
+<!-- ===== 見て分かる動きの層 =====
      tools/build_v2.py が layer.html のあとに差し込みます。データには触らず、見せ方と動きだけを足します。
      動きを減らす設定（prefers-reduced-motion。Windows の「アニメーション効果」オフも同じ）のときは動かしません。ただし「保存と読み込み」の「動きを常に出す」がオンなら動かします。 -->
 
@@ -30,7 +30,7 @@
 .v2-bars i:last-child{background:var(--text)}
 .v2-bars.is-low i{transform:scaleY(0)}
 @media (max-width:767px){.v2-tiles{grid-template-columns:1fr 1fr}.v2-bars{display:none}}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .u098-col,html:not(.v2-move) .v2-bars i{transition:none}}
+@media all{html.gn-rm .u098-col,html.gn-rm .v2-bars i{transition:none}}
 </style>
 
 <!-- Lucian UX/UI Prompt #216 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#216 -->
@@ -54,7 +54,7 @@
 .u212-pg{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--text);opacity:0;transition:opacity .3s}
 .top.is-solid .u212-pg{opacity:1}
 @media (max-width:767px){.top{margin-left:-12px;margin-right:-12px;padding:8px 12px}}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .top{transition:none}}
+@media all{html.gn-rm .top{transition:none}}
 </style>
 
 <!-- Lucian UX/UI Prompt #228 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#228 -->
@@ -78,7 +78,7 @@
 .u255-cd.v2-tilt.is-lift,.u255-cd.v2-tilt.is-land{transform:none}
 .u050-glare{position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;background:radial-gradient(200px circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.6),transparent 60%);mix-blend-mode:soft-light;opacity:0;transition:opacity .4s}
 .v2-tilt.is-live .u050-glare{opacity:1}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .v2-tilt,html:not(.v2-move) .v2-tilt.is-live{transition:none;transform:none}}
+@media all{html.gn-rm .v2-tilt,html.gn-rm .v2-tilt.is-live{transition:none;transform:none}}
 </style>
 
 <!-- Lucian UX/UI Prompt #205 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#205 -->
@@ -100,7 +100,7 @@
 .u014-list>li{position:relative;z-index:1}
 .u014-list button.u014-main:hover{background:none}
 @media (hover:none){.v2-hov{display:none}}
-@media (prefers-reduced-motion: reduce){html:not(.v2-move) .v2-hov{transition:opacity .2s}}
+@media all{html.gn-rm .v2-hov{transition:opacity .2s}}
 </style>
 
 <!-- Lucian UX/UI Prompt #433 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#433 -->
@@ -124,7 +124,7 @@
 /* ===== 見て分かる動きのつなぎ（自作：部品どうしを gn:change・hashchange でつなぐ） ===== */
 (function () {
   if (!window.GN) return;
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('v2-move');
+  var rm = document.documentElement.classList.contains('gn-rm');
   var osReduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- 動きを常に出す（#433 のスイッチ） ---------- */
@@ -133,7 +133,7 @@
     var row = document.createElement('label'); row.className = 'u433-row u433-sw-row';
     row.innerHTML = '動きを常に出す<input class="u433-in" type="checkbox" role="switch"><span class="u433-sw" aria-hidden="true"></span>';
     var note = document.createElement('p'); note.className = 'v2-mv-note';
-    note.textContent = osReduce ? 'この PC は「アニメーション効果」がオフのため、今は動きを止めています。オンにすると動きます。' : 'この PC では動きが出ています。';
+    note.textContent = !osReduce ? 'この端末では動きが出ています。' : rm ? 'この端末は「アニメーション効果」がオフのため、今は動きを止めています。オンにすると動きます。' : '端末の設定に関係なく、動きを出しています。';
     vb.appendChild(row); vb.appendChild(note);
     var inp = row.querySelector('input'); inp.checked = document.documentElement.classList.contains('v2-move');
     inp.addEventListener('change', function () {
@@ -308,7 +308,6 @@
   if (lb) {
     var word = lb.textContent; lb.textContent = ''; lb.setAttribute('aria-label', word);
     var L = Array.from(word).map(function (ch) { var s = document.createElement('span'); s.className = 'u205-l'; s.textContent = ch; s.setAttribute('aria-hidden', 'true'); lb.appendChild(s); return { el: s, x: 0, y: 0, v: 0 }; });
-    var chip = document.createElement('span'); chip.className = 'v2-chip'; chip.textContent = '動的版'; lb.parentNode.appendChild(chip);
     var px = null, pulse = null, wraf = 0, AMP = 8, SIG = 14;
     var g = function (d, s) { return Math.exp(-(d * d) / (2 * s * s)); };
     var measure = function () { var b = lb.getBoundingClientRect().left; L.forEach(function (l) { var r = l.el.getBoundingClientRect(); l.x = r.left - b + r.width / 2; }); };
