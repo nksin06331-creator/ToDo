@@ -279,7 +279,7 @@ function onEdit(e) {
   var rows = sh.getRange(r0, 1, n, def.cols.length).getValues();
   var ids = [], ups = [];
   rows.forEach(function (row) {
-    var filled = row.some(function (v, i) { return i > 0 && v !== '' && v !== false && v !== null; });
+    var filled = row.some(function (v, i) { return i > 0 && v !== '' && v !== false && v !== null && v !== 'FALSE'; });
     var id = row[0];
     if (id === '' && filled && def.cols[0][1] === 'id') id = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
     ids.push([id]); ups.push([id === '' ? '' : now]);

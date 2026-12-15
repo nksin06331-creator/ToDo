@@ -2249,7 +2249,8 @@ var GN = (function () {
     d.links = arr(d.links);
     d.links.forEach(function (l) { l.id = String(l.id || newId()); l.title = String(l.title || ''); l.url = String(l.url || ''); l.group = String(l.group || ''); l.created_at = String(l.created_at || nowIso()); });
     d.links.sort(byOrder).forEach(function (l, i) { l.order = i; });
-    d.ai = arr(d.ai);
+    /* 中身のない行（見出しも内容もないもの）は捨てる：シートの空行から紛れ込むことがあるため */
+    d.ai = arr(d.ai).filter(function (a) { return String(a.title || '').trim() || String(a.body || '').trim(); });
     d.ai.forEach(function (a) { a.id = String(a.id || newId()); ['date', 'slot', 'author', 'kind', 'title', 'body', 'source', 'dedup_key', 'status'].forEach(function (f) { a[f] = String(a[f] == null ? '' : a[f]); }); a.date = a.date.slice(0, 10); if (!a.status) a.status = '未確認'; a.created_at = String(a.created_at || nowIso()); });
     d.photos = arr(d.photos).filter(function (x) { return x && x.owner; });
     d.photos.forEach(function (x) { x.id = String(x.id || newId()); x.owner = String(x.owner); x.owner_type = x.owner_type === 'note' ? 'note' : 'task'; x.file_id = String(x.file_id || ''); x.name = String(x.name || ''); x.taken_at = String(x.taken_at || ''); x.created_at = String(x.created_at || nowIso()); });
