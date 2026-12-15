@@ -1,6 +1,6 @@
 <!-- ===== 動的版（/v2/）：見て分かる動きの層 =====
      tools/build_v2.py が layer.html のあとに差し込みます。データには触らず、見せ方と動きだけを足します。
-     動きを減らす設定（prefers-reduced-motion）のときは、どれも動かしません。 -->
+     動きを減らす設定（prefers-reduced-motion。Windows の「アニメーション効果」オフも同じ）のときは動かしません。ただし「保存と読み込み」の「動きを常に出す」がオンなら動かします。 -->
 
 <!-- Lucian UX/UI Prompt #098 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#098 -->
 <!-- 変更点：数字が桁ごとに回る仕組み（.u098-num / .u098-col）と、下の推移の線の考え方だけを使う。
@@ -30,7 +30,7 @@
 .v2-bars i:last-child{background:var(--text)}
 .v2-bars.is-low i{transform:scaleY(0)}
 @media (max-width:767px){.v2-tiles{grid-template-columns:1fr 1fr}.v2-bars{display:none}}
-@media (prefers-reduced-motion: reduce){.u098-col,.v2-bars i{transition:none}}
+@media (prefers-reduced-motion: reduce){html:not(.v2-move) .u098-col,html:not(.v2-move) .v2-bars i{transition:none}}
 </style>
 
 <!-- Lucian UX/UI Prompt #216 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#216 -->
@@ -54,7 +54,7 @@
 .u212-pg{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--text);opacity:0;transition:opacity .3s}
 .top.is-solid .u212-pg{opacity:1}
 @media (max-width:767px){.top{margin-left:-12px;margin-right:-12px;padding:8px 12px}}
-@media (prefers-reduced-motion: reduce){.top{transition:none}}
+@media (prefers-reduced-motion: reduce){html:not(.v2-move) .top{transition:none}}
 </style>
 
 <!-- Lucian UX/UI Prompt #228 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#228 -->
@@ -78,7 +78,7 @@
 .u255-cd.v2-tilt.is-lift,.u255-cd.v2-tilt.is-land{transform:none}
 .u050-glare{position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;background:radial-gradient(200px circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.6),transparent 60%);mix-blend-mode:soft-light;opacity:0;transition:opacity .4s}
 .v2-tilt.is-live .u050-glare{opacity:1}
-@media (prefers-reduced-motion: reduce){.v2-tilt,.v2-tilt.is-live{transition:none;transform:none}}
+@media (prefers-reduced-motion: reduce){html:not(.v2-move) .v2-tilt,html:not(.v2-move) .v2-tilt.is-live{transition:none;transform:none}}
 </style>
 
 <!-- Lucian UX/UI Prompt #205 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#205 -->
@@ -100,14 +100,57 @@
 .u014-list>li{position:relative;z-index:1}
 .u014-list button.u014-main:hover{background:none}
 @media (hover:none){.v2-hov{display:none}}
-@media (prefers-reduced-motion: reduce){.v2-hov{transition:opacity .2s}}
+@media (prefers-reduced-motion: reduce){html:not(.v2-move) .v2-hov{transition:opacity .2s}}
+</style>
+
+<!-- Lucian UX/UI Prompt #433 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#433 -->
+<!-- 変更点：スイッチ（.u433-sw-row）だけを使う。チェックボックスとラジオは使わない。
+     「保存と読み込み」の動的版の箱に「動きを常に出す」として置く。文字 15px・550 → 14px・500。オンの色はアクセントの代わりに #111111。行の高さを 44px に。 -->
+<style>
+.u433-row{display:flex;align-items:center;gap:12px;min-height:44px;font-size:14px;font-weight:500;cursor:pointer;-webkit-user-select:none;user-select:none}
+.u433-in{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.u433-sw{position:relative;flex:none;width:54px;height:32px;margin-left:auto;border-radius:999px;background:var(--ux-surface-3,#E8E8E8);box-shadow:inset 0 0 0 1px var(--ux-line);transition:background-color .3s var(--ux-ease)}
+.u433-sw::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:13px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2),0 3px 8px -2px rgba(0,0,0,.25);transition:transform .55s cubic-bezier(.3,1.5,.5,1),width .3s cubic-bezier(.3,1.5,.5,1)}
+.u433-in:checked+.u433-sw{background:var(--text)}
+.u433-in:checked+.u433-sw::after{transform:translateX(22px)}
+.u433-in:focus-visible+.u433-sw{outline:2px solid var(--text);outline-offset:2px}
+.u433-row.is-press .u433-sw::after{width:33px}
+.u433-row.is-press .u433-in:checked+.u433-sw::after{transform:translateX(15px)}
+.u433-sw-row{gap:12px;max-width:480px;margin-top:12px}
+.v2-mv-note{margin:4px 0 0;font-size:12px;color:var(--text-muted)}
 </style>
 
 <script>
 /* ===== 見て分かる動きのつなぎ（自作：部品どうしを gn:change・hashchange でつなぐ） ===== */
 (function () {
   if (!window.GN) return;
-  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('v2-move');
+  var osReduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 動きを常に出す（#433 のスイッチ） ---------- */
+  var vb = document.getElementById('verBox');
+  if (vb) {
+    var row = document.createElement('label'); row.className = 'u433-row u433-sw-row';
+    row.innerHTML = '動きを常に出す<input class="u433-in" type="checkbox" role="switch"><span class="u433-sw" aria-hidden="true"></span>';
+    var note = document.createElement('p'); note.className = 'v2-mv-note';
+    note.textContent = osReduce ? 'この PC は「アニメーション効果」がオフのため、今は動きを止めています。オンにすると動きます。' : 'この PC では動きが出ています。';
+    vb.appendChild(row); vb.appendChild(note);
+    var inp = row.querySelector('input'); inp.checked = document.documentElement.classList.contains('v2-move');
+    inp.addEventListener('change', function () {
+      try { localStorage.setItem('gyomu-note.motion', inp.checked ? 'on' : 'auto'); } catch (e) {}
+      location.reload();
+    });
+    row.addEventListener('pointerdown', function (e) { if (e.button === 0) row.classList.add('is-press'); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { row.addEventListener(t, function () { row.classList.remove('is-press'); }); });
+  }
+  /* PC で動きが止まっているときは、1 回だけ知らせる */
+  if (rm && osReduce) {
+    var seen = ''; try { seen = localStorage.getItem('gyomu-note.motion-hint'); } catch (e) {}
+    if (!seen) setTimeout(function () {
+      GN.emit('gn:toast', { msg: 'この PC の設定で動きが止まっています。「保存と読み込み」の「動きを常に出す」で動かせます' });
+      try { localStorage.setItem('gyomu-note.motion-hint', '1'); } catch (e) {}
+    }, 1800);
+  }
   var mouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var $ = function (id) { return document.getElementById(id); };
   var EASE = 'cubic-bezier(.2,.8,.2,1)';
