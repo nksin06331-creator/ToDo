@@ -115,6 +115,8 @@ function apply_(k, list) {
     if (!cur) { cur = { row: 0, item: it }; map[it.id] = cur; order.push(it.id); adds.push(cur); return; }
     if (String(it.updated_at || '') >= String(cur.item.updated_at || '')) {
       if (k === 'photos') photoTrash_(cur.item, it);
+      /* AIメモはアプリから「状態」と削除しか変えないので、その 2 つだけを取り込む（AI が直した見出しや内容を古い内容で上書きしない） */
+      if (k === 'ai') it = Object.assign({}, cur.item, { status: it.status, deleted: it.deleted, updated_at: it.updated_at });
       cur.item = it;
       if (cur.row) writeRows_(sh, def, cur.row, [it]);
     }
@@ -148,7 +150,11 @@ function drive_(method, url, payload, type) {
 function photoDir_() {
   var props = PropertiesService.getScriptProperties(), id = props.getProperty('PHOTO_DIR');
   if (id) {
-    try { if (!JSON.parse(drive_('get', DRIVE + '/' + id + '?fields=id,trashed').getContentText()).trashed) return id; } catch (e) {}
+    /* 本当になくなった（404）かゴミ箱にあるときだけ作り直す。一時的なエラーはそのまま失敗にする（フォルダが増えないように） */
+    var gone = false;
+    try { gone = !!JSON.parse(drive_('get', DRIVE + '/' + id + '?fields=id,trashed').getContentText()).trashed; }
+    catch (e) { if (/^drive 404/.test(e.message)) gone = true; else throw e; }
+    if (!gone) return id;
   }
   id = JSON.parse(drive_('post', DRIVE + '?fields=id', JSON.stringify({ name: PHOTO_DIR_NAME, mimeType: 'application/vnd.google-apps.folder' })).getContentText()).id;
   props.setProperty('PHOTO_DIR', id);

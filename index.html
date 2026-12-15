@@ -2200,7 +2200,8 @@ var GN = (function () {
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
   function pad(n) { return String(n).padStart(2, '0'); }
   function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  function nowIso() { var d = new Date(); return ymd(d) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  /* 「更新」などの時刻は、端末の時間帯にかかわらず日本時間で付ける（AI やスプレッドシートの時刻と比べるため） */
+  function nowIso() { var d = new Date(Date.now() + 9 * 3600000); return d.toISOString().slice(0, 19); }
   function parse(s) { var p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
   function today0() { var t = new Date(); t.setHours(0, 0, 0, 0); return t; }
   function days(due) { return due ? Math.round((parse(due) - today0()) / 86400000) : null; }
@@ -2825,6 +2826,24 @@ var GNPhoto = (function () {
   }
   function getBlob(id) { return tx('readonly', function (s) { return s.get(id); }); }
   function putBlob(id, b) { return tx('readwrite', function (s) { return s.put(b, id); }); }
+  /* 端末の中の片付け：消した写真の画像を捨て、ドライブに送り終わった写真は新しい KEEP 枚だけ残す（残りは必要なときにドライブから読み直す）。
+     送り終わっていない写真は消さない。消した直後の「元に戻す」に間に合うよう、起動 1 分後と 30 分ごとにだけ行う */
+  var KEEP = 60;
+  function prune() {
+    var all = GN.allPhotos(), by = {};
+    all.forEach(function (x) { by[x.id] = x; });
+    return tx('readonly', function (st) { return st.getAllKeys(); }).then(function (keys) {
+      var drop = (keys || []).filter(function (k) { return !by[k] && !sending[k]; });
+      var sent = (keys || []).filter(function (k) { return by[k] && by[k].file_id; }).sort(function (a, b) { return by[a].created_at < by[b].created_at ? 1 : -1; });
+      drop = drop.concat(sent.slice(KEEP));
+      if (!drop.length) return 0;
+      return tx('readwrite', function (st) { drop.forEach(function (k) { st.delete(k); }); return null; }).then(function () {
+        drop.forEach(function (k) { if (urls[k]) { URL.revokeObjectURL(urls[k]); delete urls[k]; } });
+        return drop.length;
+      });
+    }).catch(function () { return 0; });
+  }
+  setTimeout(prune, 60000); setInterval(prune, 1800000);
   /* 写真を長い辺 1600px の JPEG に縮める（向きは写真の情報どおりに直す） */
   function viaImg(file) {
     return new Promise(function (res, rej) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { rej(new Error('img')); }; im.src = u; });
@@ -2943,7 +2962,7 @@ var GNPhoto = (function () {
   }
   document.addEventListener('gn:sync', function (e) { if (e.detail && e.detail.state === 'ok') pump(); });
   document.addEventListener('gn:photos', function () { pump(); });
-  return { add: add, mount: mount, url: url, pump: pump, status: status };
+  return { add: add, mount: mount, url: url, pump: pump, status: status, prune: prune };
 })();
 
 /* ===== 各画面の描画とつなぎ：自作 ===== */
