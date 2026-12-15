@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="gn-build" content="774b27847a6f">
+<meta name="gn-build" content="14e5da8b6786">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>業務ノート</title>
 <style>/* THEME-PALETTE */
@@ -6553,7 +6553,7 @@ html[data-theme="dark"] .wx-sky.is-on{opacity:.9}
           '<button class="u039-tab" type="button" role="tab" aria-selected="false" data-f="off">出さない</button>' +
         '</div></div></div>' +
       '<p class="wx-now" id="wxNow"></p>' +
-      '<form class="wx-row" id="wxForm"><input class="wx-in" id="wxQ" type="text" maxlength="40" placeholder="場所（例：豊田市、名古屋）" aria-label="天気の場所">' +
+      '<form class="wx-row" id="wxForm"><input class="wx-in" id="wxQ" type="text" maxlength="40" placeholder="場所（例：越前市、福井県越前市）" aria-label="天気の場所">' +
         '<button class="btn" type="submit">探す</button><button class="btn" type="button" id="wxHere">今いる場所</button></form>' +
       '<ul class="wx-res" id="wxRes"></ul>' +
       '<ul class="wx-key" id="wxKey" aria-label="色の見方"></ul>' +
@@ -6587,24 +6587,51 @@ html[data-theme="dark"] .wx-sky.is-on{opacity:.9}
     toast('天気の場所を「' + p.name + '」にしました');
     load(true);
   }
+  /* 場所を探す。Open-Meteo は「越前市」のような名前だけで探すので、「福井県越前市」は県を外して探し直す。
+     それでも見つからないときは、住所に強い OpenStreetMap（Nominatim）で探す */
+  function om(name) {
+    return fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=ja&format=json&name=' + encodeURIComponent(name))
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { return ((j && j.results) || []).map(function (p) { return { lat: p.latitude, lon: p.longitude, name: p.name, sub: [p.admin1, p.country].filter(Boolean).join('・'), pref: p.admin1 || '' }; }); });
+  }
+  function osm(q) {
+    return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=ja&q=' + encodeURIComponent(q))
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (list) { return (list || []).map(function (p) {
+        var parts = String(p.display_name || '').split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && !/^\d/.test(t); });
+        return { lat: +p.lat, lon: +p.lon, name: p.name || parts[0] || q, sub: parts.slice(1, 3).join('・'), pref: '' };
+      }); });
+  }
   function search(q) {
-    q = String(q || '').trim(); var res = document.getElementById('wxRes');
+    q = String(q || '').replace(/\s+/g, ' ').trim(); var res = document.getElementById('wxRes');
     if (!q) return;
     res.innerHTML = '<li class="vnote">探しています…</li>';
-    fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=ja&format=json&name=' + encodeURIComponent(q))
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (j) {
-        var list = (j && j.results) || [];
-        if (!list.length) { res.innerHTML = '<li class="vnote">見つかりませんでした。市や町の名前で探してください。</li>'; return; }
-        res.innerHTML = '';
-        list.forEach(function (p) {
-          var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
-          b.innerHTML = esc(p.name) + '<small>' + esc([p.admin1, p.country].filter(Boolean).join('・')) + '</small>';
-          b.addEventListener('click', function () { choose({ lat: p.latitude, lon: p.longitude, name: p.name }); });
-          li.appendChild(b); res.appendChild(li);
-        });
-      })
-      .catch(function () { res.innerHTML = '<li class="vnote">場所を探せませんでした（ネットワークで止められている可能性があります）。</li>'; });
+    var m = q.replace(/\s/g, '').match(/^(.{2,3}?[都道府県])(.+)$/), pref = m ? m[1] : '', rest = m ? m[2] : q;
+    var tries = [q];
+    if (pref) tries.push(rest);
+    var bare = rest.replace(/(市|町|村|区)$/, ''); if (bare && bare !== rest) tries.push(bare);
+    var failed = 0;
+    function step(i) {
+      if (i >= tries.length) return osm(q).catch(function () { failed++; return []; });
+      return om(tries[i]).catch(function () { failed++; return []; }).then(function (list) {
+        if (pref) list = list.filter(function (p) { return p.pref.indexOf(pref.replace(/[都道府県]$/, '')) >= 0; });
+        return list.length ? list : step(i + 1);
+      });
+    }
+    step(0).then(function (list) {
+      if (!list.length) {
+        res.innerHTML = failed > tries.length ? '<li class="vnote">場所を探せませんでした（ネットワークで止められている可能性があります）。「今いる場所」も試してください。</li>'
+          : '<li class="vnote">見つかりませんでした。「越前市」のように市や町の名前だけでも試してください。</li>';
+        return;
+      }
+      res.innerHTML = '';
+      list.slice(0, 5).forEach(function (p) {
+        var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
+        b.innerHTML = esc(p.name) + '<small>' + esc(p.sub) + '</small>';
+        b.addEventListener('click', function () { choose({ lat: p.lat, lon: p.lon, name: p.name }); });
+        li.appendChild(b); res.appendChild(li);
+      });
+    });
   }
   function here() {
     if (!navigator.geolocation) { toast('この端末では今いる場所を使えません'); return; }
