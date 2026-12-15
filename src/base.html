@@ -67,6 +67,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   --accent:var(--k0);
   --accent-ink:var(--kw);
   --u1:var(--k5); --u2:var(--k4); --u3:var(--k2); --u4:var(--k0); /* 期限が近いほど濃い */
+  --pg0:var(--k5); --pg1:var(--k0); --pg2:var(--k4); --pg3:var(--k0); /* 案件の進捗の色（取り掛かり前・中・手待ち・完了） */
   --ux-page:var(--k10);
   --ux-surface:var(--kw);
   --ux-surface-2:var(--k10);
@@ -1159,7 +1160,7 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
 (function () {
   var root = document.currentScript.previousElementSibling;
   var bd = root.querySelector('.u255-bd');
-  var COL = ['取り掛かり前', '取り掛かり中', '手待ち中', '完了'], CC = ['var(--k5)', 'var(--k0)', 'var(--k4)', 'var(--k0)'];
+  var COL = ['取り掛かり前', '取り掛かり中', '手待ち中', '完了'], CC = ['var(--pg0)', 'var(--pg1)', 'var(--pg2)', 'var(--pg3)'];
   var mobile = window.matchMedia('(max-width:767px)');
   var query = '', selected = null, pop = null;
   var cols = COL.map(function (n, i) {

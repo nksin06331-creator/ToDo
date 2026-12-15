@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="gn-build" content="4ee6ed014a6d">
+<meta name="gn-build" content="5f9c798ef43a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>業務ノート</title>
 <style>/* THEME-PALETTE */
@@ -69,6 +69,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   --accent:var(--k0);
   --accent-ink:var(--kw);
   --u1:var(--k5); --u2:var(--k4); --u3:var(--k2); --u4:var(--k0); /* 期限が近いほど濃い */
+  --pg0:var(--k5); --pg1:var(--k0); --pg2:var(--k4); --pg3:var(--k0); /* 案件の進捗の色（取り掛かり前・中・手待ち・完了） */
   --ux-page:var(--k10);
   --ux-surface:var(--kw);
   --ux-surface-2:var(--k10);
@@ -1161,7 +1162,7 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
 (function () {
   var root = document.currentScript.previousElementSibling;
   var bd = root.querySelector('.u255-bd');
-  var COL = ['取り掛かり前', '取り掛かり中', '手待ち中', '完了'], CC = ['var(--k5)', 'var(--k0)', 'var(--k4)', 'var(--k0)'];
+  var COL = ['取り掛かり前', '取り掛かり中', '手待ち中', '完了'], CC = ['var(--pg0)', 'var(--pg1)', 'var(--pg2)', 'var(--pg3)'];
   var mobile = window.matchMedia('(max-width:767px)');
   var query = '', selected = null, pop = null;
   var cols = COL.map(function (n, i) {
@@ -5993,6 +5994,138 @@ html.v2-touch{overscroll-behavior-y:contain}
   });
   document.addEventListener('gn:change', function () { if (hov) { hov.remove(); hov = null; hovList = null; } });
   window.GNMotion = { enter: enter };
+})();
+</script>
+
+<!-- ===== やわらかい道具：色・形・影・押したときの動き・画面の横すべり（デザイン案 3）：自作 =====
+     このファイルは tools/build.py が、ほかの層のあとに差し込みます（いちばん最後に読むので、色と形の上書きはここにまとめる）。
+     色の決め方：
+       アクセント＝藍 #3B5BDB … 設計図・作業服の青。ボタン・選択中・リンク・入力中の枠にだけ使う
+       状態色　　＝期限切れ・優先度 高＝赤、期限の近さ＝オレンジの濃淡（遠い→近い）、完了＝緑、手待ち＝黄
+       白黒の段（--k0〜--kw）はそのまま。色は意味のあるところにだけ足す -->
+<style>
+:root{
+  --acc:#3B5BDB;--acc-h:#324CC0;--acc-soft:rgba(59,91,219,.10);--acc-ring:rgba(59,91,219,.28);
+  --red:#E03131;--red-t:#C92A2A;--red-soft:rgba(224,49,49,.10);--grn:#2B8A3E;--grn-soft:rgba(43,138,62,.12);--ylw:#F08C00;--ylw-soft:rgba(250,176,5,.18);
+  --o1:#FFD8A8;--o2:#FFA94D;--o3:#FF8A00;--o4:#E8590C;
+  --sh-1:0 1px 2px rgba(17,17,17,.04),0 2px 6px -2px rgba(17,17,17,.06);
+  --sh-2:0 1px 2px rgba(17,17,17,.04),0 12px 32px -14px rgba(17,17,17,.18);
+  --sh-3:0 2px 4px rgba(17,17,17,.06),0 24px 48px -20px rgba(17,17,17,.28);
+  --spring:cubic-bezier(.34,1.56,.64,1);--soft:cubic-bezier(.22,1,.36,1);
+  --accent:var(--acc);--accent-ink:#FFFFFF;--ux-accent:var(--acc);--ux-accent-ink:#FFFFFF;--ux-accent-soft:var(--acc-soft);
+  --u1:var(--o1);--u2:var(--o2);--u3:var(--o3);--u4:var(--o4);
+  --ux-mint:var(--grn);--ux-warn:var(--ylw);--ux-danger:var(--red);
+  --pg0:var(--k5);--pg1:var(--acc);--pg2:var(--ylw);--pg3:var(--grn);
+}
+html[data-theme="dark"]{
+  --acc:#7C93F5;--acc-h:#93A6F7;--acc-soft:rgba(124,147,245,.16);--acc-ring:rgba(124,147,245,.36);
+  --red:#E03131;--red-t:#FF8787;--red-soft:rgba(255,107,107,.16);--grn:#51CF66;--grn-soft:rgba(81,207,102,.16);--ylw:#FCC419;--ylw-soft:rgba(252,196,25,.16);
+  --o1:#5C3B1E;--o2:#8A5A24;--o3:#D9822B;--o4:#FF922B;
+  --sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 1px 2px rgba(0,0,0,.4),0 12px 32px -14px rgba(0,0,0,.7);--sh-3:0 2px 4px rgba(0,0,0,.5),0 24px 48px -20px rgba(0,0,0,.8);
+  --accent-ink:#0E0E0E;--ux-accent-ink:#0E0E0E;
+}
+
+/* ---------- 形：角を丸く、縁の線をやめて、やわらかい影で浮かせる ---------- */
+.main{border-radius:20px;border-color:transparent;box-shadow:var(--sh-2)}
+html[data-theme="dark"] .main{border-color:var(--k8)}
+.field,.quick .field{border-radius:12px}
+.field:focus,.aw-in:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 4px var(--acc-soft)}
+:focus-visible{outline-color:var(--acc)}
+.btn{box-shadow:var(--sh-1);border-color:var(--k8)}
+.btn-main{background:var(--acc);color:var(--accent-ink);box-shadow:0 1px 2px rgba(17,17,17,.08),0 8px 16px -8px var(--acc-ring)}
+.btn-main:hover{background:var(--acc-h)}
+.btn-q{border-radius:10px}
+.u273-pn,.aw-pal,.u046-pal{border-radius:24px;box-shadow:var(--sh-3)}
+.u255-cd{border-radius:16px;box-shadow:var(--sh-1)}
+.u255-col{border-radius:20px}
+
+/* ---------- 色：選択中・リンク・状態 ---------- */
+.u039-pill{background:var(--acc);box-shadow:0 4px 12px -4px var(--acc-ring)}
+.u417-it[aria-current="page"]{color:var(--acc)}
+.u417-it[aria-current="page"] svg{color:var(--acc)}
+.pri[data-p="高"]{background:var(--red);color:#FFFFFF}
+.u014-meta .is-over,.u255-meta .is-over,.u273-due.is-over{color:var(--red-t)}
+.band-over.is-bad .lbl,.band-over.is-bad .big{color:var(--red-t)}
+.band-over.is-bad .lbl .bdg{background:var(--red);color:#FFFFFF}
+.grp-h.is-bad span::before{background:var(--red);color:#FFFFFF}
+.u041-bub{background:var(--acc);box-shadow:0 4px 12px -4px var(--acc-ring)}
+html[data-theme="dark"] .u041-tab[aria-current="page"] .u041-ic{color:#0E0E0E}
+.band-over.is-good .lbl .bdg{background:var(--grn);color:#FFFFFF}
+.lv-over{background:var(--red)}
+.bdg{background:var(--red);color:#FFFFFF}
+.grp-h.is-bad span::before{background:var(--red);color:#FFFFFF}
+.u041-bub{background:var(--acc);box-shadow:0 4px 12px -4px var(--acc-ring)}
+html[data-theme="dark"] .u041-tab[aria-current="page"] .u041-ic{color:#0E0E0E}
+.ai-it{border-color:transparent;box-shadow:var(--sh-1)}
+.ai-it.is-new{border-left-color:var(--acc)}
+.v2-tile{border-color:transparent;border-radius:16px;box-shadow:var(--sh-2)}
+html[data-theme="dark"] .v2-tile,html[data-theme="dark"] .ai-it{border-color:var(--k8)}
+.u472 [data-k="1"]{--u472-c:var(--pg1)}
+.u472 [data-k="2"]{--u472-c:repeating-linear-gradient(135deg,var(--pg2) 0 3px,var(--ylw-soft) 3px 6px)}
+.u472 [data-k="2"]::before,.u472-lg [data-k="2"] i{box-shadow:inset 0 0 0 1.5px var(--pg2)}
+.u472 [data-k="3"]{--u472-c:var(--pg3)}
+.pj-it .pg.is-wait{background:var(--ylw-soft);color:var(--text);box-shadow:inset 0 0 0 1px var(--ylw)}
+.u255-col.is-over{background:var(--acc-soft);box-shadow:inset 0 0 0 2px var(--acc)}
+a:not([class]){color:var(--acc)}
+
+/* ---------- 押したときに少し沈み、離すと弾んで戻る ---------- */
+.btn,.btn-q,.u039-tab,.u417-it,.u041-it,.icon-q,.u255-cd,.u014-row,.note-it,.cal-d,.sp-chip,.aw-chip,.u435-un{transition-property:transform,background-color,color,box-shadow,border-color;transition-duration:.5s,.2s,.2s,.3s,.2s;transition-timing-function:var(--spring),ease,ease,var(--soft),ease}
+.btn:active,.btn-q:active,.icon-q:active,.u435-un:active{transform:scale(.94);transition-duration:.08s}
+.u039-tab:active,.u417-it:active,.u041-it:active{transform:scale(.96);transition-duration:.08s}
+.u255-cd:active,.note-it:active,.cal-d:active{transform:scale(.98);transition-duration:.08s}
+.u014-row:active{transform:scale(.99);transition-duration:.08s}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover{transform:translateY(-1px)}
+  .btn-main:hover{box-shadow:0 2px 4px rgba(17,17,17,.08),0 12px 20px -8px var(--acc-ring)}
+  .u255-cd:hover{transform:translateY(-2px);box-shadow:var(--sh-2)}
+  .btn:active,.u255-cd:active{transform:scale(.97)}
+}
+
+/* ---------- 画面の切り替え：横にすべって入る（メニューの順で向きを決める） ---------- */
+.content{overflow-x:clip}
+html:not(.gn-rm) .content > section.gn-slide-r{animation:gn-slide-r .46s var(--soft) both}
+html:not(.gn-rm) .content > section.gn-slide-l{animation:gn-slide-l .46s var(--soft) both}
+@keyframes gn-slide-r{from{opacity:0;transform:translateX(28px)}}
+@keyframes gn-slide-l{from{opacity:0;transform:translateX(-28px)}}
+
+/* ---------- 詳細パネルと追加の窓：開くときに少し弾む ---------- */
+html:not(.gn-rm) .u273.is-open .u273-pn{transition-timing-function:var(--spring)}
+
+/* ---------- 完了の印：チェックが付くとき、緑で弾む ---------- */
+html:not(.gn-rm) .u014-row.gn-pop .u014-box{animation:gn-pop .5s var(--spring)}
+@keyframes gn-pop{40%{transform:scale(1.25)}}
+
+/* ---------- 動きを止める設定 ---------- */
+html.gn-rm .btn,html.gn-rm .btn-q,html.gn-rm .u039-tab,html.gn-rm .u417-it,html.gn-rm .u041-it,html.gn-rm .icon-q,html.gn-rm .u255-cd,html.gn-rm .u014-row,html.gn-rm .note-it,html.gn-rm .cal-d{transition:background-color .2s,color .2s}
+html.gn-rm .btn:active,html.gn-rm .btn:hover,html.gn-rm .u255-cd:hover,html.gn-rm .u255-cd:active,html.gn-rm .u014-row:active,html.gn-rm .u039-tab:active,html.gn-rm .u417-it:active{transform:none}
+</style>
+<script>
+/* やわらかい道具：画面の横すべりと、完了したときの弾み */
+(function () {
+  if (!window.GN) return;
+  var ORDER = ['today', 'tasks', 'projects', 'project', 'calendar', 'notes', 'ai', 'links', 'history', 'data'];
+  var prev = null;
+  function current() { return document.querySelector('.content > section[id^="v-"]:not([hidden])'); }
+  function slide() {
+    var sec = current(); if (!sec) return;
+    var id = sec.id.slice(2);
+    if (prev && prev !== id && !document.documentElement.classList.contains('gn-rm')) {
+      var dir = ORDER.indexOf(id) >= ORDER.indexOf(prev) ? 'gn-slide-r' : 'gn-slide-l';
+      sec.classList.remove('gn-slide-r', 'gn-slide-l'); void sec.offsetWidth; sec.classList.add(dir);
+      sec.addEventListener('animationend', function f() { sec.classList.remove(dir); sec.removeEventListener('animationend', f); });
+    }
+    prev = id;
+  }
+  document.addEventListener('gn:view', function () { requestAnimationFrame(slide); });
+  window.addEventListener('hashchange', function () { requestAnimationFrame(slide); });
+  setTimeout(function () { var s = current(); if (s) prev = s.id.slice(2); }, 0);
+  /* 完了にしたとき、その行のチェックを弾ませる */
+  document.addEventListener('click', function (e) {
+    var box = e.target.closest && e.target.closest('.u014-box'); if (!box) return;
+    var row = box.closest('.u014-row'); if (!row) return;
+    row.classList.remove('gn-pop'); void row.offsetWidth; row.classList.add('gn-pop');
+    setTimeout(function () { row.classList.remove('gn-pop'); }, 600);
+  }, true);
 })();
 </script>
 
