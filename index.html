@@ -145,7 +145,7 @@ h1,h2,h3{font-feature-settings:"palt";line-height:1.3}
 .grp-h+.u014-row{border-top:0}
 .tr-memo{flex:0 1 auto;max-width:40%;min-width:0;margin-left:auto;padding:0 12px;font-size:12px;color:var(--text-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:767px){.tr-memo{display:none}}
-.empty-s{padding:24px 12px;color:var(--text-muted);text-align:center;list-style:none}
+.empty-s{margin:0;padding:24px 12px;color:var(--text-muted);text-align:center;list-style:none}
 .pri{display:inline-grid;place-items:center;min-width:24px;height:20px;padding:0 4px;border-radius:6px;font-size:12px;font-weight:500;line-height:1}
 .pri[data-p="高"]{background:#111111;color:#FFFFFF}
 .pri[data-p="中"]{box-shadow:inset 0 0 0 1px var(--ux-line-2);color:var(--text-sub)}
@@ -1238,6 +1238,11 @@ GNPill(document.currentScript.previousElementSibling, 'gn:filter', 'gn:counts');
             <div class="btns"><button type="button" class="btn" id="qrClose">QR コードを閉じる</button></div>
           </div>
         </div>
+      </div>
+      <div class="main" id="verBox">
+        <div class="sec-h"><h2>動的版（試験中）</h2></div>
+        <p>スワイプ・右クリック・キー操作・まとめて操作を足した版です。データは同じものを使います。</p>
+        <div class="btns"><a class="btn" href="v2/">動的版を開く</a></div>
       </div>
       <div class="main">
         <div class="sec-h"><h2>書き出す</h2></div>
@@ -3051,7 +3056,7 @@ var GNPhoto = (function () {
   }
   function taskRow(t, ids, tag) {
     var meta = GN.metaParts(t, false);
-    return GNCheck.row({
+    var li = GNCheck.row({
       text: t.text, checked: t.done, meta: meta, tag: tag,
       label: [t.text || '無題'].concat(meta.map(function (m) { return m.text; })).join('、'),
       onOpen: function () { open('task', t.id, ids()); },
@@ -3063,6 +3068,8 @@ var GNPhoto = (function () {
         }, 450);
       }
     });
+    li.dataset.tid = t.id; /* 動的版（/v2/）の操作が行を見分けるための印 */
+    return li;
   }
   function todayList() {
     var ul = $('todayList'); ul.innerHTML = '';

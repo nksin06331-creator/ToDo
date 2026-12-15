@@ -1,0 +1,727 @@
+<!-- ===== 動的版（/v2/）だけに入る操作の層 =====
+     このファイルは tools/build_v2.py が index.html の </body> の直前に差し込みます。
+     データ・同期・画面は元の版と同じ（同じブラウザなら同じデータを見ます）。ここでは操作だけを足します。
+     部品どうしは CustomEvent（gn:change・gn:view・gn:toast・gn:ask-delete）と、行に付けた data-tid でつなぎます。 -->
+
+<!-- Lucian UX/UI Prompt #071 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#071 -->
+<!-- 変更点：メール一覧ではなく、タスクの行（li[data-tid]）にスワイプを付ける。右へ＝完了（元の部品の「削除」の位置）、左へ＝明日へ。
+     背景の赤（--ux-danger）をやめ、白黒（完了＝#111111、明日へ＝#4A4A4A）に。行を動かし、背景は一覧（ul）の行の位置に置いて行の後ろに残す（元の部品と同じ見え方）。
+     スナックバーと元に戻すは、元の版の #435 トースト（元に戻すボタン付き）を使う。指で操作したときだけ動く（マウスは右クリックとキー操作）。 -->
+<style>
+li[data-tid]{touch-action:pan-y;transform:translateX(var(--sx,0px));transition:transform .45s var(--ux-spring)}
+li[data-tid].v2-drag{transition:none;z-index:1;background:var(--v2-bg,var(--ux-page))}
+li[data-tid].v2-fly{transition:transform .24s var(--ux-ease);z-index:1;background:var(--v2-bg,var(--ux-page))}
+.v2-swbg{position:absolute;left:0;right:0;display:flex;align-items:center;padding:0 24px;border-radius:12px;color:#FFFFFF;background:#111111;font-size:14px;font-weight:700;pointer-events:none}
+.v2-swbg[data-dir="l"]{justify-content:flex-end;background:#4A4A4A}
+.v2-swbg i{display:none;align-items:center;gap:8px;font-style:normal}
+.v2-swbg[data-dir="r"] .r,.v2-swbg[data-dir="l"] .l{display:inline-flex}
+.v2-swbg svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:scale(var(--k,.6));transition:transform .2s}
+.v2-swbg.arm{--k:1}
+body.v2-docked .u435{bottom:88px!important}
+@media (max-width:767px){body.v2-docked .u435{bottom:calc(160px + env(safe-area-inset-bottom))!important}}
+@media (hover:none){li[data-tid]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
+/* 選択とキー操作の目印（自作：見た目だけ） */
+li[data-tid].v2-sel{background:var(--ux-accent-soft);border-radius:6px;box-shadow:inset 4px 0 0 var(--ux-ink)}
+li[data-tid].v2-kf{border-radius:6px;box-shadow:inset 0 0 0 2px var(--ux-ink)}
+li[data-tid].v2-sel.v2-kf{box-shadow:inset 4px 0 0 var(--ux-ink),inset 0 0 0 2px var(--ux-ink)}
+@media (prefers-reduced-motion: reduce){li[data-tid],li[data-tid].v2-fly,.v2-swbg svg{transition:none}}
+</style>
+
+<!-- Lucian UX/UI Prompt #038 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#038 -->
+<!-- 変更点：カード一覧ではなく、タスクの行の右クリック・長押し・Shift＋F10 で開く。画面に固定して出す（元はカードの枠の中に絶対配置）。
+     サブメニューの高さが縮むように、並びを上詰め（align-items:flex-start）にした。項目を日本語化（開く／完了にする／明日へ／来週の月曜へ／優先度 › 高・中・低／選択する／削除）。共有のサブメニューは「優先度」に置き換え。
+     幅 200→232px（日本語の項目名のため）、項目の高さ 38→44px（タップしやすさの基準）、文字 13.5→14px・太さ 620→500、kbd 11.5→12px。
+     選択中の行で開いたときは、選択したすべての行に効く（先頭に件数を出す）。削除は元の版の確認ダイアログ（#436）へつなぐ。 -->
+<style>
+.u038-menu{position:fixed;z-index:80;width:232px;padding:6px;border-radius:16px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line-2),0 24px 48px -20px var(--ux-shadow-strong);overflow:hidden;
+  height:var(--mh,auto);opacity:0;transform:scale(.85);visibility:hidden;transition:opacity .15s var(--ux-ease),transform .35s var(--ux-spring),height .4s var(--ux-spring),visibility 0s .35s}
+.u038-menu.is-open{opacity:1;transform:none;visibility:visible;transition:opacity .15s var(--ux-ease),transform .4s var(--ux-spring),height .4s var(--ux-spring)}
+.u038-track{display:flex;align-items:flex-start;width:440px;gap:0;transition:transform .45s var(--ux-spring)}
+.u038-menu.is-sub .u038-track{transform:translateX(-220px)}
+.u038-p{width:220px;flex:none;margin:0;padding:0;list-style:none;transition:opacity .3s}
+.u038-menu.is-sub .u038-p:first-child,.u038-menu:not(.is-sub) .u038-p+.u038-p{opacity:0}
+.u038-back{color:var(--ux-ink-2)!important;font-weight:700!important}
+.u038-mi{display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--ux-ink);font-size:14px;font-weight:500;text-align:left}
+.u038-mi:hover,.u038-mi:focus-visible,.u038-mi[aria-expanded="true"]{background:var(--ux-surface-2);outline:none}
+.u038-mi svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--ux-ink-2)}
+.u038-mi kbd{margin-left:auto;font-family:inherit;font-size:12px;color:var(--ux-ink-3)}
+.u038-mi .u038-ar{margin-left:auto;width:16px;height:16px}
+.u038-mi[aria-checked="true"]{font-weight:700}
+.u038-mi[aria-checked="true"]::after{content:"";width:8px;height:8px;margin-left:8px;border-radius:50%;background:var(--ux-ink)}
+.u038-mi.danger,.u038-mi.danger svg{color:var(--ux-ink)}
+.u038-sep{height:1px;margin:4px 8px;background:var(--ux-line)}
+.u038-cap{padding:4px 12px 8px;font-size:12px;color:var(--ux-ink-3)}
+.u038-cap[hidden]{display:none}
+@media (prefers-reduced-motion: reduce){.u038-menu,.u038-menu.is-open,.u038-track,.u038-p{transition:none}}
+</style>
+<div class="u038-menu" role="menu" aria-label="タスクの操作" id="v2Menu">
+  <div class="u038-track">
+    <ul class="u038-p" role="none">
+      <li role="none" class="u038-cap" hidden></li>
+      <li role="none"><button class="u038-mi" type="button" role="menuitem" data-a="open"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>開く<kbd>Enter</kbd></button></li>
+      <li role="none"><button class="u038-mi" type="button" role="menuitem" data-a="done"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>完了にする</span><kbd>X</kbd></button></li>
+      <li role="none"><button class="u038-mi" type="button" role="menuitem" data-a="tomorrow"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>明日へ<kbd>T</kbd></button></li>
+      <li role="none"><button class="u038-mi" type="button" role="menuitem" data-a="week"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>来週の月曜へ<kbd>W</kbd></button></li>
+      <li role="none"><button class="u038-mi u038-has" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M6 20V5M6 5h11l-2 4 2 4H6"/></svg>優先度<svg class="u038-ar" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button></li>
+      <li role="none"><button class="u038-mi" type="button" role="menuitem" data-a="select"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5L16 9.5"/></svg><span>選択する</span><kbd>S</kbd></button></li>
+      <li role="none" class="u038-sep"></li>
+      <li role="none"><button class="u038-mi danger" type="button" role="menuitem" data-a="delete"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12a1.5 1.5 0 0 0 1.5 1.4h5A1.5 1.5 0 0 0 16 19l1-12"/></svg>削除<kbd>Del</kbd></button></li>
+    </ul>
+    <ul class="u038-p" role="none">
+      <li role="none"><button class="u038-mi u038-back" type="button" role="menuitem"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>優先度</button></li>
+      <li role="none"><button class="u038-mi" type="button" role="menuitemradio" aria-checked="false" data-a="p" data-v="高">高<kbd>1</kbd></button></li>
+      <li role="none"><button class="u038-mi" type="button" role="menuitemradio" aria-checked="false" data-a="p" data-v="中">中<kbd>2</kbd></button></li>
+      <li role="none"><button class="u038-mi" type="button" role="menuitemradio" aria-checked="false" data-a="p" data-v="低">低<kbd>3</kbd></button></li>
+    </ul>
+  </div>
+</div>
+
+<!-- Lucian UX/UI Prompt #178 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#178 -->
+<!-- 変更点：ファイルの選択ではなく、タスクの行を選んだときに画面の下に出す操作の帯（dock）だけを使う（ファイルのカードは元の版の行を使うため）。
+     帯の中身を日本語化（N件／完了／明日／来週／削除／選択をやめる）。アクセントの朱色（--a）は使わず白黒。ボタンの高さ 38→44px、文字 12→14px。
+     帯を画面に固定し、スマホでは下のタブバー（丸い印を含む）の上に出す。帯が出ている間は、通知（#435）を帯の上にずらす。出入りの動き（translateY(7px)・不透明度 .55→1、.35s）は元の部品のまま。 -->
+<style>
+.u178{position:fixed;left:50%;bottom:24px;z-index:60;width:max-content;max-width:calc(100vw - 32px);transform:translateX(-50%);font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}
+.u178[hidden]{display:none}
+.u178 .dock{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 4px 4px 16px;border-radius:16px;background:var(--ux-ink);color:var(--ux-page);box-shadow:0 16px 32px -16px var(--ux-shadow-strong);transform:translateY(7px);opacity:.55;transition:all .35s}
+.u178.active .dock{transform:none;opacity:1}
+.u178 .count{min-width:48px;margin-right:4px;color:inherit;font-size:14px;font-weight:700;white-space:nowrap}
+.u178 button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--ux-page);color:var(--ux-ink);font-size:14px;font-weight:500;transition:background .2s,transform .3s}
+.u178 button:hover{background:var(--ux-surface-3)}
+.u178 button:active{transform:translateY(1px)}
+.u178 button.x{padding:0;background:none;color:var(--ux-page)}
+.u178 button.x:hover{background:rgba(255,255,255,.12)}
+.u178 button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.u178 :focus-visible{outline:2px solid var(--ux-page);outline-offset:2px}
+@media (max-width:767px){.u178{bottom:calc(96px + env(safe-area-inset-bottom))}.u178 .dock{padding-left:12px}.u178 button{padding:0 8px}}
+@media (prefers-reduced-motion: reduce){.u178 *{transition:none!important}}
+</style>
+<div class="ux u178" id="v2Dock" hidden>
+  <div class="dock" role="toolbar" aria-label="選択したタスクの操作">
+    <span class="count" aria-live="polite"></span>
+    <button type="button" data-a="done">完了</button>
+    <button type="button" data-a="tomorrow">明日</button>
+    <button type="button" data-a="week">来週</button>
+    <button type="button" data-a="delete">削除</button>
+    <button type="button" class="x" data-a="clear" aria-label="選択をやめる（Esc）"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+  </div>
+</div>
+
+<!-- Lucian UX/UI Prompt #093 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#093 -->
+<!-- 変更点：チェックリストの部品からは「全部終わったときの演出」（下からせり上がる完了の板・バッジ・紙吹雪・読み上げ）だけを使う。
+     チェックリストの部分は元の版の行（#014）を使うため使わない。今日やるタスク（予定日・期限が今日まで）が 0 件になったときに 1 回だけ出す。
+     色を白黒に（バッジ #111111、紙吹雪は灰色 4 段）。連続日数の表示はやめる。板は画面の下に固定し、3 秒か、押すか、Esc で閉じる。
+     文字 19→20px・太さ 850→700、13→14px・600→400。 -->
+<style>
+.u093{position:fixed;inset:0;z-index:90;pointer-events:none}
+.u093[hidden]{display:none}
+.u093-win{position:absolute;left:50%;bottom:24px;width:min(360px,calc(100vw - 32px));margin-left:calc(min(360px,calc(100vw - 32px)) / -2);display:flex;flex-direction:column;align-items:center;padding:32px 24px 24px;border-radius:24px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 -24px 40px -28px var(--ux-shadow-strong);text-align:center;pointer-events:auto;cursor:pointer;transform:translateY(130%);visibility:hidden;transition:transform .6s var(--ux-spring),visibility 0s .6s}
+.u093.done .u093-win{transform:none;visibility:visible;transition:transform .7s var(--ux-spring)}
+.u093-bdg{position:relative;width:80px;height:80px;border-radius:24px;display:grid;place-items:center;background:#111111;color:#fff;transform:scale(.3) rotate(-25deg);opacity:0;transition:transform .7s var(--ux-spring) .2s,opacity .2s .2s}
+.u093.done .u093-bdg{transform:none;opacity:1}
+.u093-bdg svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.u093-bdg::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 0 rgba(17,17,17,.4);opacity:0}
+.u093.done .u093-bdg::after{animation:u093-wave 1.1s .45s var(--ux-ease)}
+@keyframes u093-wave{0%{opacity:1;box-shadow:0 0 0 0 rgba(17,17,17,.4)}100%{opacity:0;box-shadow:0 0 0 24px rgba(17,17,17,0)}}
+.u093-wt{margin:16px 0 0;font-size:20px;font-weight:700;line-height:1.3;font-feature-settings:"palt"}
+.u093-ws{margin:4px 0 0;font-size:14px;color:var(--ux-ink-3)}
+.u093-cf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.u093-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:767px){.u093-win{bottom:calc(80px + env(safe-area-inset-bottom))}}
+@media (prefers-reduced-motion: reduce){.u093-win,.u093.done .u093-win,.u093-bdg,.u093.done .u093-bdg{transition:none}.u093.done .u093-bdg::after{animation:none}}
+</style>
+<div class="u093" id="v2Win" hidden>
+  <div class="u093-win" aria-hidden="true">
+    <span class="u093-bdg"><svg viewBox="0 0 42 42"><path d="M10 22l7.5 7.5L32 14"/></svg></span>
+    <p class="u093-wt">今日のタスクはすべて完了です</p>
+    <p class="u093-ws">おつかれさまでした</p>
+  </div>
+  <canvas class="u093-cf" aria-hidden="true"></canvas>
+  <span class="u093-sr" role="status"></span>
+</div>
+
+<!-- Lucian UX/UI Prompt #085 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#085 -->
+<!-- 変更点：一覧の枠の中ではなく、画面のいちばん上で下に引っ張ったときに出す（スマホの指操作だけ）。離すとスプレッドシートと同期する。
+     丸い表示（.u085-ind）と文言（.u085-msg）だけを使い、画面全体（.content）を引っ張った分だけ下げる（元は一覧を 1.3 倍下げる）。
+     文言を日本語化（引っ張って同期／離すと同期／同期しています）。文字の太さ 700→500。キー操作の R（更新）は、キー操作一覧の r（同期）にまとめた。 -->
+<style>
+.u085{--pull:0;position:fixed;left:0;right:0;top:0;z-index:70;height:0;pointer-events:none}
+.u085-ind{position:absolute;left:50%;top:8px;width:40px;height:40px;margin-left:-20px;border-radius:50%;display:grid;place-items:center;background:var(--ux-surface);box-shadow:0 6px 16px -6px var(--ux-shadow-strong),0 0 0 1px var(--ux-line);opacity:min(1,calc(var(--pull) / 30));transform:translateY(calc(min(var(--pull),90) * 1px - 52px)) rotate(calc(var(--pull) * 3deg))}
+.u085-ind svg{width:24px;height:24px;transform:rotate(-90deg)}
+.u085-ind circle{fill:none;stroke:var(--ux-accent);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100 - min(1,var(--pull) / 70) * 82)}
+.u085-ind path{fill:var(--ux-accent);opacity:min(1,calc(var(--pull) / 70))}
+.u085.is-ready .u085-ind{background:var(--ux-accent)}
+.u085.is-ready .u085-ind circle{stroke:var(--ux-accent-ink)}
+.u085.is-ready .u085-ind path{fill:var(--ux-accent-ink)}
+.u085.is-load .u085-ind{opacity:1;transform:translateY(20px);transition:transform .4s var(--ux-spring)}
+.u085.is-load .u085-ind svg{animation:u085-spin .8s linear infinite}
+.u085.is-load .u085-ind circle{stroke-dashoffset:30;stroke:var(--ux-accent)}
+.u085.is-load .u085-ind path{opacity:0}
+.u085.is-load.is-ready .u085-ind{background:var(--ux-surface)}
+@keyframes u085-spin{to{transform:rotate(270deg)}}
+.u085-msg{position:absolute;left:0;right:0;top:56px;text-align:center;font-size:12px;font-weight:500;color:var(--ux-ink-3);opacity:min(1,calc((var(--pull) - 30) / 30));transform:translateY(calc(min(var(--pull),90) * 1px - 52px))}
+.u085.rel .u085-ind,.u085.rel .u085-msg{transition:transform .5s var(--ux-spring),opacity .3s}
+.content.v2-pulling{transform:translateY(calc(var(--pull,0) * 1px))}
+.content.v2-rel{transition:transform .5s var(--ux-spring)}
+html.v2-touch{overscroll-behavior-y:contain}
+@media (prefers-reduced-motion: reduce){.u085.is-load .u085-ind svg{animation:none}.u085.rel .u085-ind,.u085.rel .u085-msg,.content.v2-rel{transition:none}}
+</style>
+<div class="ux u085" id="v2Ptr" aria-hidden="true">
+  <span class="u085-ind"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" pathLength="100"/><path d="M12 1.6l3.4 2.6L12 6.8z"/></svg></span>
+  <span class="u085-msg">引っ張って同期</span>
+</div>
+
+<!-- 操作の一覧（自作：キー操作と指の操作を一覧で見せるだけの窓。合う部品がカタログに無いため） -->
+<style>
+.v2-help{position:fixed;inset:0;z-index:85;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.32)}
+.v2-help[hidden]{display:none}
+.v2-help-in{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:24px;border-radius:16px;background:var(--ux-surface);box-shadow:0 24px 48px -20px var(--ux-shadow-strong)}
+.v2-help h2{margin:0 0 4px;font-size:20px;font-weight:700}
+.v2-help h3{margin:24px 0 8px;font-size:14px;font-weight:700}
+.v2-help p{margin:0;font-size:14px;color:var(--ux-ink-2)}
+.v2-help dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;margin:0;font-size:14px}
+.v2-help dt{font-variant-numeric:tabular-nums;color:var(--ux-ink)}
+.v2-help dd{margin:0;color:var(--ux-ink-2)}
+.v2-help kbd{display:inline-block;min-width:24px;padding:0 4px;border-radius:6px;background:var(--ux-surface-3);font-family:inherit;font-size:12px;line-height:24px;text-align:center}
+.v2-help .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+@media (max-width:767px){#v2HelpBtn{display:none}}
+</style>
+<div class="v2-help" id="v2Help" hidden>
+  <div class="v2-help-in" role="dialog" aria-modal="true" aria-labelledby="v2HelpT" tabindex="-1">
+    <h2 id="v2HelpT">操作の一覧</h2>
+    <p>動的版です。データは元の版と同じものを使います。</p>
+    <h3>キーボード</h3>
+    <dl>
+      <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>下・上の行へ移る</dd>
+      <dt><kbd>X</kbd></dt><dd>完了にする・未完了に戻す</dd>
+      <dt><kbd>T</kbd> <kbd>W</kbd></dt><dd>明日へ・来週の月曜へ移す</dd>
+      <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>優先度を高・中・低にする</dd>
+      <dt><kbd>S</kbd></dt><dd>選ぶ（Shift＋J・K で続けて選ぶ）</dd>
+      <dt><kbd>Enter</kbd></dt><dd>詳細を開く</dd>
+      <dt><kbd>Del</kbd></dt><dd>削除する</dd>
+      <dt><kbd>Shift</kbd>＋<kbd>F10</kbd></dt><dd>メニューを開く（右クリックでも開く）</dd>
+      <dt><kbd>Ctrl</kbd>＋<kbd>Z</kbd></dt><dd>元に戻す（Ctrl＋Shift＋Z でやり直す）</dd>
+      <dt><kbd>R</kbd></dt><dd>スプレッドシートと同期する</dd>
+      <dt><kbd>Ctrl</kbd>＋<kbd>K</kbd></dt><dd>全体を検索する</dd>
+      <dt><kbd>N</kbd> <kbd>/</kbd></dt><dd>この画面で新規作成・検索欄へ</dd>
+      <dt><kbd>Esc</kbd></dt><dd>選択をやめる・閉じる</dd>
+    </dl>
+    <h3>マウス</h3>
+    <dl>
+      <dt>Ctrl＋クリック</dt><dd>1 件ずつ選ぶ</dd>
+      <dt>Shift＋クリック</dt><dd>まとめて選ぶ</dd>
+    </dl>
+    <h3>スマホ</h3>
+    <dl>
+      <dt>右へスワイプ</dt><dd>完了にする</dd>
+      <dt>左へスワイプ</dt><dd>明日へ移す</dd>
+      <dt>長押し</dt><dd>メニューを開く</dd>
+      <dt>上で下に引っ張る</dt><dd>同期する</dd>
+    </dl>
+    <div class="row"><button type="button" class="btn btn-main" id="v2HelpClose">閉じる</button><a class="btn" href="../">元の版を開く</a></div>
+  </div>
+</div>
+
+<!-- 画面の切り替え（自作：ブラウザの View Transitions を使う。動きを減らす設定のときは使わない） -->
+<style>
+::view-transition-old(root){animation:v2-out .16s var(--ux-ease) both}
+::view-transition-new(root){animation:v2-in .28s var(--ux-ease) both}
+@keyframes v2-out{to{opacity:0}}
+@keyframes v2-in{from{opacity:0;transform:translateY(8px)}}
+.u417{view-transition-name:v2-side}
+.u041{view-transition-name:v2-tabbar}
+</style>
+
+<script>
+/* ===== 動的版の操作：自作のつなぎ（部品どうしを data-tid と CustomEvent でつなぐ） ===== */
+(function () {
+  if (!window.GN || !document.body) return;
+  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (id) { return document.getElementById(id); };
+  var menu = $('v2Menu'), dock = $('v2Dock'), win = $('v2Win'), ptr = $('v2Ptr'), help = $('v2Help');
+  var sel = new Set(), anchor = null, kf = null, kbActive = false, bypass = false, suppressClick = false;
+
+  /* ---------- 日付 ---------- */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function addDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return ymd(d); }
+  function nextMonday() { var d = new Date(), w = d.getDay(); return addDays(w === 1 ? 7 : (8 - w) % 7 || 7); }
+  function moveTo(t, day) { var s = GN.splitSchedule(t.scheduled_at || ''); return day + (s.time ? ' ' + s.time : ''); }
+  function todayOpen() {
+    var td = ymd(new Date());
+    return GN.tasks().filter(function (t) { return !t.done && ((t.due && t.due.slice(0, 10) <= td) || (t.scheduled_at && t.scheduled_at.slice(0, 10) <= td)); }).length;
+  }
+
+  /* ---------- 行 ---------- */
+  function rows() { return Array.prototype.slice.call(document.querySelectorAll('li[data-tid]')).filter(function (li) { return li.offsetParent !== null; }); }
+  function rowOf(id) { return rows().filter(function (li) { return li.dataset.tid === id; })[0] || null; }
+  function nameOf(id) { var t = GN.find(id); return t ? (t.text || '無題') : ''; }
+
+  /* ---------- 並び替えの動き（FLIP）と、元に戻す・やり直す ---------- */
+  function rects() { var m = {}; rows().forEach(function (li) { m[li.dataset.tid] = li.getBoundingClientRect().top; }); return m; }
+  function play(before) {
+    if (rm || !before || !Object.keys(before).length) return;
+    rows().forEach(function (li) {
+      var top = li.getBoundingClientRect().top, b = before[li.dataset.tid];
+      if (b === undefined) li.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      else if (Math.abs(b - top) > 1) li.animate([{ transform: 'translateY(' + (b - top) + 'px)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    });
+  }
+  var undo = [], redo = [], last = { key: '', t: 0 }, depth = 0;
+  function remember(key) {
+    var now = Date.now();
+    if (key && key === last.key && now - last.t < 2000) { last.t = now; return; }
+    last = { key: key, t: now };
+    undo.push(GN.snapshot()); if (undo.length > 40) undo.shift(); redo = [];
+  }
+  function after(before, open0, done) {
+    requestAnimationFrame(function () {
+      play(before);
+      if (done && open0 > 0 && todayOpen() === 0) celebrate();
+    });
+  }
+  ['toggleTask', 'updateTask', 'removeTask', 'addTask', 'arrangeProjects'].forEach(function (name) {
+    var f = GN[name];
+    if (typeof f !== 'function') return;
+    GN[name] = function () {
+      if (depth) return f.apply(GN, arguments);
+      depth++;
+      var before = rects(), open0 = todayOpen();
+      try {
+        remember(name === 'updateTask' ? 'u:' + arguments[0] : '');
+        return f.apply(GN, arguments);
+      } finally {
+        depth--;
+        after(before, open0, name === 'toggleTask' && arguments[1] === true);
+      }
+    };
+  });
+  /* 他の端末の変更が届いたら、元に戻す履歴は捨てる（他の人・他の端末の変更まで戻さないため） */
+  var applyRemote = GN.applyRemote;
+  GN.applyRemote = function (r) { var ch = applyRemote.call(GN, r); if (ch) { undo = []; redo = []; } return ch; };
+  function batch(fn, done) {
+    depth++;
+    var before = rects(), open0 = todayOpen();
+    undo.push(GN.snapshot()); if (undo.length > 40) undo.shift(); redo = []; last = { key: '', t: 0 };
+    try { fn(); } finally { depth--; after(before, open0, done); }
+  }
+  function undoStep(back) {
+    var from = back ? undo : redo, to = back ? redo : undo;
+    if (!from.length) { GN.emit('gn:toast', { msg: back ? '元に戻せる操作はありません' : 'やり直せる操作はありません' }); return; }
+    var before = rects();
+    to.push(GN.snapshot());
+    depth++; try { GN.restore(from.pop()); } finally { depth--; }
+    last = { key: '', t: 0 };
+    requestAnimationFrame(function () { play(before); });
+    GN.emit('gn:toast', { msg: back ? '元に戻しました' : 'やり直しました' });
+  }
+
+  /* ---------- まとめて操作 ---------- */
+  function targets(id) { return id && !sel.has(id) ? [id] : (sel.size ? Array.from(sel) : (id ? [id] : [])); }
+  function act(kind, ids, arg) {
+    ids = ids.filter(function (id) { return GN.find(id); });
+    if (!ids.length) return;
+    var snap = GN.snapshot(), one = ids.length === 1 ? '「' + nameOf(ids[0]) + '」' : ids.length + ' 件', msg = '';
+    if (kind === 'delete' && ids.length === 1) { document.dispatchEvent(new CustomEvent('gn:ask-delete', { detail: { kind: 'task', id: ids[0] } })); return; }
+    var allDone = ids.every(function (id) { return GN.find(id).done; });
+    batch(function () {
+      ids.forEach(function (id) {
+        var t = GN.find(id);
+        if (kind === 'done') GN.toggleTask(id, !allDone);
+        else if (kind === 'tomorrow') GN.updateTask(id, { scheduled_at: moveTo(t, addDays(1)) });
+        else if (kind === 'week') GN.updateTask(id, { scheduled_at: moveTo(t, nextMonday()) });
+        else if (kind === 'p') GN.updateTask(id, { priority: arg });
+        else if (kind === 'delete') GN.removeTask(id);
+      });
+    }, kind === 'done' && !allDone);
+    msg = kind === 'done' ? one + 'を' + (allDone ? '未完了に戻しました' : '完了にしました')
+      : kind === 'tomorrow' ? one + 'を明日へ移しました'
+      : kind === 'week' ? one + 'を来週の月曜へ移しました'
+      : kind === 'p' ? one + 'の優先度を' + arg + 'にしました'
+      : one + 'を削除しました';
+    if (kind === 'delete' || kind === 'done') { ids.forEach(function (id) { sel.delete(id); }); }
+    GN.emit('gn:toast', { msg: msg, undo: function () { GN.restore(snap); } });
+    decorate();
+  }
+
+  /* ---------- 選択と、キー操作の目印 ---------- */
+  function toggleSel(id, on) { if (on === undefined) on = !sel.has(id); if (on) sel.add(id); else sel.delete(id); anchor = id; decorate(); }
+  function clearSel() { if (!sel.size) return false; sel.clear(); anchor = null; decorate(); return true; }
+  var dockOn = false;
+  function decorate() {
+    var live = {};
+    GN.tasks().forEach(function (t) { live[t.id] = 1; });
+    sel.forEach(function (id) { if (!live[id]) sel.delete(id); });
+    rows().forEach(function (li) {
+      var id = li.dataset.tid;
+      li.classList.toggle('v2-sel', sel.has(id));
+      li.classList.toggle('v2-kf', id === kf && kbActive);
+      var m = li.querySelector('.u014-main');
+      if (m) { if (sel.size) m.setAttribute('aria-pressed', String(sel.has(id))); else m.removeAttribute('aria-pressed'); }
+    });
+    dock.querySelector('.count').textContent = sel.size + '件';
+    document.body.classList.toggle('v2-docked', sel.size > 0);
+    if (sel.size && !dockOn) { dockOn = true; dock.hidden = false; requestAnimationFrame(function () { requestAnimationFrame(function () { dock.classList.add('active'); }); }); }
+    else if (!sel.size && dockOn) { dockOn = false; dock.classList.remove('active'); dock.hidden = true; }
+    var ad = dock.querySelector('[data-a="done"]'), ids = Array.from(sel);
+    ad.textContent = ids.length && ids.every(function (id) { var t = GN.find(id); return t && t.done; }) ? '未完了' : '完了';
+    if (kbActive && kf && (document.activeElement === document.body || !document.activeElement)) { var r = rowOf(kf), b = r && r.querySelector('.u014-main'); if (b) b.focus({ preventScroll: true }); }
+  }
+  ['gn:change', 'gn:view'].forEach(function (ev) { document.addEventListener(ev, function () { requestAnimationFrame(decorate); }); });
+  window.addEventListener('hashchange', function () { kf = null; requestAnimationFrame(decorate); });
+  document.addEventListener('focusin', function (e) {
+    var li = e.target.closest && e.target.closest('li[data-tid]');
+    if (li) { kf = li.dataset.tid; decorate(); }
+  });
+  document.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' && kbActive && !(e.target.closest && e.target.closest('li[data-tid]'))) { kbActive = false; decorate(); } });
+
+  /* クリック：Ctrl/⌘＝1件ずつ選ぶ、Shift＝まとめて選ぶ、選択中はタップで選ぶ・外す */
+  document.addEventListener('click', function (e) {
+    if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
+    if (bypass) return;
+    var main = e.target.closest && e.target.closest('li[data-tid] .u014-main');
+    if (!main) return;
+    var li = main.closest('li[data-tid]'), id = li.dataset.tid;
+    if (e.shiftKey && anchor) {
+      e.preventDefault(); e.stopPropagation();
+      var ids = rows().map(function (x) { return x.dataset.tid; }), a = ids.indexOf(anchor), b = ids.indexOf(id);
+      if (a < 0) a = b;
+      ids.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(function (x) { sel.add(x); });
+      decorate(); return;
+    }
+    if (e.ctrlKey || e.metaKey || e.shiftKey || sel.size) { e.preventDefault(); e.stopPropagation(); toggleSel(id); }
+  }, true);
+  function openRow(id) { var r = rowOf(id), b = r && r.querySelector('.u014-main'); if (!b) return; bypass = true; try { b.click(); } finally { bypass = false; } }
+
+  /* ---------- メニュー（#038） ---------- */
+  var panels = menu.querySelectorAll('.u038-p'), share = menu.querySelector('.u038-has'), back = menu.querySelector('.u038-back'), cap = menu.querySelector('.u038-cap'), target = null;
+  function items(p) { return Array.prototype.slice.call(panels[p].querySelectorAll('.u038-mi')); }
+  function fit(p) { menu.style.setProperty('--mh', (panels[p].offsetHeight + 12) + 'px'); }
+  function openMenu(id, x, y, kb) {
+    closeMenu();
+    var t = GN.find(id); if (!t) return;
+    target = id;
+    var ids = targets(id), many = ids.length > 1;
+    cap.hidden = !many; cap.textContent = many ? '選んだ ' + ids.length + ' 件' : '';
+    var allDone = ids.every(function (x) { var k = GN.find(x); return k && k.done; });
+    menu.querySelector('[data-a="done"] span').textContent = allDone ? '未完了に戻す' : '完了にする';
+    menu.querySelector('[data-a="select"] span').textContent = sel.has(id) ? '選択を外す' : '選択する';
+    menu.querySelector('[data-a="open"]').parentNode.hidden = many;
+    menu.querySelectorAll('[data-a="p"]').forEach(function (b) { b.setAttribute('aria-checked', String(!many && t.priority === b.dataset.v)); });
+    menu.classList.remove('is-sub');
+    var li = rowOf(id); if (li) li.classList.add('v2-kf');
+    fit(0);
+    var W = window.innerWidth, H = window.innerHeight, mw = 232, mh = panels[0].offsetHeight + 12;
+    var left = x + mw > W - 8 ? Math.max(8, x - mw) : x, top = y + mh > H - 8 ? Math.max(8, y - mh) : y;
+    menu.style.left = left + 'px'; menu.style.top = top + 'px';
+    menu.style.transformOrigin = (left < x ? 'right' : 'left') + ' ' + (top < y ? 'bottom' : 'top');
+    menu.classList.add('is-open');
+    if (kb) setTimeout(function () { items(0).filter(function (m) { return !m.parentNode.hidden; })[0].focus(); }, 30);
+  }
+  function sub(on, kb) {
+    menu.classList.toggle('is-sub', on);
+    share.setAttribute('aria-expanded', String(on));
+    fit(on ? 1 : 0);
+    if (kb) setTimeout(function () { (on ? back : share).focus(); }, 60);
+  }
+  function closeMenu(refocus) {
+    if (!menu.classList.contains('is-open')) return;
+    menu.classList.remove('is-open', 'is-sub');
+    share.setAttribute('aria-expanded', 'false');
+    var id = target; target = null;
+    decorate();
+    if (refocus && id) { var r = rowOf(id), b = r && r.querySelector('.u014-main'); if (b) b.focus(); }
+  }
+  [0, 1].forEach(function (p) {
+    items(p).forEach(function (m, i, arr) {
+      m.addEventListener('click', function () {
+        if (m === share) { sub(true, true); return; }
+        if (m === back) { sub(false, true); return; }
+        var id = target, a = m.dataset.a, ids = targets(id);
+        closeMenu(a !== 'delete' && a !== 'open');
+        if (!id) return;
+        if (a === 'open') openRow(id);
+        else if (a === 'select') toggleSel(id);
+        else act(a, ids, m.dataset.v);
+      });
+      m.addEventListener('keydown', function (e) {
+        var vis = arr.filter(function (x) { return !x.parentNode.hidden; }), j = vis.indexOf(m);
+        var d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+        if (d) { e.preventDefault(); vis[(j + d + vis.length) % vis.length].focus(); }
+        if (e.key === 'ArrowRight' && m === share) { e.preventDefault(); sub(true, true); }
+        if (e.key === 'ArrowLeft' && p === 1) { e.preventDefault(); sub(false, true); }
+        if (e.key === 'Tab') { e.preventDefault(); closeMenu(true); }
+      });
+    });
+  });
+  menu.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); } });
+  document.addEventListener('pointerdown', function (e) { if (menu.classList.contains('is-open') && !menu.contains(e.target)) closeMenu(false); }, true);
+  window.addEventListener('scroll', function () { closeMenu(false); }, { passive: true });
+  document.addEventListener('contextmenu', function (e) {
+    var li = e.target.closest && e.target.closest('li[data-tid]');
+    if (!li || (e.target.closest('input,textarea'))) return;
+    e.preventDefault();
+    openMenu(li.dataset.tid, e.clientX, e.clientY, false);
+  });
+
+  /* ---------- 指の操作：スワイプ（#071）と長押し ---------- */
+  var ICON_DONE = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', ICON_NEXT = '<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>';
+  var sw = null, lp = 0;
+  function surface(el) {
+    for (var e = el.parentElement; e; e = e.parentElement) { var c = getComputedStyle(e).backgroundColor; if (c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)) return c; }
+    return '';
+  }
+  function bg(li) {
+    if (li._bg) return li._bg;
+    var ul = li.parentNode, s = document.createElement('span'); s.className = 'v2-swbg'; s.setAttribute('aria-hidden', 'true');
+    var t = GN.find(li.dataset.tid);
+    s.innerHTML = '<i class="r">' + ICON_DONE + (t && t.done ? '未完了' : '完了') + '</i><i class="l">明日へ' + ICON_NEXT + '</i>';
+    if (getComputedStyle(ul).position === 'static') ul.style.position = 'relative';
+    s.style.top = (li.offsetTop + 4) + 'px'; s.style.height = (li.offsetHeight - 8) + 'px';
+    ul.insertBefore(s, ul.firstChild);
+    li.style.setProperty('--v2-bg', surface(li));
+    li._bg = s; return s;
+  }
+  function unbg(li) { if (li._bg) { li._bg.remove(); li._bg = null; } }
+  document.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' || sw) return;
+    var li = e.target.closest && e.target.closest('li[data-tid]');
+    if (!li || e.target.closest('input:not([type="checkbox"]),textarea,select')) return;
+    sw = { li: li, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, dx: 0 };
+    clearTimeout(lp);
+    lp = setTimeout(function () {
+      if (sw && !sw.on) { var s = sw; sw = null; suppressClick = true; setTimeout(function () { suppressClick = false; }, 600); if (navigator.vibrate) navigator.vibrate(8); openMenu(s.li.dataset.tid, s.x, s.y, false); }
+    }, 480);
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!sw || e.pointerId !== sw.id) return;
+    var dx = e.clientX - sw.x, dy = e.clientY - sw.y, li = sw.li;
+    if (!sw.on) {
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) clearTimeout(lp);
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.4) { sw.on = true; bg(li); li.classList.add('v2-drag'); }
+      else if (Math.abs(dy) > 12) { sw = null; return; }
+    }
+    if (!sw.on) return;
+    e.preventDefault();
+    var w = li.offsetWidth, lim = w * 0.32, x = Math.abs(dx) > w * 0.6 ? (dx > 0 ? 1 : -1) * (w * 0.6 + (Math.abs(dx) - w * 0.6) * 0.3) : dx;
+    sw.dx = dx;
+    li.style.setProperty('--sx', x + 'px');
+    var g = bg(li); g.dataset.dir = dx > 0 ? 'r' : 'l';
+    li.classList.toggle('v2-arm', Math.abs(dx) > lim); g.classList.toggle('arm', Math.abs(dx) > lim);
+  }, { passive: false });
+  function swEnd(e) {
+    clearTimeout(lp);
+    if (!sw || (e && e.pointerId !== sw.id)) return;
+    var s = sw; sw = null;
+    if (!s.on) return;
+    var li = s.li, armed = li.classList.contains('v2-arm') && e && e.type === 'pointerup';
+    suppressClick = true; setTimeout(function () { suppressClick = false; }, 400);
+    li.classList.remove('v2-drag');
+    if (!armed) { li.style.setProperty('--sx', '0px'); li.classList.remove('v2-arm'); li.classList.add('v2-fly'); setTimeout(function () { li.classList.remove('v2-fly'); unbg(li); }, rm ? 0 : 450); return; }
+    li.classList.add('v2-fly');
+    li.style.setProperty('--sx', (s.dx > 0 ? 110 : -110) + '%');
+    var id = li.dataset.tid;
+    setTimeout(function () { unbg(li); act(s.dx > 0 ? 'done' : 'tomorrow', [id]); if (li.isConnected) { li.classList.remove('v2-fly', 'v2-arm'); li.style.setProperty('--sx', '0px'); } }, rm ? 0 : 200);
+  }
+  document.addEventListener('pointerup', swEnd);
+  document.addEventListener('pointercancel', swEnd);
+
+  /* ---------- 引っ張って同期（#085） ---------- */
+  var content = document.querySelector('.content'), py = null, pull = 0, busy = false;
+  function setPull(p) {
+    pull = p;
+    ptr.style.setProperty('--pull', p.toFixed(1)); content.style.setProperty('--pull', (p * 0.6).toFixed(1));
+    ptr.classList.toggle('is-ready', p >= 70);
+    if (!busy) ptr.querySelector('.u085-msg').textContent = p >= 70 ? '離すと同期' : '引っ張って同期';
+  }
+  function syncNow() {
+    if (busy) return;
+    var s = GNSheet.info();
+    if (!s.on) { GN.emit('gn:toast', { msg: 'スプレッドシートに未接続です' }); return; }
+    busy = true;
+    ptr.classList.add('rel', 'is-load'); setPull(70); ptr.querySelector('.u085-msg').textContent = '同期しています';
+    var t0 = Date.now();
+    Promise.resolve(GNSheet.syncNow()).then(function () {
+      setTimeout(function () {
+        busy = false; ptr.classList.remove('is-load'); setPull(0);
+        var st = GNSheet.info().state;
+        GN.emit('gn:toast', { msg: st === 'error' ? '同期できませんでした' : '同期しました' });
+      }, Math.max(0, 600 - (Date.now() - t0)));
+    });
+  }
+  if ('ontouchstart' in window) document.documentElement.classList.add('v2-touch');
+  document.addEventListener('touchstart', function (e) {
+    if (busy || window.scrollY > 0 || e.touches.length > 1) { py = null; return; }
+    if (e.target.closest('.u273,.u436,.u038-menu,.v2-help,textarea,input,select,[role="dialog"],.u041') || (window.GNFind && GNFind.isOpen())) { py = null; return; }
+    py = e.touches[0].clientY; ptr.classList.remove('rel'); content.classList.remove('v2-rel');
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (py === null || (sw && sw.on)) return;
+    var d = e.touches[0].clientY - py;
+    if (d <= 0 || window.scrollY > 0) { if (pull) setPull(0); return; }
+    e.preventDefault();
+    clearTimeout(lp);
+    content.classList.add('v2-pulling');
+    setPull(120 * (1 - Math.exp(-d / 140)));
+  }, { passive: false });
+  document.addEventListener('touchend', function () {
+    if (py === null) return;
+    py = null;
+    ptr.classList.add('rel'); content.classList.add('v2-rel');
+    var go = pull >= 70;
+    setPull(0);
+    setTimeout(function () { content.classList.remove('v2-pulling', 'v2-rel'); }, 500);
+    if (go) syncNow();
+  });
+
+  /* ---------- 全部終わったときの演出（#093） ---------- */
+  var cv = win.querySelector('canvas'), wtimer = 0, raf = 0;
+  var COLORS = ['#111111', '#4A4A4A', '#8A8A8A', '#C8C8C8'];
+  function confetti() {
+    if (rm) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    var c = cv.getContext('2d'), ps = [], box = win.querySelector('.u093-win').getBoundingClientRect(), oy = box.top + 24 || H - 200;
+    for (var i = 0; i < 90; i++) {
+      var a = -Math.PI / 2 + (Math.random() - 0.5) * 1.9, v = 380 + Math.random() * 420;
+      ps.push({ x: W / 2 + (Math.random() - 0.5) * 40, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6, vr: (Math.random() - 0.5) * 14, w: 5 + Math.random() * 5, h: 8 + Math.random() * 6, col: COLORS[i % COLORS.length], t: 0, life: 1.6 + Math.random() * 0.9 });
+    }
+    var t0 = performance.now();
+    cancelAnimationFrame(raf);
+    (function f(now) {
+      var dt = Math.min(0.033, (now - t0) / 1000), alive = 0; t0 = now;
+      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+      ps.forEach(function (p) {
+        p.t += dt;
+        if (p.t > p.life || p.y > H + 20) return;
+        alive++;
+        p.vy += 900 * dt; p.vx *= 0.985; p.vy *= 0.985;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+        c.save(); c.translate(p.x, p.y); c.rotate(p.r);
+        c.globalAlpha = Math.min(1, (p.life - p.t) / 0.4);
+        c.scale(1, Math.cos(p.t * 9 + p.w));
+        c.fillStyle = p.col; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        c.restore();
+      });
+      if (alive) raf = requestAnimationFrame(f); else c.clearRect(0, 0, W, H);
+    })(t0);
+  }
+  function hideWin() { clearTimeout(wtimer); win.classList.remove('done'); setTimeout(function () { if (!win.classList.contains('done')) win.hidden = true; }, rm ? 0 : 600); }
+  function celebrate() {
+    clearTimeout(wtimer);
+    win.hidden = false;
+    win.querySelector('.u093-sr').textContent = '今日のタスクはすべて完了です';
+    requestAnimationFrame(function () { requestAnimationFrame(function () { win.classList.add('done'); confetti(); }); });
+    wtimer = setTimeout(hideWin, 3200);
+  }
+  win.querySelector('.u093-win').addEventListener('click', hideWin);
+
+  /* ---------- 操作の一覧 ---------- */
+  var helpFrom = null;
+  function openHelp() { helpFrom = document.activeElement; help.hidden = false; help.querySelector('[role="dialog"]').focus(); }
+  function closeHelp() { help.hidden = true; if (helpFrom && helpFrom.focus) helpFrom.focus(); }
+  $('v2HelpClose').addEventListener('click', closeHelp);
+  help.addEventListener('click', function (e) { if (e.target === help) closeHelp(); });
+  help.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeHelp(); }
+    if (e.key === 'Tab') { var f = help.querySelectorAll('button,a'), a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
+  });
+  var acts = document.querySelector('.top .acts'), hb = document.createElement('button');
+  hb.type = 'button'; hb.className = 'icon-q'; hb.id = 'v2HelpBtn'; hb.setAttribute('aria-label', '操作の一覧（?）'); hb.title = '操作の一覧（?）';
+  hb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 16.9v.1"/></svg>';
+  hb.addEventListener('click', openHelp);
+  if (acts) acts.insertBefore(hb, acts.firstChild);
+  /* スマホは見出しが狭いので、下のタブの「その他」に入れる */
+  var more = document.querySelector('.u041-more');
+  if (more) {
+    var ml = document.createElement('li'), ma = document.createElement('a');
+    ma.href = '#'; ma.textContent = '操作の一覧';
+    ma.addEventListener('click', function (e) {
+      e.preventDefault(); more.hidden = true;
+      var mb = document.querySelector('.u041-tab[data-v="more"]'); if (mb) mb.setAttribute('aria-expanded', 'false');
+      openHelp();
+    });
+    ml.appendChild(ma); more.appendChild(ml);
+  }
+
+  /* ---------- キーボード ---------- */
+  function typing(a) {
+    if (!a) return false;
+    if (a.isContentEditable || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT') return true;
+    return a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset)$/i.test(a.type);
+  }
+  function blocked() { return !help.hidden || menu.classList.contains('is-open') || (window.GNFind && GNFind.isOpen()) || document.querySelector('.u273.is-open, .u436:not([hidden]), .u061.is-open'); }
+  function moveKf(d, extend) {
+    var list = rows(); if (!list.length) return;
+    var ids = list.map(function (li) { return li.dataset.tid; }), i = ids.indexOf(kf);
+    i = i < 0 ? (d > 0 ? 0 : ids.length - 1) : Math.max(0, Math.min(ids.length - 1, i + d));
+    kf = ids[i]; kbActive = true;
+    if (extend) { sel.add(kf); if (anchor === null) anchor = kf; }
+    var b = list[i].querySelector('.u014-main');
+    if (b) { b.focus({ preventScroll: true }); list[i].scrollIntoView({ block: 'nearest', behavior: rm ? 'auto' : 'smooth' }); }
+    decorate();
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.isComposing) return;
+    var a = document.activeElement, k = e.key;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'z' || k === 'Z' || k === 'y' || k === 'Y')) {
+      if (typing(a) || blocked()) return;
+      e.preventDefault(); undoStep(!(k === 'y' || k === 'Y' || e.shiftKey)); return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey || typing(a) || blocked()) return;
+    if (k === '?') { e.preventDefault(); openHelp(); return; }
+    if (k === 'Escape') { if (clearSel()) e.preventDefault(); return; }
+    var inRow = a && a.closest && a.closest('li[data-tid]');
+    if (k === 'j' || k === 'J' || (k === 'ArrowDown' && inRow)) { e.preventDefault(); moveKf(1, e.shiftKey); return; }
+    if (k === 'k' || k === 'K' || (k === 'ArrowUp' && inRow)) { e.preventDefault(); moveKf(-1, e.shiftKey); return; }
+    if (k === 'r' || k === 'R') { e.preventDefault(); syncNow(); return; }
+    var id = inRow ? inRow.dataset.tid : (kbActive ? kf : null);
+    if (!id && !sel.size) return;
+    if ((k === 'F10' && e.shiftKey) || k === 'ContextMenu') {
+      if (!id) return;
+      e.preventDefault(); var r = rowOf(id); if (!r) return; var rc = r.getBoundingClientRect(); openMenu(id, rc.left + 48, rc.top + rc.height - 4, true); return;
+    }
+    var map = { x: 'done', X: 'done', t: 'tomorrow', T: 'tomorrow', w: 'week', W: 'week', Delete: 'delete', Backspace: 'delete', '1': 'p', '2': 'p', '3': 'p' };
+    if (k === 's' || k === 'S') { if (id) { e.preventDefault(); toggleSel(id); } return; }
+    if (k === 'e' || k === 'E') { if (id) { e.preventDefault(); openRow(id); } return; }
+    if (map[k]) {
+      e.preventDefault();
+      act(map[k], targets(id), { '1': '高', '2': '中', '3': '低' }[k]);
+    }
+  });
+
+  /* 帯のボタン */
+  dock.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.a === 'clear') { clearSel(); return; }
+    act(b.dataset.a, Array.from(sel));
+  });
+
+  /* ---------- 画面の切り替えの動き ---------- */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.u417 a[href^="#"], .u041 a[href^="#"]');
+    if (!a || rm || !document.startViewTransition || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var h = a.getAttribute('href');
+    if (h === location.hash || (h === '#today' && !location.hash)) return;
+    e.preventDefault();
+    clearSel();
+    document.startViewTransition(function () {
+      return new Promise(function (res) {
+        window.addEventListener('hashchange', function once() { window.removeEventListener('hashchange', once); requestAnimationFrame(res); });
+        location.hash = h;
+        setTimeout(res, 300);
+      });
+    });
+  });
+
+  /* 初めて開いたときの案内 */
+  try {
+    if (!localStorage.getItem('gyomu-note.v2hint')) {
+      localStorage.setItem('gyomu-note.v2hint', '1');
+      setTimeout(function () { GN.emit('gn:toast', { msg: '動的版です。? で操作の一覧' }); }, 800);
+    }
+  } catch (err) {}
+  window.GNV2 = { act: act, select: toggleSel, clear: clearSel, undo: function () { undoStep(true); }, redo: function () { undoStep(false); }, celebrate: celebrate, sync: syncNow, help: openHelp, menu: openMenu };
+  decorate();
+})();
+</script>

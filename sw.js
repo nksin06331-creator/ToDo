@@ -1,8 +1,8 @@
 /* 業務ノート：オフラインでも開けるようにするための仕組み（Service Worker）
    ・画面のファイルは「まずネット、だめなら保存してある版」で出す。更新はすぐ反映される
    ・スプレッドシートとの同期（script.google.com など）には手を出さない */
-var CACHE = 'gyomu-note-v1';
-var FILES = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+var CACHE = 'gyomu-note-v2';
+var FILES = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './v2/', './v2/index.html', './v2/manifest.json'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
@@ -22,7 +22,7 @@ self.addEventListener('fetch', function (e) {
     return res;
   }).catch(function () {
     return caches.match(req, { ignoreSearch: true }).then(function (hit) {
-      return hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined);
+      return hit || (req.mode === 'navigate' ? caches.match(url.pathname.indexOf('/v2/') >= 0 ? './v2/index.html' : './index.html') : undefined);
     });
   }));
 });
