@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="gn-build" content="0e9a10b16bdd">
+<meta name="gn-build" content="d199669fc800">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>業務ノート</title>
 <style>/* THEME-PALETTE */
@@ -316,16 +316,47 @@ a.btn{text-decoration:none}
 .ai-lead{margin:0 0 8px;font-size:12px;line-height:1.6;color:var(--text-muted)}
 .ai-day{margin:16px 0 0}
 .ai-slot{margin:16px 0 8px;font-size:12px;font-weight:500;color:var(--text-sub);font-variant-numeric:tabular-nums}
-.ai-it{display:flex;gap:12px;padding:12px;margin-bottom:12px;border:1px solid var(--inner-edge);border-radius:12px;background:var(--glass)}
+.ai-it{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;margin-bottom:8px;padding:4px 8px 4px 4px;border:1px solid var(--inner-edge);border-radius:12px;background:var(--glass)}
 .ai-it.is-new{border-left:4px solid var(--text)}
-.ai-it .bd{flex:1;min-width:0}
-.ai-it .hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.ai-row{display:flex;align-items:center;gap:8px;min-width:0;min-height:52px;padding:4px 8px;border:0;border-radius:8px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.ai-row:hover{background:var(--inner)}
+.ai-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .ai-it .kd{flex:none;padding:0 8px;border-radius:999px;font-size:12px;line-height:24px;background:var(--inner);color:var(--text-sub)}
-.ai-it .ti{font-size:14px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
-.ai-it .tx{margin:4px 0 0;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-.ai-it .ft{margin-top:4px;font-size:12px;line-height:1.4;color:var(--text-muted)}
-.ai-it .ok{flex:none;align-self:flex-start}
-.ai-it .st{flex:none;align-self:flex-start;padding:0 8px;font-size:12px;line-height:24px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--inner-edge);color:var(--text-sub)}
+.ai-tt{flex:1;min-width:0;display:flex;flex-direction:column}
+.ai-it .ti{font-size:14px;font-weight:700;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-it.is-open .ti{white-space:normal;overflow-wrap:anywhere}
+.ai-tt .sm{font-size:12px;line-height:1.4;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-it.is-open .ai-tt .sm{display:none}
+.ai-ch{flex:none;display:flex;gap:4px}
+.ai-ch i{font-style:normal;font-size:12px;line-height:20px;padding:0 8px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--inner-edge);color:var(--text-sub);white-space:nowrap}
+.ai-cv{flex:none;width:16px;height:16px;fill:none;stroke:var(--text-muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--ux-ease)}
+.ai-it.is-open .ai-cv{transform:rotate(180deg)}
+.ai-body{grid-column:1 / -1;display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ux-ease)}
+.ai-it.is-open .ai-body{grid-template-rows:1fr}
+.ai-body > div{overflow:hidden;min-height:0;padding:0 8px}
+.ai-it.is-open .ai-body > div{padding:4px 8px 12px}
+.ai-it .ft{margin-top:12px;font-size:12px;line-height:1.4;color:var(--text-muted)}
+.ai-none{color:var(--text-muted)}
+.ai-it .st{flex:none;padding:0 8px;font-size:12px;line-height:24px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--inner-edge);color:var(--text-sub)}
+/* 「確認した」：押すと丸がはずんで、チェックが描かれ、緑の「確認済み」になる */
+.ai-ok{flex:none;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border:0;border-radius:999px;background:var(--inner);color:var(--text);font:inherit;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .25s,color .25s,transform .2s}
+.ai-ok:hover{background:var(--inner-edge)}
+.ai-ok:active{transform:scale(.94)}
+.ai-ok:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ai-ok svg{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--text-muted);fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:background-color .25s,box-shadow .25s}
+.ai-ok .ck{stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .3s .08s ease}
+.ai-ok.is-on{background:transparent;color:var(--grn,#2B8A3E)}
+.ai-ok.is-on svg{background:var(--grn,#2B8A3E);box-shadow:none;stroke:#fff}
+.ai-ok.is-on .ck{stroke-dashoffset:0}
+.ai-ok.is-pop svg{animation:ai-pop .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes ai-pop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+html.gn-rm .ai-ok,html.gn-rm .ai-ok svg,html.gn-rm .ai-ok .ck,html.gn-rm .ai-body,html.gn-rm .ai-cv{transition:none}
+html.gn-rm .ai-ok.is-pop svg{animation:none}
+@media (max-width:767px){
+  .ai-it{grid-template-columns:minmax(0,1fr) auto;padding:4px}
+  .ai-ch{display:none}
+  .ai-ok{padding:0 12px}
+}
 .ai-more{display:block;margin:12px auto 0}
 .ai-sum{display:flex;flex-direction:column;gap:4px;margin-bottom:16px}
 .ai-sum a{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--inner-edge);border-left:4px solid var(--text);border-radius:12px;background:var(--glass);color:var(--text);text-decoration:none;font-size:14px}
@@ -2438,6 +2469,142 @@ html.gn-rm .u435-pb{display:none}
 })();
 </script>
 
+<style>
+/* ===== AIメモの中身の表示（GNRich）：自作。AI が「内容」に決まった書き方で書いたものを、表・リンクのカード・提案ボタンなどにして出す ===== */
+.rich{font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.rich > * + *{margin-top:8px}
+.rich p{margin:0}
+.rich h4{margin:12px 0 0;font-size:14px;font-weight:700;line-height:1.4}
+.rich ul,.rich ol{margin:0;padding-left:20px}
+.rich li + li{margin-top:4px}
+.rich b{font-weight:700}
+.rich a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.rich-tw{overflow-x:auto;border-radius:12px;box-shadow:inset 0 0 0 1px var(--inner-edge)}
+.rich table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}
+.rich th,.rich td{padding:8px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--inner-edge);white-space:nowrap}
+.rich td{white-space:normal;min-width:72px}
+.rich th{font-size:12px;font-weight:500;color:var(--text-sub);background:var(--inner)}
+.rich tr:last-child td{border-bottom:0}
+.rich-card{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border-radius:12px;background:var(--inner);color:var(--text);text-decoration:none!important}
+.rich-card:hover{background:var(--inner-edge)}
+.rich-card i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--glass);font-style:normal;font-size:12px;font-weight:700;color:var(--text-sub)}
+.rich-card span{min-width:0;display:flex;flex-direction:column}
+.rich-card b{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.rich-card small{font-size:12px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rich-chk{list-style:none;padding-left:0!important}
+.rich-chk label{display:flex;align-items:flex-start;gap:8px;min-height:32px;cursor:pointer}
+.rich-chk input{flex:none;width:18px;height:18px;margin:3px 0 0;accent-color:var(--accent)}
+.rich-chk input:checked + span{color:var(--text-muted);text-decoration:line-through}
+.rich-prop{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 12px;border-radius:12px;border:1px dashed var(--ux-line-2)}
+.rich-prop .pk{flex:none;padding:0 8px;border-radius:999px;font-size:12px;line-height:24px;background:var(--inner);color:var(--text-sub)}
+.rich-prop .pt{flex:1;min-width:0}
+.rich-prop .pt b{display:block;font-weight:500}
+.rich-prop .pt small{display:block;font-size:12px;color:var(--text-muted)}
+.rich-prop button{flex:none;height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:transform .2s}
+.rich-prop button:active{transform:scale(.94)}
+.rich-prop.is-done{border-style:solid;border-color:transparent;background:var(--inner)}
+.rich-prop.is-done button{background:none;color:var(--grn,#2B8A3E);box-shadow:inset 0 0 0 1px var(--inner-edge)}
+@media (max-width:767px){.rich-prop{flex-wrap:wrap}.rich-prop .pt{flex-basis:calc(100% - 80px)}.rich-prop button{height:44px;margin-left:auto}}
+</style>
+<script>
+window.GNRich = (function () {
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var URLRE = /https?:\/\/[^\s<>()「」、。]+/g;
+  /* 文の中の太字と URL */
+  function inline(t) {
+    var out = '', last = 0; t = String(t);
+    t.replace(URLRE, function (u, i) { out += bold(esc(t.slice(last, i))) + '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(short(u)) + '</a>'; last = i + u.length; return u; });
+    return out + bold(esc(t.slice(last)));
+  }
+  function bold(h) { return h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); }
+  function short(u) { try { var x = new URL(u); return x.hostname.replace(/^www\./, '') + (x.pathname.length > 1 ? x.pathname.slice(0, 24) + (x.pathname.length > 24 ? '…' : '') : ''); } catch (e) { return u; } }
+  /* リンクの種類（カードの印と説明） */
+  function kindOf(u) {
+    var h = ''; try { h = new URL(u).hostname; } catch (e) {}
+    if (/docs\.google\.com\/document/.test(u)) return ['Doc', 'Google ドキュメント'];
+    if (/docs\.google\.com\/spreadsheets/.test(u)) return ['表', 'Google スプレッドシート'];
+    if (/docs\.google\.com\/presentation/.test(u)) return ['ス', 'Google スライド'];
+    if (/drive\.google\.com/.test(h)) return ['ド', 'Google ドライブ'];
+    if (/calendar\.google\.com/.test(h)) return ['予', 'Google カレンダー'];
+    if (/notion\.(so|site)$/.test(h)) return ['N', 'Notion'];
+    if (/github\.com$/.test(h)) return ['GH', 'GitHub'];
+    if (/youtube\.com$|youtu\.be$/.test(h)) return ['動', 'YouTube'];
+    return ['URL', h.replace(/^www\./, '')];
+  }
+  function card(u, label) {
+    var k = kindOf(u);
+    return '<a class="rich-card" href="' + esc(u) + '" target="_blank" rel="noopener"><i aria-hidden="true">' + esc(k[0]) + '</i><span><b>' + esc(label || k[1]) + '</b><small>' + esc(label ? k[1] + '・' + short(u) : short(u)) + '</small></span></a>';
+  }
+  function cells(line) { return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); }); }
+  /* 中身を HTML にする。ctx.id はメモの id（チェックと提案の「追加済み」を覚えるのに使う） */
+  function render(body, ctx) {
+    ctx = ctx || {};
+    var lines = String(body || '').replace(/\r/g, '').split('\n'), html = [], i = 0, n = 0;
+    while (i < lines.length) {
+      var L = lines[i], t = L.trim();
+      if (!t) { i++; continue; }
+      /* 表 */
+      if (/^\|.*\|$/.test(t)) {
+        var rows = [];
+        while (i < lines.length && /^\|.*\|$/.test(lines[i].trim())) { var r = lines[i].trim(); if (!/^\|[\s:|-]+\|$/.test(r)) rows.push(cells(r)); i++; }
+        var head = rows.shift() || [];
+        html.push('<div class="rich-tw"><table><thead><tr>' + head.map(function (c) { return '<th>' + inline(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          rows.map(function (r) { return '<tr>' + head.map(function (_, k) { return '<td>' + inline(r[k] || '') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>');
+        continue;
+      }
+      /* 見出し */
+      var m = t.match(/^#{1,4}\s+(.+)$/);
+      if (m) { html.push('<h4>' + inline(m[1]) + '</h4>'); i++; continue; }
+      /* 提案（タスク・予定） */
+      m = t.match(/^[-・*]?\s*\[(タスク|予定|案件)\]\s*(.+)$/);
+      if (m) {
+        var key = 'p' + (n++), done = ctx.done && ctx.done[key];
+        var p = window.GNParse ? GNParse.parse(m[2], {}) : { text: m[2] }, lab = window.GNParse ? GNParse.labels(p) : [];
+        html.push('<div class="rich-prop' + (done ? ' is-done' : '') + '" data-kind="' + m[1] + '" data-text="' + esc(m[2]) + '" data-key="' + key + '"><span class="pk">' + m[1] + '</span><span class="pt"><b>' + esc(p.text || m[2]) + '</b><small>' + esc(lab.join('・')) + '</small></span><button type="button">' + (done ? '追加済み' : (m[1] === '予定' ? '予定に追加' : 'タスクに追加')) + '</button></div>');
+        i++; continue;
+      }
+      /* チェックリスト */
+      if (/^[-*]\s*\[( |x|X)\]\s+/.test(t)) {
+        var items = [];
+        while (i < lines.length && /^[-*]\s*\[( |x|X)\]\s+/.test(lines[i].trim())) {
+          var mm = lines[i].trim().match(/^[-*]\s*\[( |x|X)\]\s+(.+)$/), ck = 'c' + (n++);
+          var on = ctx.checks && ck in ctx.checks ? ctx.checks[ck] : mm[1] !== ' ';
+          items.push('<li><label><input type="checkbox" data-key="' + ck + '"' + (on ? ' checked' : '') + '><span>' + inline(mm[2]) + '</span></label></li>'); i++;
+        }
+        html.push('<ul class="rich-chk">' + items.join('') + '</ul>'); continue;
+      }
+      /* 箇条書き・番号 */
+      if (/^([-・*]|\d+[.)．])\s*/.test(t) && !/^\d+[.)．]\d/.test(t)) {
+        var ol = /^\d/.test(t), li = [];
+        while (i < lines.length) { var x = lines[i].trim(); if (!x || !(ol ? /^\d+[.)．]\s*/ : /^[-・*]\s*/).test(x) || /^[-*]\s*\[/.test(x)) break; li.push('<li>' + inline(x.replace(ol ? /^\d+[.)．]\s*/ : /^[-・*]\s*/, '')) + '</li>'); i++; }
+        html.push(ol ? '<ol>' + li.join('') + '</ol>' : '<ul>' + li.join('') + '</ul>'); continue;
+      }
+      /* URL だけの行（「名前 URL」も）→ カード */
+      m = t.match(/^(.*?)\s*(https?:\/\/\S+)$/);
+      if (m && !URLRE.test(m[1])) { URLRE.lastIndex = 0; html.push(card(m[2], m[1].replace(/[:：]\s*$/, '').trim())); i++; continue; }
+      URLRE.lastIndex = 0;
+      /* ふつうの段落（続く行はまとめる） */
+      var para = [];
+      while (i < lines.length && lines[i].trim() && !/^(\||#{1,4}\s|[-・*]\s*|\d+[.)．]\s)/.test(lines[i].trim()) && !/^\s*https?:\/\//.test(lines[i])) { para.push(inline(lines[i].trim())); i++; }
+      if (!para.length) { para.push(inline(t)); i++; }
+      html.push('<p>' + para.join('<br>') + '</p>');
+    }
+    return html.join('');
+  }
+  /* 一覧で出す 1 行の要約と、入っているものの数 */
+  function summary(body) {
+    var s = String(body || ''), first = '';
+    s.split('\n').some(function (l) { var t = l.trim(); if (!t || /^\|/.test(t) || /^#{1,4}\s/.test(t) || /^\|?[\s:|-]+\|?$/.test(t)) return false; first = t.replace(/^[-・*]\s*(\[[^\]]*\]\s*)?/, '').replace(/^\d+[.)．]\s*/, '').replace(/\*\*/g, '').replace(URLRE, '').trim(); URLRE.lastIndex = 0; return !!first; });
+    var props = (s.match(/^\s*[-・*]?\s*\[(タスク|予定|案件)\]/gm) || []).length;
+    var tables = (s.match(/^\s*\|[^\n]*\|\s*\n\s*\|[\s:|-]+\|/gm) || []).length;
+    var links = (s.match(URLRE) || []).length; URLRE.lastIndex = 0;
+    var chks = (s.match(/^\s*[-*]\s*\[( |x|X)\]/gm) || []).length;
+    return { text: first, props: props, tables: tables, links: links, checks: chks };
+  }
+  return { render: render, summary: summary, esc: esc };
+})();
+</script>
+
 <script>
 /* ===== ひとことで追加：文から日付・時刻・優先度・種類を読み取る：自作（部品ではない処理部分） ===== */
 window.GNParse = (function () {
@@ -3815,27 +3982,84 @@ var GNPhoto = (function () {
   var SLOT = { '朝': 0, '夕': 1 };
   document.addEventListener('gn:aif', function (e) { aiF = e.detail.key; aiDays = 14; renderAi(); });
   function aiOpen(a) { return a.kind === 'AIの作業' ? a.status !== '完了' : a.status === '未確認'; }
+  /* 一覧は 1 行（見出し・要約・入っているもの）。押すと中身が開く。中身は GNRich で表・リンクのカード・提案ボタンにする */
+  var aiExp = {}, aiHoldT = 0;
+  var AIL = 'gyomu-note.ai-local';
+  function aiLocal(id) { var all = {}; try { all = JSON.parse(localStorage.getItem(AIL) || '{}'); } catch (e) {} return all[id] || { checks: {}, done: {} }; }
+  function aiSaveLocal(id, v) { var all = {}; try { all = JSON.parse(localStorage.getItem(AIL) || '{}'); } catch (e) {} all[id] = v; try { localStorage.setItem(AIL, JSON.stringify(all)); } catch (e) {} }
+  var OKI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ck" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   function aiItem(a) {
-    var it = document.createElement('div'); it.className = 'ai-it' + (a.kind !== 'AIの作業' && a.status === '未確認' ? ' is-new' : ''); it.dataset.tip = 'ai'; it.dataset.tipId = a.id;
-    it.innerHTML = '<div class="bd"><div class="hd"><span class="kd"></span><span class="ti"></span></div><p class="tx"></p><div class="ft"></div></div>';
+    var isWork = a.kind === 'AIの作業', isNew = !isWork && a.status === '未確認';
+    var it = document.createElement('div'); it.className = 'ai-it' + (isNew ? ' is-new' : '') + (aiExp[a.id] ? ' is-open' : ''); it.dataset.aid = a.id;
+    var sm = GNRich.summary(a.body), chips = [];
+    if (sm.props) chips.push('提案 ' + sm.props); if (sm.tables) chips.push('表'); if (sm.links) chips.push('リンク ' + sm.links); if (sm.checks) chips.push('チェック ' + sm.checks);
+    it.innerHTML = '<button type="button" class="ai-row" aria-expanded="' + (aiExp[a.id] ? 'true' : 'false') + '"><span class="kd"></span><span class="ai-tt"><b class="ti"></b><small class="sm"></small></span><span class="ai-ch"></span><svg class="ai-cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      '<div class="ai-body"><div><div class="rich"></div><div class="ft"></div></div></div>';
     it.querySelector('.kd').textContent = a.kind || 'メモ';
-    it.querySelector('.ti').textContent = a.title;
-    var tx = it.querySelector('.tx'); if (a.body) tx.textContent = a.body; else tx.remove();
-    it.querySelector('.ft').textContent = [a.author, a.source ? '出どころ：' + a.source : ''].filter(Boolean).join('　');
-    if (a.kind === 'AIの作業') {
+    it.querySelector('.ti').textContent = a.title || '（見出しなし）';
+    var smEl = it.querySelector('.sm'); if (sm.text && sm.text !== a.title) smEl.textContent = sm.text; else smEl.remove();
+    it.querySelector('.ai-ch').innerHTML = chips.map(function (c) { return '<i>' + GNRich.esc(c) + '</i>'; }).join('');
+    it.querySelector('.ft').textContent = [a.author, a.source ? '出どころ：' + a.source : '', a.date ? a.date.slice(5).replace('-', '/') + (a.slot ? ' ' + (a.slot === '朝' ? '朝イチ' : a.slot === '夕' ? '仕事終わり' : a.slot) : '') : ''].filter(Boolean).join('　');
+    var rich = it.querySelector('.rich'), filled = false;
+    function fill() { if (filled) return; filled = true; var loc = aiLocal(a.id); rich.innerHTML = a.body ? GNRich.render(a.body, { id: a.id, checks: loc.checks, done: loc.done }) : '<p class="ai-none">内容はありません</p>'; }
+    if (aiExp[a.id]) fill();
+    var row = it.querySelector('.ai-row'); row.dataset.tip = 'ai'; row.dataset.tipId = a.id;
+    row.addEventListener('click', function () {
+      var open = !it.classList.contains('is-open'); fill();
+      aiExp[a.id] = open; it.classList.toggle('is-open', open); row.setAttribute('aria-expanded', String(open));
+    });
+    rich.addEventListener('change', function (e) {
+      var c = e.target.closest('input[type=checkbox]'); if (!c) return;
+      var loc = aiLocal(a.id); loc.checks[c.dataset.key] = c.checked; aiSaveLocal(a.id, loc);
+    });
+    rich.addEventListener('click', function (e) {
+      var btn = e.target.closest('.rich-prop button'); if (!btn) return;
+      var pr = btn.closest('.rich-prop'); if (pr.classList.contains('is-done')) return;
+      var kind = pr.dataset.kind, txt = pr.dataset.text, r = GNParse.parse(txt, {}), snap = GN.snapshot(), lab = GNParse.labels(r);
+      aiHoldT = Date.now() + 600;
+      if (kind === '予定') {
+        var sd = (r.scheduled_at || '').slice(0, 10) || r.due || GN.ymd(new Date()), st = (r.scheduled_at || '').slice(11, 16);
+        var ev = GN.addEvent(sd); GN.updateEvent(ev.id, { title: r.text, start_at: sd + (st ? ' ' + st : '') });
+      } else GN.addTask(kind === '案件' ? '案件' : r.category, { text: r.text, priority: r.priority, scheduled_at: r.scheduled_at || '', due: r.due || '' });
+      var loc = aiLocal(a.id); loc.done[pr.dataset.key] = true; aiSaveLocal(a.id, loc);
+      pr.classList.add('is-done'); btn.textContent = '追加済み';
+      if (!document.documentElement.classList.contains('gn-rm')) pr.animate([{ transform: 'scale(.98)' }, { transform: 'scale(1.01)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+      GN.emit('gn:toast', { msg: '「' + r.text + '」を' + (kind === '予定' ? '予定' : kind === '案件' ? '案件' : 'タスク') + 'に追加しました' + (lab.length ? '（' + lab.join('・') + '）' : ''), undo: function () { var l2 = aiLocal(a.id); delete l2.done[pr.dataset.key]; aiSaveLocal(a.id, l2); GN.restore(snap); } });
+    });
+    if (isWork) {
       var st = document.createElement('span'); st.className = 'st'; st.textContent = a.status === '未確認' ? '未着手' : a.status; it.appendChild(st);
     } else {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn-q ok';
-      b.textContent = a.status === '未確認' ? '確認した' : '未確認に戻す';
-      b.setAttribute('aria-label', (a.status === '未確認' ? '確認した：' : '未確認に戻す：') + (a.title || a.kind));
-      b.addEventListener('click', function () { GN.updateAi(a.id, { status: a.status === '未確認' ? '確認済み' : '未確認' }); });
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ai-ok' + (isNew ? '' : ' is-on');
+      function lab2(on) { b.innerHTML = OKI + '<span>' + (on ? '確認済み' : '確認した') + '</span>'; b.setAttribute('aria-label', (on ? '未確認に戻す：' : '確認した：') + (a.title || a.kind)); b.setAttribute('aria-pressed', String(on)); }
+      lab2(!isNew);
+      b.addEventListener('click', function () {
+        var on = !b.classList.contains('is-on');
+        aiHoldT = Date.now() + 600;
+        GN.updateAi(a.id, { status: on ? '確認済み' : '未確認' });
+        a.status = on ? '確認済み' : '未確認';
+        b.classList.toggle('is-on', on); it.classList.toggle('is-new', !on); lab2(on);
+        var rm = document.documentElement.classList.contains('gn-rm');
+        if (on && !rm) { b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); }
+        if (on && aiF === 'new') {
+          /* 「未確認」で見ているときは、確認したものを縮めて消す */
+          if (rm) { it.remove(); } else {
+            var h = it.offsetHeight; it.style.overflow = 'hidden';
+            it.animate([{ height: h + 'px', opacity: 1, marginBottom: '12px' }, { height: h + 'px', opacity: 1, offset: .45 }, { height: '0px', opacity: 0, marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 640, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = function () { it.remove(); };
+          }
+        }
+      });
       it.appendChild(b);
     }
     return it;
   }
   function aiSort(a, b) { return a.date !== b.date ? (a.date < b.date ? 1 : -1) : (SLOT[b.slot] || 0) - (SLOT[a.slot] || 0) || (a.created_at < b.created_at ? -1 : 1); }
   function renderAi() {
-    var all = GN.ai(), box = $('aiList'); box.innerHTML = '';
+    var all = GN.ai(), box = $('aiList');
+    var counts = function () { GN.emit('gn:aicounts', { all: all.filter(function (a) { return a.kind !== 'AIの作業'; }).length, 'new': all.filter(function (a) { return a.kind !== 'AIの作業' && a.status === '未確認'; }).length, work: all.filter(function (a) { return a.kind === 'AIの作業' && aiOpen(a); }).length }); };
+    /* 自分で押した「確認した」や提案の追加のあとは、描き直さない（位置と開いた状態を保つ） */
+    if (Date.now() < aiHoldT) { counts(); return; }
+    var y = window.scrollY; box.innerHTML = '';
+    requestAnimationFrame(function () { if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); });
     var work = all.filter(function (a) { return a.kind === 'AIの作業'; });
     GN.emit('gn:aicounts', { all: all.filter(function (a) { return a.kind !== 'AIの作業'; }).length, 'new': all.filter(function (a) { return a.kind !== 'AIの作業' && a.status === '未確認'; }).length, work: work.filter(aiOpen).length });
     if (aiF === 'work') {
