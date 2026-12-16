@@ -718,7 +718,7 @@ html.gn-rm .u046-pal{animation:none}html.gn-rm .u046-hl{transition:none}
 .u061-ui{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
 .u061.is-open.is-ready .u061-ui{opacity:1}
 .u061-x,.u061-del{position:absolute;top:calc(16px + env(safe-area-inset-top));height:44px;border:0;padding:0;display:grid;place-items:center;background:rgba(0,0,0,.4);color:var(--kw);pointer-events:auto;transition:transform .3s var(--ux-spring)}
-.u061-x{right:16px;width:44px;border-radius:50%}
+.u061-x{right:16px;grid-auto-flow:column;gap:4px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:500} /* 変更点（追記）：閉じ方が分かるよう「閉じる」の文字を付けた */
 .u061-del{left:16px;grid-auto-flow:column;gap:4px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:500}
 .u061-x:active,.u061-del:active{transform:scale(.88)}
 .u061-x:focus-visible,.u061-del:focus-visible{outline:2px solid var(--kw);outline-offset:2px}
@@ -734,7 +734,7 @@ html.gn-rm .u046-pal{animation:none}html.gn-rm .u046-hl{transition:none}
   <div class="u061-scrim" aria-hidden="true"></div>
   <div class="u061-view" role="dialog" aria-modal="true" aria-label="写真を見る" aria-hidden="true">
     <div class="u061-img"></div>
-    <div class="u061-ui"><span class="u061-zoom">2倍</span><button class="u061-del" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>削除</button><button class="u061-x" type="button" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="u061-cap" aria-live="polite"><span><small></small><b></b></span><em></em></div></div>
+    <div class="u061-ui"><span class="u061-zoom">2倍</span><button class="u061-del" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>削除</button><button class="u061-x" type="button" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span aria-hidden="true">閉じる</span></button><div class="u061-cap" aria-live="polite"><span><small></small><b></b></span><em></em></div></div>
   </div>
 </div>
 <script>
@@ -744,7 +744,7 @@ window.GNView = (function () {
   var view = root.querySelector('.u061-view'), img = root.querySelector('.u061-img');
   var scrim = root.querySelector('.u061-scrim'), xBtn = root.querySelector('.u061-x'), delBtn = root.querySelector('.u061-del'), cap = root.querySelector('.u061-cap');
   var rm = document.documentElement.classList.contains('gn-rm');
-  var P = [], back = null;
+  var P = [], back = null, pushed = false; /* 変更点（追記）：開いたら履歴を 1 つ積み、端末やブラウザの「戻る」で写真だけを閉じる */
   function art(p) {
     var box = document.createElement('div'); box.className = 'u061-wait'; box.textContent = '読み込み中…';
     p.load().then(function (u) {
@@ -793,9 +793,12 @@ window.GNView = (function () {
     view.setAttribute('aria-hidden', 'false');
     away(i, true);
     morph(rectOf(i), null, function () { root.classList.add('is-ready'); xBtn.focus({ preventScroll: true }); });
+    try { history.pushState({ gnPhoto: 1 }, ''); pushed = true; } catch (e) { pushed = false; }
   }
-  function close(quick) {
+  function close(quick, fromBack) {
     if (!isOpen) return;
+    if (pushed && !fromBack) { pushed = false; try { history.back(); } catch (e) {} }
+    pushed = false;
     var i = cur;
     root.classList.remove('is-ready', 'is-zoom');
     setZoom(1);
@@ -824,6 +827,7 @@ window.GNView = (function () {
     caption();
   }
   xBtn.addEventListener('click', function () { close(); });
+  window.addEventListener('popstate', function () { if (isOpen) close(false, true); });
   scrim.addEventListener('click', function () { close(); });
   delBtn.addEventListener('click', function () { var p = P[cur]; close(true); document.dispatchEvent(new CustomEvent('gn:ask-delete', { detail: { kind: 'photo', id: p.id } })); });
   view.addEventListener('dblclick', function (e) {
