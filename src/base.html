@@ -706,6 +706,7 @@ html.gn-rm .u046-pal{animation:none}html.gn-rm .u046-hl{transition:none}
 <!-- Lucian UX/UI Prompt #061 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#061 -->
 <!-- 変更点：見本の写真一覧（カード）を外し、拡大して見る部分だけを使う。写真の一覧はタスク・案件・ノートの写真欄（GNPhoto.mount）が担い、そこから GNView.open で開く。カードの中ではなく画面全体に広げるため、外枠を画面に固定し、縮む先・広がる元の位置は一覧の写真の位置（getBoundingClientRect）から取る。SVG の絵の代わりに本物の写真（img、全体が見えるよう contain）を出す。見出しの文字を日本語・12〜16px・太さ 500/700 に。左上に「削除」ボタンを足した（押すと削除の確認を出す）。色は黒の面と白の文字のまま -->
 <style>
+/* 変更点（追記）：写真は常に暗い背景の上に出すので、ボタンと文字は画面の色（明るい・黒い）に関係なく白にする */
 .u061{position:fixed;inset:0;z-index:80;pointer-events:none;isolation:isolate}
 .u061-scrim{position:absolute;inset:0;z-index:5;background:#07070C;opacity:0;pointer-events:none;transition:opacity .45s}
 .u061.is-open .u061-scrim{opacity:var(--so,1);pointer-events:auto}
@@ -714,20 +715,20 @@ html.gn-rm .u046-pal{animation:none}html.gn-rm .u046-hl{transition:none}
 .u061-img{position:absolute;inset:0;transform-origin:0 0;transition:transform .45s var(--ux-ease)}
 .u061-img.now{transition:none}
 .u061-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;user-select:none;-webkit-user-drag:none}
-.u061-img .u061-wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--kw70);font-size:14px}
+.u061-img .u061-wait{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.7);font-size:14px}
 .u061-ui{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
 .u061.is-open.is-ready .u061-ui{opacity:1}
-.u061-x,.u061-del{position:absolute;top:calc(16px + env(safe-area-inset-top));height:44px;border:0;padding:0;display:grid;place-items:center;background:rgba(0,0,0,.4);color:var(--kw);pointer-events:auto;transition:transform .3s var(--ux-spring)}
+.u061-x,.u061-del{position:absolute;top:calc(16px + env(safe-area-inset-top));height:44px;border:0;padding:0;display:grid;place-items:center;background:rgba(0,0,0,.4);color:#FFFFFF;pointer-events:auto;transition:transform .3s var(--ux-spring)}
 .u061-x{right:16px;grid-auto-flow:column;gap:4px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:500} /* 変更点（追記）：閉じ方が分かるよう「閉じる」の文字を付けた */
 .u061-del{left:16px;grid-auto-flow:column;gap:4px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:500}
 .u061-x:active,.u061-del:active{transform:scale(.88)}
-.u061-x:focus-visible,.u061-del:focus-visible{outline:2px solid var(--kw);outline-offset:2px}
+.u061-x:focus-visible,.u061-del:focus-visible{outline:2px solid #FFFFFF;outline-offset:2px}
 .u061-x svg,.u061-del svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.u061-cap{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;gap:12px;color:var(--kw);text-shadow:0 1px 12px rgba(0,0,0,.4)}
+.u061-cap{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;gap:12px;color:#FFFFFF;text-shadow:0 1px 12px rgba(0,0,0,.4)}
 .u061-cap b{display:block;font-size:16px;font-weight:700;line-height:1.3}
 .u061-cap small{font-size:12px;font-weight:500;opacity:.85}
 .u061-cap em{flex:none;font-style:normal;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;padding:4px 8px;border-radius:999px;background:rgba(0,0,0,.35)}
-.u061-zoom{position:absolute;left:50%;top:calc(24px + env(safe-area-inset-top));transform:translateX(-50%);height:28px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;background:rgba(0,0,0,.4);color:var(--kw);font-size:12px;font-weight:700;opacity:0;transition:opacity .3s}
+.u061-zoom{position:absolute;left:50%;top:calc(24px + env(safe-area-inset-top));transform:translateX(-50%);height:28px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;background:rgba(0,0,0,.4);color:#FFFFFF;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s}
 .u061.is-zoom .u061-zoom{opacity:1}
 </style>
 <div class="ux u061">
