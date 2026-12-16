@@ -1,0 +1,61 @@
+const ROOT = require('path').resolve(__dirname, '../..');
+const { chromium } = require('playwright'); const fs=require('fs');
+const log=[]; const ok=(c,m)=>log.push((c?'OK   ':'FAIL ')+m);
+(async () => { const b = await chromium.launch(); const seed = fs.readFileSync(__dirname + '/sample.json', 'utf8');
+ for (const [w,h,th] of [[1280,860,'light'],[390,844,'dark']]) {
+  const ctx = await b.newContext({ viewport:{width:w,height:h}, hasTouch: w<800, isMobile: w<800 }); const p = await ctx.newPage(); const errs=[]; p.on('pageerror', e=>errs.push(e.message));
+  await p.addInitScript(([k, v, th]) => { if(!sessionStorage.s){localStorage.setItem(k, v); localStorage.setItem('gyomu-note.theme', th); localStorage.setItem('gyomu-note.v2hint','1'); localStorage.setItem('gyomu-note.motion-hint','1'); sessionStorage.s=1;} }, ['gyomu-note.v1', seed, th]);
+  await p.goto('file://' + ROOT + '/index.html#calendar'); await p.waitForTimeout(1000);
+  const W = w + ' ';
+  await p.click('#calAdd'); await p.waitForTimeout(500);
+  await p.keyboard.type('見本：工具の点検');
+  ok(await p.$$eval('.aw-set .gp-btn', a => a.length) === 2, W + 'date and time shown as buttons');
+  ok(await p.$eval('.aw-set [data-k="time"]', e => e.previousElementSibling.textContent) === '終日', W + 'empty time reads 終日');
+  await p.click('.aw-set [data-k="date"] + *', { trial: true }).catch(()=>{});
+  const dateBtn = await p.$('.aw-set label:has([data-k="date"]) .gp-btn'); await dateBtn.click(); await p.waitForTimeout(450);
+  ok(await p.$eval('#gpBox', e => !e.hidden && e.querySelectorAll('.gp-d').length >= 28), W + 'calendar opens');
+  if (w > 800) { const r1 = await p.$eval('#gpBox', e => e.getBoundingClientRect().top), r2 = await dateBtn.evaluate(e => e.getBoundingClientRect().bottom); ok(r1 >= r2, W + 'calendar under the button'); }
+  else { const r = await p.$eval('#gpBox', e => { const x = e.getBoundingClientRect(); return [x.left, x.right, x.bottom]; }); ok(r[0] >= 7 && r[1] <= w - 7 && r[2] <= h, W + 'calendar is a bottom sheet ' + r); }
+  if (process.argv[2]) await p.screenshot({ path: __dirname + '/shots/pick-date-' + w + '.png' });
+  await p.click('#gpBox .gp-nav button[data-step="1"]'); await p.waitForTimeout(500);
+  const mon = await p.$eval('#gpBox .gp-m', e => e.textContent);
+  await p.click('#gpBox .gp-grid:last-child .gp-d >> text="20"'); await p.waitForTimeout(300);
+  const dv = await p.$eval('.aw-set [data-k="date"]', e => e.value);
+  ok(/-20$/.test(dv) && await p.$eval('#gpBox', e => e.hidden), W + 'pick next month 20th ' + mon + ' ' + dv);
+  ok(await p.evaluate(() => document.activeElement.classList.contains('gp-btn')), W + 'focus back on button');
+  const timeBtn = await p.$('.aw-set label:has([data-k="time"]) .gp-btn'); await timeBtn.click(); await p.waitForTimeout(450);
+  if (process.argv[2]) await p.screenshot({ path: __dirname + '/shots/pick-time-' + w + '.png' });
+  ok(await p.evaluate(() => document.activeElement.classList.contains('gp-tin')), W + 'time input focused');
+  const vis9 = await p.$eval('#gpBox .gp-list', l => { const b = l.querySelector('[data-t="09:00"]'); return b.offsetTop >= l.scrollTop && b.offsetTop + b.offsetHeight <= l.scrollTop + l.clientHeight; });
+  ok(vis9, W + '9:00 visible when empty');
+  await p.keyboard.type('2時半'); await p.waitForTimeout(150);
+  ok(await p.$eval('#gpBox .is-hl', e => e.dataset.t) === '02:30', W + 'typing 2時半 highlights 2:30');
+  await p.keyboard.press('Control+A'); await p.keyboard.type('1430'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  ok(await p.$eval('.aw-set [data-k="time"]', e => e.value) === '14:30' && await p.$eval('#gpBox', e => e.hidden) && !(await p.$eval('#addWin', e => e.hidden)), W + 'typing 1430 + Enter sets 14:30, add window stays');
+  ok((await p.$$eval('.aw-chip', a => a.map(x => x.textContent))).some(t => t.includes('14:30')), W + 'reading chips follow picker');
+  await timeBtn.click(); await p.waitForTimeout(400);
+  ok(await p.$eval('#gpBox .gp-list .is-on', e => e.dataset.t) === '14:30', W + 'list marks current time');
+  await p.click('#gpBox .gp-list [data-t="15:15"]'); await p.waitForTimeout(300);
+  ok(await p.$eval('.aw-set [data-k="time"]', e => e.value) === '15:15', W + 'click list item sets 15:15');
+  await timeBtn.click(); await p.waitForTimeout(300); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  ok(await p.$eval('.aw-set [data-k="time"]', e => e.value) === '15:45', W + 'arrow keys move by 15 minutes');
+  await timeBtn.click(); await p.waitForTimeout(300); await p.keyboard.press('Control+A'); await p.keyboard.type('14:30'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  await timeBtn.click(); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  ok(await p.$eval('#gpBox', e => e.hidden) && !(await p.$eval('#addWin', e => e.hidden)), W + 'Esc closes only the picker');
+  await p.focus('.aw-in'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  const ev = await p.evaluate(() => GN.data().calendar_events.slice(-1)[0]);
+  ok(ev.title === '見本：工具の点検' && /-20 14:30$/.test(ev.start_at), W + 'event saved ' + ev.start_at);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  // panel date
+  await p.evaluate(() => location.hash = 'tasks'); await p.waitForTimeout(600);
+  await p.click('#v-tasks .u014-row[data-tid] .u014-main'); await p.waitForTimeout(800);
+  ok(await p.$$eval('.u273 .gp-btn', a => a.length) >= 3, W + 'panel uses picker buttons');
+  const due = await p.$('.u273 label:has([data-k="due"]) .gp-btn'); await due.click(); await p.waitForTimeout(400);
+  await p.click('#gpBox .gp-qk button:has-text("明日")'); await p.waitForTimeout(400);
+  const tid = await p.$eval('.u273', e => e.querySelector('[data-k="due"]') && document.querySelector('#v-tasks .u014-row[data-tid]').dataset.tid);
+  const tom = await p.evaluate(() => { const d = new Date(); d.setDate(d.getDate()+1); return GN.ymd(d); });
+  ok(await p.evaluate(() => GN.data().tasks.some(t => t.due === (()=>{ const d = new Date(); d.setDate(d.getDate()+1); return GN.ymd(d); })())), W + 'panel due set to tomorrow via quick button');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), W + 'no overflow');
+  ok(errs.length === 0, W + 'no errors ' + errs.join('|'));
+  await ctx.close(); }
+ console.log(log.join('\n')); await b.close(); })();
