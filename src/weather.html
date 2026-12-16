@@ -12,16 +12,12 @@ body{background:transparent}
 html.gn-rm .wx-sky{transition:none}
 
 /* 天気ごとの色（明るい画面）。上の色と、途中の色 */
-.wx-sky[data-wx="clear"]{--wx-a:rgba(255,190,60,.42);--wx-b:rgba(255,214,140,.20)}
-.wx-sky[data-wx="clear-n"]{--wx-a:rgba(54,72,150,.34);--wx-b:rgba(90,110,190,.14)}
-.wx-sky[data-wx="partly"]{--wx-a:rgba(120,185,255,.40);--wx-b:rgba(255,220,150,.16)}
-.wx-sky[data-wx="partly-n"]{--wx-a:rgba(80,96,150,.32);--wx-b:rgba(120,130,170,.12)}
-.wx-sky[data-wx="cloudy"]{--wx-a:rgba(140,150,162,.40);--wx-b:rgba(170,178,188,.16)}
-.wx-sky[data-wx="fog"]{--wx-a:rgba(196,190,210,.46);--wx-b:rgba(210,206,220,.20)}
-.wx-sky[data-wx="rain"]{--wx-a:rgba(70,120,220,.38);--wx-b:rgba(110,150,225,.16)}
-.wx-sky[data-wx="heavy"]{--wx-a:rgba(36,80,180,.46);--wx-b:rgba(70,110,200,.20)}
-.wx-sky[data-wx="snow"]{--wx-a:rgba(150,215,245,.46);--wx-b:rgba(205,236,250,.22)}
-.wx-sky[data-wx="storm"]{--wx-a:rgba(120,80,215,.42);--wx-b:rgba(150,120,220,.18)}
+/* 色は 4 つだけ：晴れ＝黄、くもり＝灰、雨＝青、雪＝水色。強い雨や雷は、雨の青を濃くするだけ（色は増やさない） */
+.wx-sky[data-wx="sun"]{--wx-a:rgba(255,186,50,.45);--wx-b:rgba(255,210,120,.20)}
+.wx-sky[data-wx="cloud"]{--wx-a:rgba(130,138,150,.42);--wx-b:rgba(165,172,182,.18)}
+.wx-sky[data-wx="rain"]{--wx-a:rgba(50,100,215,.40);--wx-b:rgba(95,140,225,.17)}
+.wx-sky[data-wx="rain"].is-strong{--wx-a:rgba(30,70,190,.55);--wx-b:rgba(60,105,205,.24)}
+.wx-sky[data-wx="snow"]{--wx-a:rgba(40,190,215,.40);--wx-b:rgba(130,220,235,.18)}
 /* 黒い画面では少し濃く（暗い背景に溶けないように） */
 html[data-theme="dark"] .wx-sky{opacity:0}
 html[data-theme="dark"] .wx-sky.is-on{opacity:.9}
@@ -56,31 +52,40 @@ html[data-theme="dark"] .wx-sky.is-on{opacity:.9}
 (function () {
   var sky = document.getElementById('wxSky');
   var KEY = 'gyomu-note.weather', LAST = 'gyomu-note.weather-last', EVERY = 20 * 60000;
-  var NAMES = { clear: '晴れ', 'clear-n': '晴れ（夜）', partly: '晴れ時々くもり', 'partly-n': '晴れ時々くもり（夜）', cloudy: 'くもり', fog: '霧', rain: '雨', heavy: '強い雨', snow: '雪', storm: '雷' };
-  var ORDER = ['clear', 'clear-n', 'partly', 'cloudy', 'fog', 'rain', 'heavy', 'snow', 'storm'];
+  var NAMES = { sun: '晴れ', cloud: 'くもり', rain: '雨', snow: '雪' }; /* 色の種類（4 つ） */
+  var ORDER = ['sun', 'cloud', 'rain', 'snow'];
+  /* 文字で出す天気の名前（色とは別に、少しだけ細かく） */
+  function label(code) {
+    if (code === 0 || code === 1) return '晴れ';
+    if (code === 2) return '晴れ時々くもり';
+    if (code === 3) return 'くもり';
+    if (code === 45 || code === 48) return '霧';
+    if (code >= 95) return '雷雨';
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return '雪';
+    if ([65, 67, 82].indexOf(code) >= 0) return '強い雨';
+    if (code >= 51 && code <= 67) return code <= 57 ? '小雨' : '雨';
+    if (code >= 80) return 'にわか雨';
+    return 'くもり';
+  }
+  function strong(code) { return [65, 67, 82].indexOf(code) >= 0 || code >= 95; }
 
   function get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function conf() { var c = get(KEY) || {}; if (c.on === undefined) c.on = true; return c; }
 
   /* WMO の天気コード → 色の種類 */
-  function kind(code, day) {
-    var n = day ? '' : '-n';
-    if (code === 0 || code === 1) return 'clear' + n;
-    if (code === 2) return 'partly' + n;
-    if (code === 3) return 'cloudy';
-    if (code === 45 || code === 48) return 'fog';
-    if ([65, 67, 82].indexOf(code) >= 0) return 'heavy';
-    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 81)) return 'rain';
+  function kind(code) {
+    if (code <= 2) return 'sun';
     if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
-    if (code >= 95) return 'storm';
-    return 'cloudy';
+    if (code >= 51) return 'rain';
+    return 'cloud';
   }
+
 
   function paint() {
     var c = conf(), w = get(LAST);
     var ok = c.on && c.lat != null && w && w.lat === c.lat && w.lon === c.lon && Date.now() - w.at < 3 * 3600000;
-    if (ok) sky.setAttribute('data-wx', kind(w.code, w.day));
+    if (ok) { sky.setAttribute('data-wx', kind(w.code)); sky.classList.toggle('is-strong', strong(w.code)); }
     sky.classList.toggle('is-on', !!ok);
     if (temp) {
       var hasT = ok && w.temp != null;
@@ -123,7 +128,7 @@ html[data-theme="dark"] .wx-sky.is-on{opacity:.9}
   if (window.GNTip) GNTip.add('wx', function () {
     var c = conf(), w = get(LAST); if (!w || w.temp == null) return '';
     var r = function (v) { return v == null ? '' : Math.round(v) + '℃'; };
-    return '<b>' + GNTip.esc(c.name || '選んだ場所') + '</b>' + GNTip.kv([['天気', NAMES[kind(w.code, w.day)]], ['今', r(w.temp)], ['今日の最高', r(w.max)], ['今日の最低', r(w.min)]]);
+    return '<b>' + GNTip.esc(c.name || '選んだ場所') + '</b>' + GNTip.kv([['天気', label(w.code)], ['今', r(w.temp)], ['今日の最高', r(w.max)], ['今日の最低', r(w.min)]]);
   });
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
   function build() {
@@ -141,7 +146,7 @@ html[data-theme="dark"] .wx-sky.is-on{opacity:.9}
         '<button class="btn" type="submit">探す</button><button class="btn" type="button" id="wxHere">今いる場所</button></form>' +
       '<ul class="wx-res" id="wxRes"></ul>' +
       '<ul class="wx-key" id="wxKey" aria-label="色の見方"></ul>' +
-      '<p class="vnote">色の見方です。画面の上の方が、今の天気の色にうっすら染まります。今の気温は画面の右上に出ます。20 分ごとに新しくします。</p>';
+      '<p class="vnote">色は 4 つです（晴れ時々くもりは黄、霧はくもりの灰、雷や強い雨は濃い青）。画面の上の方が、今の天気の色にうっすら染まります。今の気温は画面の右上に出ます。20 分ごとに新しくします。</p>';
     box.appendChild(set);
     pill = GNPill(set.querySelector('.u039'), 'gn:set-wx', 'gn:none');
     document.getElementById('wxKey').innerHTML = ORDER.map(function (k) {
@@ -154,14 +159,14 @@ html[data-theme="dark"] .wx-sky.is-on{opacity:.9}
     if (!set) return;
     var c = conf(), w = get(LAST), now = document.getElementById('wxNow');
     if (pill) pill.select(c.on ? 'on' : 'off');
-    var k = w && c.lat != null && w.lat === c.lat && w.lon === c.lon ? kind(w.code, w.day) : '';
+    var k = w && c.lat != null && w.lat === c.lat && w.lon === c.lon ? kind(w.code) : '';
     if (!c.on) now.textContent = '天気の背景は出していません。';
     else if (c.lat == null) now.textContent = '場所を選ぶと、その場所の今の天気で背景が染まります。';
     else if (err) now.textContent = (c.name || '選んだ場所') + '：' + err;
-    else if (k) now.textContent = (c.name || '選んだ場所') + '：今は「' + NAMES[k] + '」' + (w.temp != null ? '・' + Math.round(w.temp) + '℃' : '') + (w.max != null && w.min != null ? '（最高 ' + Math.round(w.max) + '℃・最低 ' + Math.round(w.min) + '℃）' : '');
+    else if (k) now.textContent = (c.name || '選んだ場所') + '：今は「' + label(w.code) + '」' + (w.temp != null ? '・' + Math.round(w.temp) + '℃' : '') + (w.max != null && w.min != null ? '（最高 ' + Math.round(w.max) + '℃・最低 ' + Math.round(w.min) + '℃）' : '');
     else now.textContent = (c.name || '選んだ場所') + '：天気を読み込んでいます…';
     Array.prototype.forEach.call(document.querySelectorAll('#wxKey li'), function (li) {
-      var on = li.getAttribute('data-k') === k || (k === 'partly-n' && li.getAttribute('data-k') === 'partly');
+      var on = li.getAttribute('data-k') === k;
       li.classList.toggle('is-now', on);
     });
   }
@@ -232,6 +237,6 @@ html[data-theme="dark"] .wx-sky.is-on{opacity:.9}
   load(false);
   setInterval(function () { if (!document.hidden) load(false); }, 5 * 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(false); });
-  window.GNWeather = { reload: function () { load(true); }, kind: kind };
+  window.GNWeather = { reload: function () { load(true); }, kind: kind, label: label };
 })();
 </script>
