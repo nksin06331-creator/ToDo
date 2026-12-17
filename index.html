@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="gn-build" content="b1df7d5dd28f">
+<meta name="gn-build" content="48214f9878fb">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>業務ノート</title>
 <style>/* THEME-PALETTE */
@@ -7318,6 +7318,12 @@ html[data-theme="dark"] .wx-sky.is-on{opacity:.9}
 .ir-h{display:flex;align-items:center;gap:12px;padding:16px 16px 0}
 .ir-h h2{margin:0;font-size:16px;font-weight:700}
 .ir-h small{color:var(--text-muted);font-size:12px}
+.ir-paste{margin:12px 16px 0;min-height:56px;max-height:96px;overflow:hidden;padding:12px;border:1px dashed var(--k4,var(--inner-edge));border-radius:12px;background:var(--inner);font-size:12px;line-height:1.5;color:transparent;caret-color:var(--text);cursor:text}
+.ir-paste:empty::before{content:attr(data-ph);color:var(--text-muted);font-size:14px}
+.ir-paste:focus{outline:2px solid var(--k0);outline-offset:-1px}
+.ir-got{margin:8px 16px 0;font-size:12px;color:var(--text-sub)}
+.ir-got:empty{display:none}
+.ir-got.is-bad{color:var(--org,#E8590C)}
 .ir-dup{margin:12px 16px 0;padding:12px;border-radius:12px;background:var(--inner);box-shadow:inset 3px 0 0 var(--org,#E8590C);font-size:14px}
 .ir-dup button{margin-left:8px}
 .ir-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px}
@@ -7352,6 +7358,8 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
 <div class="ir" id="irWin" hidden role="dialog" aria-modal="true" aria-labelledby="irTitle">
   <div class="ir-pal">
     <div class="ir-h"><h2 id="irTitle">依頼票から案件に追加</h2><small id="irSrc"></small></div>
+    <div class="ir-paste" id="irPaste" contenteditable="true" role="textbox" aria-label="依頼票を貼り付ける所" data-ph="ここに依頼票を貼り付け（依頼票の画面で Ctrl＋A → Ctrl＋C、ここで Ctrl＋V）"></div>
+    <p class="ir-got" id="irGot" aria-live="polite"></p>
     <div class="ir-dup" id="irDup" hidden></div>
     <form class="ir-f" id="irForm" autocomplete="off">
       <label class="is-wide is-name">依頼名<input name="text" required maxlength="200"></label>
@@ -7423,8 +7431,8 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
     });
     dupBox.appendChild(b); dupBox.appendChild(fill);
   }
-  function open(d) {
-    got = d || {}; back = document.activeElement; lwin.hidden = true;
+  function open(d, pasted) {
+    got = d || {}; if (!pasted) { document.getElementById('irGot').textContent = ''; pz.textContent = ''; } back = document.activeElement; lwin.hidden = true;
     form.reset();
     f('text').value = norm(got.name);
     f('line_code').value = norm(got.line);
@@ -7439,7 +7447,7 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
     showDup();
     if (window.GNPick && !f('due').dataset.gp) { f('due').dataset.gp = '1'; try { GNPick.attach(f('due')); } catch (e) {} }
     win.hidden = false;
-    setTimeout(function () { (f('text').value ? document.getElementById('irGo') : f('text')).focus(); }, 30);
+    setTimeout(function () { (f('text').value ? document.getElementById('irGo') : pasted ? f('text') : pz).focus(); }, 30);
   }
   function close() { win.hidden = true; if (back && back.focus && back.isConnected) back.focus({ preventScroll: true }); }
   form.addEventListener('input', function (e) {
@@ -7460,6 +7468,73 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
   document.getElementById('irNo').addEventListener('click', close);
   win.addEventListener('click', function (e) { if (e.target === win) close(); });
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!win.hidden) { e.stopPropagation(); close(); } else if (!lwin.hidden) { e.stopPropagation(); closeList(); } }, true);
+
+  /* ===== 貼り付けから読む =====
+  ・HTML の形（画面の作りごと）があれば、入力欄の中身が残っていることがあるので、まずそれを読む
+  ・文字だけの形からは、見出しの次の行を読む（入力欄の中身はたいてい入っていない） */
+  var LABELS = { name: '依頼名', reason: '依頼理由', line: 'ラインコード', machine: '機番', req: '受付番号', due: '希望納期', body: '依頼内容' };
+  function lkey(s) { return String(s || '').replace(/[■\*＊:：\s\u3000]/g, ''); }
+  function fromText(txt) {
+    var L = String(txt || '').replace(/\r/g, '').split('\n'), d = {};
+    var km = String(txt).match(/管理\s*No\.?\s*[:：]?\s*(\d{3,})/i); d.kanri = km ? km[1] : '';
+    Object.keys(LABELS).forEach(function (k) {
+      var lab = LABELS[k];
+      for (var i = 0; i < L.length; i++) {
+        var raw = L[i], t = raw.replace(/^[\s\u3000■]+/, '');
+        if (t.indexOf(lab) !== 0) continue;
+        var rest = t.slice(lab.length).replace(/^[\s\u3000:：\*＊]+/, '').trim(), out = [];
+        if (rest) { d[k] = rest; break; }
+        for (var j = i + 1; j < L.length && j < i + 40; j++) {
+          var v = L[j].trim();
+          if (/^[■]/.test(v.replace(/^[\s\u3000]+/, '')) || /^[\s\u3000]*■/.test(L[j])) break;
+          if (!v || /^[\*＊:：]+$/.test(v) || /^※/.test(v)) { if (out.length && k !== 'body' && k !== 'reason') break; continue; }
+          out.push(v); if (k !== 'body' && k !== 'reason') break;
+        }
+        d[k] = out.join('\n').trim(); break;
+      }
+    });
+    return d;
+  }
+  function fromHtml(html) {
+    if (!html) return {};
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    [].forEach.call(doc.querySelectorAll('script,style,link,iframe,object,embed'), function (e) { e.remove(); });
+    try { return grab({ docs: [{ doc: doc, body: doc.body }], ret: true }) || {}; } catch (e) { return {}; }
+  }
+  function fromPaste(html, text) {
+    var h = fromHtml(html), t = fromText(text || (html ? new DOMParser().parseFromString(html, 'text/html').body.textContent : '')), d = {};
+    ['name', 'reason', 'line', 'machine', 'req', 'due', 'kanri', 'body'].forEach(function (k) { d[k] = (h[k] && String(h[k]).trim()) || t[k] || ''; });
+    if (d.body) d.body = String(d.body).slice(0, 800);
+    return d;
+  }
+  function looksLikeIrai(text) { return /管理\s*No/i.test(text) && /依頼名/.test(text); }
+  function report(d) {
+    var got = document.getElementById('irGot'), names = { name: '依頼名', line: 'ライン', machine: '機番', due: '希望納期', req: '受付番号', kanri: '管理No' };
+    var have = Object.keys(names).filter(function (k) { return d[k]; }).map(function (k) { return names[k]; });
+    var miss = Object.keys(names).filter(function (k) { return !d[k] && k !== 'req'; }).map(function (k) { return names[k]; });
+    got.textContent = have.length ? '読み取れたもの：' + have.join('・') + (miss.length ? '　読めなかったもの：' + miss.join('・') + '（手で入れてください）' : '') : '依頼票の項目が見つかりませんでした。依頼票の画面で Ctrl＋A を押して、全体をコピーしてください。';
+    got.classList.toggle('is-bad', !d.name || miss.length > 2);
+  }
+  var pz = document.getElementById('irPaste');
+  pz.addEventListener('paste', function (e) {
+    e.preventDefault();
+    var cd = e.clipboardData || window.clipboardData, html = cd.getData('text/html'), text = cd.getData('text/plain');
+    var d = fromPaste(html, text); pz.textContent = '';
+    if (!d.name && !d.kanri) { report(d); return; }
+    open(d, true); report(d);
+  });
+  pz.addEventListener('beforeinput', function (e) { if (e.inputType !== 'insertFromPaste') e.preventDefault(); });
+  /* 追加の窓（＋案件 など）に依頼票を貼り付けたときも、ここで受け取る */
+  document.addEventListener('paste', function (e) {
+    var t = e.target; if (!t || !t.closest || !t.closest('#addWin')) return;
+    var cd = e.clipboardData; if (!cd) return;
+    var text = cd.getData('text/plain'), html = cd.getData('text/html');
+    if (!looksLikeIrai(text || html)) return;
+    e.preventDefault(); e.stopPropagation();
+    if (window.GNAdd) GNAdd.close();
+    var d = fromPaste(html, text);
+    setTimeout(function () { open(d, true); report(d); }, 200);
+  }, true);
 
   /* 名前の比べ方：全角半角・空白・記号の違いを無くして、同じか、どちらかがもう片方で始まるか */
   function key(s) { return String(s || '').normalize('NFKC').toLowerCase().replace(/[\s\u3000・、。,.:：()（）「」\[\]【】…\-_/]+/g, '').replace(/…$/, ''); }
@@ -7525,7 +7600,7 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
   if (document.readyState === 'complete') setTimeout(take, 300); else window.addEventListener('load', function () { setTimeout(take, 300); });
 
   /* ===== ブックマークに入れる小さなプログラム（依頼票の画面で動く） ===== */
-  function grab() {
+  function grab(opt) {
     var A = '__APP__', docs = [], blocked = 0, inputs = 0;
     /* 読む場所を集める：この画面・中の枠（iframe）・部品の中に隠れた部分（shadow root） */
     function addRoot(doc, body) {
@@ -7535,7 +7610,7 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
         if (/^I?FRAME$/.test(e.tagName)) { try { var d = e.contentDocument; if (d && d.body) addRoot(d, d.body); else blocked++; } catch (x) { blocked++; } }
       });
     }
-    addRoot(document, document.body);
+    if (opt && opt.docs) docs = opt.docs; else addRoot(document, document.body);
     function go(u) { var w = null; try { w = window.open(u, 'gyomu-note'); } catch (x) {} if (!w && confirm('新しいタブを開けませんでした（ポップアップが止められています）。このタブで業務ノートを開きますか？')) location.href = u; }
     var cl = function (s) { return String(s || '').replace(/[\s\u3000]+/g, ' ').trim(); };
     var key = function (s) { return String(s || '').replace(/[■\*＊:：\s\u3000]/g, ''); };
@@ -7571,7 +7646,7 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
       return null;
     }
     var H = head('文書タイトル');
-    if (H) {
+    if (H && !(opt && opt.ret)) {
       var hr = H.el.getBoundingClientRect(), cols = { title: H.el }, names = { no: '文書No.', who: '申請者', date: '申請日時', days: '経過日数' };
       for (var nk in names) { var x = head(names[nk]) || head(names[nk].replace('.', '')); if (x) cols[nk] = x.el; }
       var cells = [].filter.call(H.body.querySelectorAll('td,[role=gridcell],[role=cell]'), function (c) { var r = c.getBoundingClientRect(); return r.width > 0 && r.top >= hr.bottom - 2; });
@@ -7594,33 +7669,24 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
     docs.forEach(function (D) { inputs += D.body.querySelectorAll('input,textarea,select').length; });
     var all = docs.map(function (D) { return D.body.innerText || D.body.textContent || ''; }).join('\n'), km = all.match(/管理\s*No\.?\s*[:：]?\s*(\d{3,})/i);
     var d = { v: 1, name: find('依頼名'), reason: find('依頼理由'), line: find('ラインコード'), machine: find('機番'), req: find('受付番号'), due: find('希望納期'), kanri: km ? km[1] : '', body: find('依頼内容', true).slice(0, 800) };
+    if (opt && opt.ret) return d;
     if (!d.name && !d.kanri) { alert('依頼票の項目が見つかりませんでした。依頼票の画面か、承認依頼の一覧の画面で押してください。\n（見つかった入力欄 ' + inputs + ' 個・読めない枠 ' + blocked + ' 個）'); return; }
     go(A + '#irai=' + encodeURIComponent(JSON.stringify(d)));
   }
   var APP = location.protocol === 'file:' ? location.href.split('#')[0] : location.origin + location.pathname;
   var BM = 'javascript:' + encodeURIComponent('(' + grab.toString().replace('__APP__', APP) + ')();void 0');
-  window.GNIrai = { open: open, bookmarklet: BM, grab: grab };
+  window.GNIrai = { open: open, bookmarklet: BM, grab: grab, fromPaste: fromPaste };
 
-  /* 「保存と読み込み」の画面に、ブックマークの入れ方を置く */
-  var data = document.querySelector('#v-data .side-grid');
-  if (data) {
-    var box = document.createElement('div'); box.className = 'main ir-box';
-    box.innerHTML = '<div class="sec-h"><h2>依頼票から案件を取り込む</h2></div>' +
-      '<p>会社の依頼票（製作・工事依頼票）の画面で、ブックマークを 1 回押すと、依頼名・ラインコード・機番・受付番号・希望納期・管理No を読み取って、ここに「案件に追加」の窓が開きます。承認依頼の一覧の画面で押すと、一覧の依頼をまとめて案件にできます（登録済みのものは印が付きます）。中身は会社の PC のブラウザの中だけで受け渡します。</p>' +
-      '<ol class="ir-steps"><li>下の「業務ノートへ取り込む」を、ブラウザのお気に入りバーへドラッグする（ドラッグできないときは「中身をコピー」を押し、お気に入りを新しく作って URL の欄に貼る）</li>' +
-      '<li>依頼票の画面を開いたまま、そのお気に入りを押す</li><li>開いた窓で中身を確かめて「案件に追加」を押す</li></ol>';
-    var a = document.createElement('a'); a.className = 'ir-bm'; a.href = BM; a.textContent = '業務ノートへ取り込む';
-    a.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>');
-    a.addEventListener('click', function (e) { e.preventDefault(); GN.emit('gn:toast', { msg: 'お気に入りバーへドラッグしてから、依頼票の画面で押してください' }); });
-    var c = document.createElement('button'); c.type = 'button'; c.className = 'btn ir-copy'; c.textContent = '中身をコピー';
-    c.addEventListener('click', function () {
-      var ok = function () { GN.emit('gn:toast', { msg: 'コピーしました。お気に入りの URL の欄に貼ってください' }); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(BM).then(ok, function () { prompt('これをコピーしてください', BM); });
-      else prompt('これをコピーしてください', BM);
-    });
-    box.appendChild(a); box.appendChild(c);
-    var ref = document.getElementById('viewBox'); data.insertBefore(box, ref ? ref.nextSibling : null);
+  /* 案件の画面の見出しに「依頼票を貼る」を置く（＋案件 の隣） */
+  function addBtn() {
+    var acts = document.getElementById('viewActs'); if (!acts || location.hash.slice(1).split('/')[0] !== 'projects' || acts.querySelector('.ir-btn')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ir-btn'; b.textContent = '依頼票を貼る';
+    b.addEventListener('click', function () { open({}); });
+    acts.insertBefore(b, acts.firstChild);
   }
+  window.addEventListener('hashchange', function () { setTimeout(addBtn, 0); });
+  document.addEventListener('gn:view', function () { setTimeout(addBtn, 0); });
+  setTimeout(addBtn, 400);
 })();
 </script>
 

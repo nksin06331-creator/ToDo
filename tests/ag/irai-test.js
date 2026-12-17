@@ -1,4 +1,4 @@
-/* 依頼票から案件を取り込む：見本の依頼票でブックマークを動かし、業務ノートで案件に追加できるか */
+/* 依頼票から案件を取り込む：見本の依頼票で読み取りのプログラム（ブックマーク用。今は画面に出していない）を動かし、業務ノートで案件に追加できるか */
 const { chromium } = require('playwright'); const path = require('path');
 const ROOT = path.resolve(__dirname, '../..'), APP = 'file://' + ROOT + '/index.html', FORM = 'file://' + __dirname + '/irai-form.html';
 const SHOTS = process.argv[2] === 'shots' ? __dirname + '/shots/' : null;
@@ -12,7 +12,6 @@ const log = []; const ok = (c, m) => log.push((c ? 'OK ' : 'FAIL ') + m);
     await app.goto(APP + '#data'); await app.waitForTimeout(600);
     const bm = await app.evaluate(() => GNIrai.bookmarklet);
     ok(bm.startsWith('javascript:') && !/[#\s]/.test(bm.slice(11)), P + 'bookmarklet is encoded');
-    ok(await app.locator('.ir-box a.ir-bm').count() === 1, P + 'install link shown');
     const form = await ctx.newPage();
     await form.goto(FORM);
     await form.evaluate(() => { window.__opened = null; window.open = (u) => { window.__opened = u; }; });
