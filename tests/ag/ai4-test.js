@@ -48,7 +48,7 @@ const BODY = [
     await it.locator('.ai-row').click(); await p.waitForTimeout(1500);
     ok(await it.locator('.rich-num').count() === 2 && (await it.locator('.rich-num b span').first().textContent()) === '3' && (await it.locator('.rich-num b').first().evaluate(e => parseFloat(getComputedStyle(e.querySelector('span')).fontSize))) >= 28, P + 'number cards');
     ok((await it.locator('.rich-num span.dn.good').count()) === 1 && (await it.locator('.rich-num span.up.good').count()) === 1, P + 'delta arrows');
-    ok(await it.locator('.rich-gr').count() === 2 && await it.locator('.rich-gr rect.bar').count() === 5 && await it.locator('.rich-gr polyline.ln').count() === 1, P + 'graphs');
+    ok(await it.locator('.rich-gr').count() === 2 && await it.locator('.rich-gr .bar').count() === 5 && await it.locator('.rich-gr polyline.ln').count() === 1, P + 'graphs');
     ok((await it.locator('.rich-gr').first().getAttribute('aria-label')).includes('水 2件'), P + 'graph label with unit');
     ok(await it.locator('.rich-pg').count() === 2 && (await it.locator('.rich-pg').first().getAttribute('aria-valuenow')) === '70' && await it.locator('.rich-pg.is-full').count() === 1, P + 'progress');
     ok(/^あと 2日|^あと 3日/.test(await it.locator('.rich-cd strong').textContent()), P + 'countdown ' + await it.locator('.rich-cd strong').textContent());
