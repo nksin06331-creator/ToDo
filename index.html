@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="gn-build" content="f1bc05330abb">
+<meta name="gn-build" content="01b9bf3947ff">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>業務ノート</title>
 <style>/* THEME-PALETTE */
@@ -5504,6 +5504,23 @@ html.is-dragging .band-days .day,html.is-dragging .cal-d{outline:1px dashed var(
 .dd-dock button b{display:block;font-size:14px;font-weight:700}
 .dd-dock button.is-drop{border-style:solid}
 html:not(.gn-rm) .dd-dock{animation:dd-in .2s var(--ux-ease)}@keyframes dd-in{from{opacity:0;transform:translate(-50%,-8px)}}
+/* 日付の上で少し止めると出る、時刻の受け皿。左半分で :00、右半分で :30 */
+.dd-time{position:fixed;z-index:61;width:312px;max-width:calc(100vw - 16px);padding:12px;border-radius:16px;background:var(--glass);box-shadow:0 0 0 1px var(--glass-edge),0 16px 40px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%)}
+.dd-time[hidden]{display:none}
+.dd-time h3{margin:0 0 8px;font-size:14px;font-weight:700;display:flex;align-items:baseline;gap:8px}
+.dd-time h3 small{font-size:12px;font-weight:500;color:var(--text-sub);font-variant-numeric:tabular-nums}
+.dd-time .tg{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.dd-time .tg button{position:relative;height:36px;padding:0;border:1px dashed var(--k5);border-radius:8px;background:transparent;color:var(--text);font-size:12px;font-variant-numeric:tabular-nums;overflow:hidden}
+.dd-time .tg button::after{content:"";position:absolute;inset:0 50% 0 0;background:var(--ux-accent-soft);opacity:0;transition:opacity .1s,inset .1s}
+.dd-time .tg button.is-drop::after{opacity:1}
+.dd-time .tg button.is-half::after{inset:0 0 0 50%}
+.dd-time .tg button.is-drop{border-style:solid;font-weight:700}
+.dd-time .tg button.is-work{border-color:var(--k4)}
+.dd-time .row{display:flex;gap:4px;margin-top:8px}
+.dd-time .row button{flex:1;height:40px;border:1px dashed var(--k5);border-radius:10px;background:transparent;color:var(--text);font-size:12px}
+.dd-time .row button.is-drop{border-style:solid;font-weight:700}
+.dd-time .hint{margin:8px 0 0;font-size:12px;color:var(--text-sub)}
+html:not(.gn-rm) .dd-time{animation:dd-pop .18s var(--ux-ease)}@keyframes dd-pop{from{opacity:0;transform:translateY(-6px) scale(.98)}}
 
 /* E：案件のページ */
 .pp-top{display:flex;align-items:center;justify-content:space-between;margin:-8px 0 8px}
@@ -5712,20 +5729,70 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
     dockDays().forEach(function (d) { var b = el('button'); b.type = 'button'; b.dataset.k = d[0]; b.innerHTML = '<b></b>'; b.firstChild.textContent = d[1]; b.appendChild(document.createTextNode(d[2])); dock.appendChild(b); });
     dock.hidden = false; document.documentElement.classList.add('is-dragging');
   });
-  function dropTarget(n) { return n && n.closest ? n.closest('.dd-dock button, .band-days .day[data-k], .cal-d[data-k]') : null; }
+  function dropTarget(n) { return n && n.closest ? n.closest('.dd-time button, .dd-dock button, .band-days .day[data-k], .cal-d[data-k]') : null; }
+  /* 日付の上で少し止めると、その日の時刻を選ぶ受け皿を出す */
+  var tp = el('div', 'dd-time'); tp.hidden = true; document.body.appendChild(tp);
+  var tpDay = null, dwell = null, dwellOn = null, leaveT = null;
+  function hhmm(h, m) { return (h < 10 ? '0' : '') + h + ':' + (m ? '30' : '00'); }
+  function showTime(anchor) {
+    var k = anchor.dataset.k; if (!k) return;
+    tpDay = k; tp.innerHTML = '';
+    var h3 = el('h3', '', GN.dateText(k) + ' の何時に'), sm = el('small', '', '落とす所を選ぶ'); h3.appendChild(sm); tp.appendChild(h3);
+    var g = el('div', 'tg');
+    for (var h = 0; h < 24; h++) { var b = el('button', h >= 8 && h < 18 ? 'is-work' : '', h + ':00'); b.type = 'button'; b.dataset.h = h; b.dataset.tk = k; g.appendChild(b); }
+    tp.appendChild(g);
+    var row = el('div', 'row'), a = el('button', '', '予定（時間なし）'), d = el('button', '', 'この日を期限に');
+    a.type = d.type = 'button'; a.dataset.tk = k; a.dataset.notime = '1'; d.dataset.tk = k; d.dataset.due = '1';
+    row.appendChild(a); row.appendChild(d); tp.appendChild(row);
+    tp.appendChild(el('p', 'hint', 'マス目の左半分で :00、右半分で :30'));
+    tp.hidden = false;
+    var r = anchor.getBoundingClientRect(), w = tp.offsetWidth, hh = tp.offsetHeight;
+    var x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8), y = r.bottom + 8;
+    if (y + hh > innerHeight - 8) y = Math.max(8, r.top - hh - 8);
+    tp.style.left = x + 'px'; tp.style.top = y + 'px';
+  }
+  function hideTime() { tp.hidden = true; tpDay = null; }
+  function slotTime(b, e) {
+    var r = b.getBoundingClientRect(), half = e && e.clientX > r.left + r.width / 2;
+    b.classList.toggle('is-half', !!half); b.textContent = hhmm(+b.dataset.h, half).replace(/^0/, '');
+    return hhmm(+b.dataset.h, half);
+  }
+  function clearDwell() { clearTimeout(dwell); dwell = null; dwellOn = null; }
   var over = null;
   document.addEventListener('dragover', function (e) {
     if (!dragId) return; var t = dropTarget(e.target);
-    if (over && over !== t) over.classList.remove('is-drop');
-    over = t; if (!t) return;
+    var inTp = !tp.hidden && tp.contains(e.target);
+    if (over && over !== t) { over.classList.remove('is-drop', 'is-half'); if (over.dataset.h) over.textContent = (+over.dataset.h) + ':00'; }
+    over = t;
+    /* 受け皿の外に出たら、少し待って閉じる（日付から受け皿へ移る間に消えないように） */
+    if (inTp || (t && !tp.hidden && t.dataset.k === tpDay)) { clearTimeout(leaveT); leaveT = null; }
+    else if (!tp.hidden && !leaveT) leaveT = setTimeout(function () { leaveT = null; hideTime(); }, 350);
+    if (inTp && !t) { e.preventDefault(); return; }
+    if (!t) { clearDwell(); return; }
     e.preventDefault(); try { e.dataTransfer.dropEffect = 'move'; } catch (x) {}
     t.classList.add('is-drop');
+    if (t.dataset.h) { slotTime(t, e); return; }
+    if (t.dataset.tk) return;
+    if (t.dataset.k && t.dataset.k !== tpDay && dwellOn !== t) { clearDwell(); dwellOn = t; dwell = setTimeout(function () { if (dragId && over === t) showTime(t); }, 550); }
   });
   document.addEventListener('drop', function (e) {
-    if (!dragId) return; var t = dropTarget(e.target); if (!t) return;
-    e.preventDefault(); var id = dragId; end(); moveTo(id, t.dataset.k || '');
+    if (!dragId) return; var t = dropTarget(e.target); if (!t) { if (!tp.hidden && tp.contains(e.target)) e.preventDefault(); return; }
+    e.preventDefault(); var id = dragId;
+    if (t.dataset.tk) {
+      var k = t.dataset.tk;
+      if (t.dataset.due) { end(); moveTo(id, k); return; }
+      var tm = t.dataset.h ? slotTime(t, e) : ''; end(); schedTo(id, k, tm); return;
+    }
+    end(); moveTo(id, t.dataset.k || '');
   });
+  function schedTo(id, k, tm) {
+    var t = GN.find(id); if (!t) return; var v = k + (tm ? ' ' + tm : '');
+    if ((t.scheduled_at || '') === v) return;
+    var snap = GN.snapshot(); GN.updateTask(id, { scheduled_at: v });
+    toast('「' + (t.text || '無題') + '」の予定を' + GN.dateText(k) + (tm ? ' ' + tm.replace(/^0/, '') : '（時間なし）') + 'にしました', snap);
+  }
   function end() {
+    clearDwell(); clearTimeout(leaveT); leaveT = null; hideTime();
     dragId = null; dock.hidden = true; document.documentElement.classList.remove('is-dragging');
     if (over) over.classList.remove('is-drop'); over = null;
     Array.prototype.forEach.call(document.querySelectorAll('.is-dragging'), function (x) { x.classList.remove('is-dragging'); });
