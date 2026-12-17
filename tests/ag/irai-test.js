@@ -23,6 +23,23 @@ const log = []; const ok = (c, m) => log.push((c ? 'OK ' : 'FAIL ') + m);
     ok(d.name === '見本ライン 見本機 履歴データ保存機能追加' && d.line === 'ABC123' && d.machine === 'XY0001' && d.due === '2027/01/31' && d.kanri === '0009999' && d.req === '', P + 'reads fields ' + JSON.stringify(d).slice(0, 160));
     ok(d.reason.startsWith('見本の理由です') && d.body.includes('CSV で保存'), P + 'reads reason and body (skips ※ note)');
     await form.close();
+    /* 枠（iframe）の中と、部品の中に隠れた部分（shadow root）にある依頼票も読めるか。新しいタブが止められたときは、このタブで開くか聞く */
+    const fr = await ctx.newPage();
+    await fr.setContent('<div id="h"></div><iframe id="f" style="width:900px;height:400px"></iframe>');
+    await fr.evaluate(() => {
+      const d = document.getElementById('f').contentDocument; d.open(); d.write('<body><div id="x"></div></body>'); d.close();
+      const host = d.getElementById('x'), sr = host.attachShadow({ mode: 'open' });
+      sr.innerHTML = '<div>管理No： 0008888</div><table><tr><td>依頼名 ：</td><td><input value="枠の中の見本"></td></tr><tr><td>■機番　：</td><td><input value="ZZ0002"></td></tr></table>';
+      window.__opened = null; window.open = u => { window.__opened = u; return {}; };
+    });
+    await fr.evaluate(code => { (0, eval)(code); }, decodeURIComponent(bm.slice(11)));
+    const furl = await fr.evaluate(() => window.__opened) || '';
+    const fd = furl.includes('#irai=') ? JSON.parse(decodeURIComponent(furl.split('#irai=')[1])) : {};
+    ok(fd.name === '枠の中の見本' && fd.machine === 'ZZ0002' && fd.kanri === '0008888', P + 'reads iframe + shadow root');
+    await fr.evaluate(() => { window.__asked = ''; window.open = () => null; window.confirm = m => { window.__asked = m; return false; }; });
+    await fr.evaluate(code => { (0, eval)(code); }, decodeURIComponent(bm.slice(11)));
+    ok((await fr.evaluate(() => window.__asked)).includes('ポップアップ'), P + 'asks to open in same tab when popup blocked');
+    await fr.close();
     await app.goto(url); await app.waitForTimeout(900);
     ok(await app.locator('#irWin').isVisible(), P + 'dialog opens');
     ok(!(await app.evaluate(() => location.hash)).includes('irai'), P + 'data removed from address');

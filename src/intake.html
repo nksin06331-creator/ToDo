@@ -222,17 +222,26 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
 
   /* ===== ブックマークに入れる小さなプログラム（依頼票の画面で動く） ===== */
   function grab() {
-    var A = '__APP__', docs = [document];
-    try { [].forEach.call(document.querySelectorAll('iframe,frame'), function (x) { try { if (x.contentDocument) docs.push(x.contentDocument); } catch (e) {} }); } catch (e) {}
+    var A = '__APP__', docs = [], blocked = 0, inputs = 0;
+    /* 読む場所を集める：この画面・中の枠（iframe）・部品の中に隠れた部分（shadow root） */
+    function addRoot(doc, body) {
+      if (!body) return; docs.push({ doc: doc, body: body });
+      [].forEach.call(body.querySelectorAll('*'), function (e) {
+        if (e.shadowRoot) addRoot(doc, e.shadowRoot);
+        if (/^I?FRAME$/.test(e.tagName)) { try { var d = e.contentDocument; if (d && d.body) addRoot(d, d.body); else blocked++; } catch (x) { blocked++; } }
+      });
+    }
+    addRoot(document, document.body);
+    function go(u) { var w = null; try { w = window.open(u, 'gyomu-note'); } catch (x) {} if (!w && confirm('新しいタブを開けませんでした（ポップアップが止められています）。このタブで業務ノートを開きますか？')) location.href = u; }
     var cl = function (s) { return String(s || '').replace(/[\s\u3000]+/g, ' ').trim(); };
     var key = function (s) { return String(s || '').replace(/[■\*＊:：\s\u3000]/g, ''); };
     function find(label, multi) {
       for (var i = 0; i < docs.length; i++) {
-        var doc = docs[i]; if (!doc.body) continue;
-        var w = doc.createTreeWalker(doc.body, 4, null), n;
+        var D = docs[i], doc = D.doc;
+        var w = doc.createTreeWalker(D.body, 4, null), n;
         while ((n = w.nextNode())) {
           if (key(n.nodeValue) !== label) continue;
-          var w2 = doc.createTreeWalker(doc.body, 5, null), m, k = 0; w2.currentNode = n;
+          var w2 = doc.createTreeWalker(D.body, 5, null), m, k = 0; w2.currentNode = n;
           while ((m = w2.nextNode()) && k++ < 80) {
             if (m.nodeType === 1) {
               var tg = m.tagName, ty = (m.type || '').toLowerCase();
@@ -252,36 +261,37 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
     }
     /* 一覧の画面：見出し「文書タイトル」の列と同じ横位置にある文字を、行ごとに集める */
     function head(label) {
-      for (var i = 0; i < docs.length; i++) { var doc = docs[i]; if (!doc.body) continue;
-        var es = doc.body.querySelectorAll('th,td,div,span,a,[role=columnheader]');
-        for (var j = 0; j < es.length; j++) { if (key(es[j].textContent) === key(label) && es[j].getBoundingClientRect().width > 0) return { el: es[j], doc: doc }; } }
+      for (var i = 0; i < docs.length; i++) { var D = docs[i];
+        var es = D.body.querySelectorAll('th,td,div,span,a,[role=columnheader]');
+        for (var j = 0; j < es.length; j++) { if (key(es[j].textContent) === key(label) && es[j].getBoundingClientRect().width > 0) return { el: es[j], body: D.body }; } }
       return null;
     }
     var H = head('文書タイトル');
     if (H) {
       var hr = H.el.getBoundingClientRect(), cols = { title: H.el }, names = { no: '文書No.', who: '申請者', date: '申請日時', days: '経過日数' };
       for (var nk in names) { var x = head(names[nk]) || head(names[nk].replace('.', '')); if (x) cols[nk] = x.el; }
-      var cells = [].filter.call(H.doc.body.querySelectorAll('td,[role=gridcell],[role=cell]'), function (c) { var r = c.getBoundingClientRect(); return r.width > 0 && r.top >= hr.bottom - 2; });
-      if (!cells.length) cells = [].filter.call(H.doc.body.querySelectorAll('*'), function (c) { var r = c.getBoundingClientRect(); return !c.children.length && cl(c.textContent) && r.width > 0 && r.top >= hr.bottom - 2; });
+      var cells = [].filter.call(H.body.querySelectorAll('td,[role=gridcell],[role=cell]'), function (c) { var r = c.getBoundingClientRect(); return r.width > 0 && r.top >= hr.bottom - 2; });
+      if (!cells.length) cells = [].filter.call(H.body.querySelectorAll('*'), function (c) { var r = c.getBoundingClientRect(); return !c.children.length && cl(c.textContent) && r.width > 0 && r.top >= hr.bottom - 2; });
       var rows = {};
       cells.forEach(function (c) {
         var r = c.getBoundingClientRect(), y = Math.round((r.top + r.bottom) / 2 / 4);
         for (var ck in cols) { var cr = cols[ck].getBoundingClientRect(); if (Math.abs(r.left - cr.left) < 6 || (r.left >= cr.left - 2 && r.right <= cr.right + 2)) { rows[y] = rows[y] || {}; if (!rows[y][ck]) rows[y][ck] = cl(c.getAttribute('title') || c.textContent); } }
       });
-      var links = [].filter.call(H.doc.body.querySelectorAll('a[href]'), function (a) { return /^https:/.test(a.href); });
+      var links = [].filter.call(H.body.querySelectorAll('a[href]'), function (a) { return /^https:/.test(a.href); });
       var out = Object.keys(rows).sort(function (a, b) { return a - b; }).map(function (y) {
         var r = rows[y]; if (!r.title || key(r.title) === key('文書タイトル')) return null;
         var a = links.filter(function (l) { var lr = l.getBoundingClientRect(); return Math.abs(Math.round((lr.top + lr.bottom) / 2 / 4) - y) <= 1; })[0];
         return { title: r.title, no: r.no || '', who: r.who || '', date: r.date || '', days: r.days || '', url: a ? a.href : '' };
       }).filter(Boolean);
       if (!out.length) { alert('一覧の行が見つかりませんでした。'); return; }
-      window.open(A + '#irai-list=' + encodeURIComponent(JSON.stringify({ v: 1, rows: out.slice(0, 60) })), 'gyomu-note');
+      go(A + '#irai-list=' + encodeURIComponent(JSON.stringify({ v: 1, rows: out.slice(0, 60) })));
       return;
     }
-    var all = docs.map(function (d) { return d.body ? d.body.innerText || '' : ''; }).join('\n'), km = all.match(/管理\s*No\.?\s*[:：]?\s*(\d{3,})/i);
+    docs.forEach(function (D) { inputs += D.body.querySelectorAll('input,textarea,select').length; });
+    var all = docs.map(function (D) { return D.body.innerText || D.body.textContent || ''; }).join('\n'), km = all.match(/管理\s*No\.?\s*[:：]?\s*(\d{3,})/i);
     var d = { v: 1, name: find('依頼名'), reason: find('依頼理由'), line: find('ラインコード'), machine: find('機番'), req: find('受付番号'), due: find('希望納期'), kanri: km ? km[1] : '', body: find('依頼内容', true).slice(0, 800) };
-    if (!d.name && !d.kanri) { alert('依頼票の項目が見つかりませんでした。依頼票の画面で押してください。'); return; }
-    window.open(A + '#irai=' + encodeURIComponent(JSON.stringify(d)), 'gyomu-note');
+    if (!d.name && !d.kanri) { alert('依頼票の項目が見つかりませんでした。依頼票の画面か、承認依頼の一覧の画面で押してください。\n（見つかった入力欄 ' + inputs + ' 個・読めない枠 ' + blocked + ' 個）'); return; }
+    go(A + '#irai=' + encodeURIComponent(JSON.stringify(d)));
   }
   var APP = location.protocol === 'file:' ? location.href.split('#')[0] : location.origin + location.pathname;
   var BM = 'javascript:' + encodeURIComponent('(' + grab.toString().replace('__APP__', APP) + ')();void 0');
