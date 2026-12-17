@@ -313,6 +313,12 @@ a.btn{text-decoration:none}
 .ai-tabs{margin-bottom:8px}
 .ai-lead{margin:0 0 8px;font-size:12px;line-height:1.6;color:var(--text-muted)}
 .ai-day{margin:16px 0 0}
+/* 頭の中の地図・今日の段取り：いちばん上に固定。最初から開いて出す */
+.ai-pins{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin:16px 0 8px;align-items:start}
+.ai-pins .ai-it{margin:0;border-width:1px;border-color:var(--line-strong,var(--inner-edge));background:var(--glass)}
+.ai-pins .ai-it .kd{background:var(--text);color:var(--bg,var(--ux-page))}
+.ai-pins-h{display:flex;align-items:baseline;gap:8px;margin:16px 0 0;font-size:12px;color:var(--text-sub)}
+@media (max-width:767px){.ai-pins{grid-template-columns:1fr}}
 .ai-slot{margin:16px 0 8px;font-size:12px;font-weight:500;color:var(--text-sub);font-variant-numeric:tabular-nums}
 .ai-it{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;margin-bottom:8px;padding:4px 8px 4px 4px;border:1px solid var(--inner-edge);border-radius:12px;background:var(--glass)}
 .ai-it.is-new{border-left:4px solid var(--text)}
@@ -1450,7 +1456,7 @@ html.gn-rm .u044-pm,html.gn-rm .u044-pm::before,html.gn-rm .u044-pm::after,html.
       </div>
     </div>
     <script>GNPill(document.currentScript.previousElementSibling, 'gn:aif', 'gn:aicounts');</script>
-    <p class="ai-lead">Claude Duet・Claude・Muse が、平日の朝と仕事終わりに書き込みます。整理は Claude Duet の担当です。読んだら「確認した」を押してください。</p>
+    <p class="ai-lead">上の「頭の中の地図」で抱えていることの量と忘れていそうなことを、「今日の段取り」でやる順番を見られます。その下は、見落としの指摘と作業の下準備です。読んだら「確認した」を押してください。</p>
     <div id="aiList"></div>
   </section>
 
@@ -2585,7 +2591,9 @@ html.gn-rm .u435-pb{display:none}
 .rich-pg i::before{content:"";display:block;height:100%;width:var(--w);border-radius:inherit;background:var(--accent);animation:rg-bar .9s cubic-bezier(.2,.8,.2,1) both}
 .rich-pg.is-full i::before{background:var(--grn,#2B8A3E)}
 @keyframes rg-bar{from{width:0}}
-.rich-nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,240px));gap:8px}
+.rich-nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.rich-num.is-bad::before{background:var(--red,#C92A2A)}.rich-num.is-bad b{color:var(--red,#C92A2A)}
+.rich-num.is-good::before{background:#2F9E44}
 @media (max-width:767px){.rich-nums{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 .rich-num{position:relative;overflow:hidden;padding:12px 16px;border-radius:12px;background:var(--inner);transition:transform .25s cubic-bezier(.34,1.4,.5,1),box-shadow .25s}
 .rich-num::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);transform-origin:50% 0;animation:rg-line .6s cubic-bezier(.2,.8,.2,1) .2s both}
@@ -2798,10 +2806,10 @@ window.GNRich = (function () {
       if (/^\[数字\]/.test(t)) {
         var cs = [];
         while (i < lines.length) {
-          var nm = lines[i].trim().match(/^\[数字\]\s*(.+?)\s+(-?[\d,]+(?:\.\d+)?)\s*([^\s\d]*)(?:\s+(.+?)\s*([+＋\-−]?[\d,]+(?:\.\d+)?)\s*([^\s\d]*?)\s*(良|悪)?)?$/);
+          var nm = lines[i].trim().match(/^\[数字\]\s*(.+?)\s+(-?[\d,]+(?:\.\d+)?)\s*([^\s\d良悪]*)(?:\s+(.+?)\s*([+＋\-−]?[\d,]+(?:\.\d+)?)\s*([^\s\d良悪]*?))?(?:\s*(良|悪))?$/);
           if (!nm) break;
           var dv = nm[5] ? num(nm[5].replace('＋', '+').replace('−', '-')) : null;
-          cs.push('<div class="rich-num"><small>' + esc(nm[1]) + '</small><b data-to="' + esc(nm[2]) + '"><span>' + esc(nm[2]) + '</span><em>' + esc(nm[3]) + '</em></b>' + (nm[4] ? '<span class="' + (dv > 0 ? 'up' : dv < 0 ? 'dn' : '') + (nm[7] === '良' ? ' good' : nm[7] === '悪' ? ' bad' : '') + '">' + esc(nm[4] + ' ' + (dv > 0 ? '+' : '') + nm[5].replace('＋', '+').replace('−', '-').replace(/^\+/, '') + nm[6]) + '</span>' : '') + '</div>');
+          cs.push('<div class="rich-num' + (!nm[4] && nm[7] ? (nm[7] === '良' ? ' is-good' : ' is-bad') : '') + '"><small>' + esc(nm[1]) + '</small><b data-to="' + esc(nm[2]) + '"><span>' + esc(nm[2]) + '</span><em>' + esc(nm[3]) + '</em></b>' + (nm[4] ? '<span class="' + (dv > 0 ? 'up' : dv < 0 ? 'dn' : '') + (nm[7] === '良' ? ' good' : nm[7] === '悪' ? ' bad' : '') + '">' + esc(nm[4] + ' ' + (dv > 0 ? '+' : '') + nm[5].replace('＋', '+').replace('−', '-').replace(/^\+/, '') + nm[6]) + '</span>' : '') + '</div>');
           i++;
         }
         if (cs.length) { html.push('<div class="rich-nums">' + cs.join('') + '</div>'); continue; }
@@ -4477,6 +4485,7 @@ var GNPhoto = (function () {
     show();
     return w;
   }
+  var PIN_KINDS = ['頭の中', '段取り'];
   function aiSort(a, b) { return a.date !== b.date ? (a.date < b.date ? 1 : -1) : (SLOT[b.slot] || 0) - (SLOT[a.slot] || 0) || (a.created_at < b.created_at ? -1 : 1); }
   function renderAi() {
     var all = GN.ai(), box = $('aiList');
@@ -4493,8 +4502,16 @@ var GNPhoto = (function () {
       w.forEach(function (a) { box.appendChild(aiItem(a)); });
       return;
     }
-    var list = all.filter(function (a) { return a.kind !== 'AIの作業' && (aiF !== 'new' || a.status === '未確認'); }).sort(aiSort);
-    if (!list.length) { box.innerHTML = '<p class="empty-s">' + (aiF === 'new' ? '未確認のメモはありません' : 'まだ AI からのメモはありません。朝と仕事終わりに、AI がスプレッドシートの「AIメモ」シートに書き込むと、ここに出ます') + '</p>'; return; }
+    /* 頭の中の地図・今日の段取りは、それぞれいちばん新しい 1 件を上に固定する（古いものは一覧に残す） */
+    var pins = [];
+    if (aiF !== 'work') PIN_KINDS.forEach(function (k) { var x = all.filter(function (a) { return a.kind === k; }).sort(aiSort)[0]; if (x) pins.push(x); });
+    if (pins.length) {
+      var ph = document.createElement('div'); ph.className = 'ai-pins-h'; ph.textContent = 'いつも上に出すもの'; box.appendChild(ph);
+      var pw = document.createElement('div'); pw.className = 'ai-pins';
+      pins.forEach(function (a) { if (!(a.id in aiExp)) aiExp[a.id] = true; pw.appendChild(aiItem(a)); }); box.appendChild(pw);
+    }
+    var list = all.filter(function (a) { return a.kind !== 'AIの作業' && pins.indexOf(a) < 0 && (aiF !== 'new' || a.status === '未確認'); }).sort(aiSort);
+    if (!list.length) { if (pins.length) return; box.innerHTML = '<p class="empty-s">' + (aiF === 'new' ? '未確認のメモはありません' : 'まだ AI からのメモはありません。朝と仕事終わりに、AI がスプレッドシートの「AIメモ」シートに書き込むと、ここに出ます') + '</p>'; return; }
     /* 確認済みで 7 日より前のものは「過去」に畳む（「すべて」のときだけ） */
     var cut = GN.ymd(new Date(Date.now() - 7 * 86400000)), past = [];
     if (aiF === 'all') { past = list.filter(function (a) { return a.status !== '未確認' && a.date && a.date < cut; }); list = list.filter(function (a) { return past.indexOf(a) < 0; }); }
@@ -4537,7 +4554,7 @@ var GNPhoto = (function () {
   /* 今日の画面：今日の未確認のメモを 4 件まで */
   function aiToday() {
     var box = $('aiToday'), today = GN.ymd(new Date());
-    var list = GN.ai().filter(function (a) { return a.kind !== 'AIの作業' && a.status === '未確認' && a.date === today; }).sort(aiSort);
+    var list = GN.ai().filter(function (a) { return a.kind !== 'AIの作業' && a.status === '未確認' && a.date === today; }).sort(function (a, b) { var pa = PIN_KINDS.indexOf(a.kind), pb = PIN_KINDS.indexOf(b.kind); pa = pa < 0 ? 9 : pa; pb = pb < 0 ? 9 : pb; return pa - pb || aiSort(a, b); });
     box.innerHTML = ''; box.className = list.length ? '' : 'is-none';
     if (!list.length) return;
     var h = document.createElement('div'); h.className = 'sec-h'; h.innerHTML = '<h2>AIから</h2><small></small><a class="btn-q" href="#ai">AIメモを開く</a>';
