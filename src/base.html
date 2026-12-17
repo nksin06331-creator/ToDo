@@ -2769,7 +2769,7 @@ window.GNRich = (function () {
       m = t.match(/^\[グラフ(?::(棒|線))?\]\s*(.*)$/);
       if (m) {
         var gr = []; i++;
-        while (i < lines.length) { var gm = lines[i].trim().match(/^[-・*]?\s*(.+?)[\s:：]+(-?[\d,]+(?:\.\d+)?)\s*([^\d\s]*)$/); if (!gm) break; gr.push({ l: gm[1], v: num(gm[2]), u: gm[3] || '' }); i++; }
+        while (i < lines.length && !/^\s*(\[[^\]]+\]|>|#|\|)/.test(lines[i])) { var gm = lines[i].trim().match(/^[-・*]?\s*(.+?)[\s:：]+(-?[\d,]+(?:\.\d+)?)\s*([^\d\s]*)$/); if (!gm) break; gr.push({ l: gm[1], v: num(gm[2]), u: gm[3] || '' }); i++; }
         if (gr.length) html.push(graph(m[1] || '棒', m[2], gr)); else html.push('<p>' + inline(m[2]) + '</p>');
         continue;
       }

@@ -50,6 +50,7 @@ const BODY = [
     ok((await it.locator('.rich-num span.dn.good').count()) === 1 && (await it.locator('.rich-num span.up.good').count()) === 1, P + 'delta arrows');
     ok(await it.locator('.rich-gr').count() === 2 && await it.locator('.rich-gr .bar').count() === 5 && await it.locator('.rich-gr polyline.ln').count() === 1, P + 'graphs');
     ok((await it.locator('.rich-gr').first().getAttribute('aria-label')).includes('水 2件'), P + 'graph label with unit');
+    ok(await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = GNRich.render('[グラフ:棒] t\n月 1\n火 2\n[期限] 提出 12/18 13:45', {}); return d.querySelectorAll('.bar').length === 2 && d.querySelectorAll('.rich-cd').length === 1; }), P + 'graph stops at next marker');
     ok(await it.locator('.rich-pg').count() === 2 && (await it.locator('.rich-pg').first().getAttribute('aria-valuenow')) === '70' && await it.locator('.rich-pg.is-full').count() === 1, P + 'progress');
     ok(/^あと 2日|^あと 3日/.test(await it.locator('.rich-cd strong').textContent()), P + 'countdown ' + await it.locator('.rich-cd strong').textContent());
     ok(await it.locator('.rich-call.is-warn').count() === 1 && await it.locator('.rich-call.is-alert').count() === 1, P + 'callouts');
