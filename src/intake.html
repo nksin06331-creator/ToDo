@@ -31,6 +31,19 @@
 html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34,1.3,.5,1)}
 @keyframes ir-in{from{opacity:0;transform:translateY(12px) scale(.98)}}
 @media (max-width:767px){.ir-f{grid-template-columns:1fr 1fr}.ir-f label.is-name{grid-column:1 / -1}}
+.ir-list{margin:0;padding:8px 16px;list-style:none}
+.ir-list li{display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 0;border-top:1px solid var(--inner-edge)}
+.ir-list li:first-child{border-top:0}
+.ir-list input{flex:none;width:20px;height:20px}
+.ir-list label{display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer}
+.ir-list .t{flex:1;min-width:0}
+.ir-list .t b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ir-list .t small{display:block;font-size:12px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.ir-list .tag{flex:none;padding:0 8px;border-radius:999px;background:var(--inner);font-size:12px;line-height:22px;color:var(--text-sub)}
+.ir-list li.is-have .t b{color:var(--text-sub)}
+.ir-list li.is-have .tag{background:color-mix(in srgb,var(--grn,#2B8A3E) 18%,transparent);color:var(--grn,#2B8A3E)}
+.ir-lh{display:flex;align-items:center;gap:12px;padding:12px 16px 0;font-size:14px;color:var(--text-sub)}
+.ir-lh button{margin-left:auto}
 </style>
 <div class="ir" id="irWin" hidden role="dialog" aria-modal="true" aria-labelledby="irTitle">
   <div class="ir-pal">
@@ -48,6 +61,14 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
       <label class="is-wide ir-chk"><input type="checkbox" name="withBody">依頼内容もメモに入れる</label>
     </form>
     <div class="ir-foot"><button type="button" class="btn" id="irNo">やめる</button><button type="submit" form="irForm" class="btn btn-main" id="irGo">案件に追加</button></div>
+  </div>
+</div>
+<div class="ir" id="irList" hidden role="dialog" aria-modal="true" aria-labelledby="irLTitle">
+  <div class="ir-pal">
+    <div class="ir-h"><h2 id="irLTitle">依頼票の一覧から案件に追加</h2><small id="irLSrc"></small></div>
+    <div class="ir-lh"><span id="irLNote"></span><button type="button" class="btn" id="irLAll">すべて選ぶ</button></div>
+    <ul class="ir-list" id="irLItems"></ul>
+    <div class="ir-foot"><button type="button" class="btn" id="irLNo">やめる</button><button type="button" class="btn btn-main" id="irLGo">案件に追加</button></div>
   </div>
 </div>
 <script>
@@ -76,7 +97,7 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
     var req = norm(f('request_no').value), k = norm(f('kanri').value);
     return GN.projects ? GN.projects().filter(function (t) {
       return !t.deleted && ((req && norm(t.request_no) === req) || (k && new RegExp('管理No\\s*' + k.replace(/[^\d]/g, '') + '(?!\\d)').test(t.memo || '')));
-    })[0] : null;
+    })[0] || match(f('text').value, got && got.no) : null;
   }
   function showDup() {
     var d = findDup(); dupBox.hidden = !d; dupBox.textContent = '';
@@ -84,10 +105,22 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
     dupBox.appendChild(document.createTextNode('同じ依頼の案件がすでにあります：「' + (d.text || '（無題）') + '」'));
     var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'その案件を開く';
     b.addEventListener('click', function () { close(); setTimeout(function () { GN.emit('gn:open', { kind: 'task', id: d.id, ids: [] }); }, 60); });
-    dupBox.appendChild(b);
+    var fill = document.createElement('button'); fill.type = 'button'; fill.className = 'btn btn-main'; fill.id = 'irFill'; fill.textContent = 'この案件の空いている所に入れる';
+    fill.addEventListener('click', function () {
+      var p = {}, s = GN.snapshot(), n = 0;
+      ['line_code', 'machine_number', 'request_no', 'due'].forEach(function (k) { var v = norm(f(k).value); if (v && !norm(d[k])) { p[k] = v; n++; } });
+      var add = f('memo').value.trim().split('\n').filter(function (l) { return l && (d.memo || '').indexOf(l) < 0; });
+      if (add.length) { p.memo = ((d.memo || '').trim() + '\n' + add.join('\n')).trim(); n++; }
+      close();
+      if (!n) { GN.emit('gn:toast', { msg: '入れる所はありませんでした（もう埋まっています）' }); return; }
+      GN.updateTask(d.id, p);
+      GN.emit('gn:toast', { msg: '「' + (d.text || '') + '」に入れました', undo: function () { GN.restore(s); } });
+      setTimeout(function () { GN.emit('gn:open', { kind: 'task', id: d.id, ids: [] }); }, 120);
+    });
+    dupBox.appendChild(b); dupBox.appendChild(fill);
   }
   function open(d) {
-    got = d || {}; back = document.activeElement;
+    got = d || {}; back = document.activeElement; lwin.hidden = true;
     form.reset();
     f('text').value = norm(got.name);
     f('line_code').value = norm(got.line);
@@ -122,16 +155,67 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
   });
   document.getElementById('irNo').addEventListener('click', close);
   win.addEventListener('click', function (e) { if (e.target === win) close(); });
-  win.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!win.hidden) { e.stopPropagation(); close(); } else if (!lwin.hidden) { e.stopPropagation(); closeList(); } }, true);
+
+  /* 名前の比べ方：全角半角・空白・記号の違いを無くして、同じか、どちらかがもう片方で始まるか */
+  function key(s) { return String(s || '').normalize('NFKC').toLowerCase().replace(/[\s\u3000・、。,.:：()（）「」\[\]【】…\-_/]+/g, '').replace(/…$/, ''); }
+  function match(name, no) {
+    var k = key(name), list = GN.projects().filter(function (t) { return !t.deleted; });
+    if (no) { var hit = list.filter(function (t) { return (t.memo || '').indexOf('文書No ' + no) >= 0; })[0]; if (hit) return hit; }
+    if (k.length < 4) return null;
+    return list.filter(function (t) { var o = key(t.text); return o && (o === k || (o.length >= 6 && k.indexOf(o) === 0) || (k.length >= 6 && o.indexOf(k) === 0) || (o.length >= 8 && k.indexOf(o) >= 0) || (k.length >= 8 && o.indexOf(k) >= 0)); })[0] || null;
+  }
+
+  /* 一覧から：選んだものを、まとめて案件にする */
+  var lwin = document.getElementById('irList'), litems = document.getElementById('irLItems'), lrows = [];
+  function lcount() { var n = litems.querySelectorAll('input:checked').length; document.getElementById('irLGo').textContent = n ? '選んだ ' + n + ' 件を案件に追加' : '案件に追加'; document.getElementById('irLGo').disabled = !n; }
+  function openList(d) {
+    back = document.activeElement; win.hidden = true; lrows = (d.rows || []).filter(function (r) { return r && norm(r.title); });
+    litems.textContent = ''; var have = 0;
+    lrows.forEach(function (r, i) {
+      var hit = match(r.title, r.no); if (hit) have++;
+      var li = document.createElement('li'); li.className = hit ? 'is-have' : '';
+      var lb = document.createElement('label');
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !hit; cb.dataset.i = i;
+      var t = document.createElement('span'); t.className = 't';
+      var b = document.createElement('b'); b.textContent = norm(r.title);
+      var sm = document.createElement('small'); sm.textContent = [r.date ? '申請 ' + norm(r.date) : '', r.days ? norm(r.days) + ' 日' : '', r.who ? norm(r.who) : ''].filter(Boolean).join('　');
+      t.appendChild(b); t.appendChild(sm); lb.appendChild(cb); lb.appendChild(t); li.appendChild(lb);
+      var tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = hit ? '登録済み' : '新しい';
+      if (hit) tag.title = '「' + hit.text + '」';
+      li.appendChild(tag); litems.appendChild(li);
+    });
+    document.getElementById('irLNote').textContent = lrows.length + ' 件のうち、登録済み ' + have + ' 件';
+    document.getElementById('irLSrc').textContent = '';
+    lcount(); lwin.hidden = false;
+    setTimeout(function () { var g = document.getElementById('irLGo'); (g.disabled ? document.getElementById('irLNo') : g).focus(); }, 30);
+  }
+  function closeList() { lwin.hidden = true; if (back && back.focus && back.isConnected) back.focus({ preventScroll: true }); }
+  litems.addEventListener('change', lcount);
+  document.getElementById('irLAll').addEventListener('click', function () { var cbs = litems.querySelectorAll('input'), on = [].some.call(cbs, function (c) { return !c.checked; }); [].forEach.call(cbs, function (c) { c.checked = on; }); lcount(); });
+  document.getElementById('irLNo').addEventListener('click', closeList);
+  lwin.addEventListener('click', function (e) { if (e.target === lwin) closeList(); });
+  document.getElementById('irLGo').addEventListener('click', function () {
+    var pick = [].map.call(litems.querySelectorAll('input:checked'), function (c) { return lrows[+c.dataset.i]; });
+    if (!pick.length) return;
+    var s = GN.snapshot();
+    pick.forEach(function (r) {
+      var memo = [r.no ? '文書No ' + norm(r.no) : '', r.who ? '申請者 ' + norm(r.who) : '', r.date ? '申請日 ' + norm(r.date) : '', /^https:\/\//.test(r.url || '') ? '依頼票 ' + r.url : ''].filter(Boolean).join('\n');
+      GN.addTask('案件', { text: norm(r.title), priority: '中', memo: memo });
+    });
+    closeList();
+    GN.emit('gn:toast', { msg: pick.length + ' 件を案件に追加しました。ラインや機番は、依頼票を開いてもう一度押すと入ります', undo: function () { GN.restore(s); } });
+    if (location.hash.slice(1) !== 'projects') location.hash = 'projects';
+  });
 
   /* # の後ろに届いた依頼票の中身を受け取る（受け取ったら # はすぐ消す） */
   function take() {
-    var h = location.hash; if (h.indexOf('#irai=') !== 0) return;
-    var d = null; try { d = JSON.parse(decodeURIComponent(h.slice(6))); } catch (e) { d = null; }
+    var h = location.hash, isList = h.indexOf('#irai-list=') === 0; if (!isList && h.indexOf('#irai=') !== 0) return;
+    var d = null; try { d = JSON.parse(decodeURIComponent(h.slice(isList ? 11 : 6))); } catch (e) { d = null; }
     history.replaceState(null, '', location.pathname + location.search + '#projects');
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     if (!d || typeof d !== 'object') { GN.emit('gn:toast', { msg: '依頼票の中身を読み取れませんでした', fail: true }); return; }
-    setTimeout(function () { open(d); }, 200);
+    setTimeout(function () { if (isList) openList(d); else open(d); }, 200);
   }
   window.addEventListener('hashchange', take);
   if (document.readyState === 'complete') setTimeout(take, 300); else window.addEventListener('load', function () { setTimeout(take, 300); });
@@ -166,6 +250,34 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
       }
       return '';
     }
+    /* 一覧の画面：見出し「文書タイトル」の列と同じ横位置にある文字を、行ごとに集める */
+    function head(label) {
+      for (var i = 0; i < docs.length; i++) { var doc = docs[i]; if (!doc.body) continue;
+        var es = doc.body.querySelectorAll('th,td,div,span,a,[role=columnheader]');
+        for (var j = 0; j < es.length; j++) { if (key(es[j].textContent) === key(label) && es[j].getBoundingClientRect().width > 0) return { el: es[j], doc: doc }; } }
+      return null;
+    }
+    var H = head('文書タイトル');
+    if (H) {
+      var hr = H.el.getBoundingClientRect(), cols = { title: H.el }, names = { no: '文書No.', who: '申請者', date: '申請日時', days: '経過日数' };
+      for (var nk in names) { var x = head(names[nk]) || head(names[nk].replace('.', '')); if (x) cols[nk] = x.el; }
+      var cells = [].filter.call(H.doc.body.querySelectorAll('td,[role=gridcell],[role=cell]'), function (c) { var r = c.getBoundingClientRect(); return r.width > 0 && r.top >= hr.bottom - 2; });
+      if (!cells.length) cells = [].filter.call(H.doc.body.querySelectorAll('*'), function (c) { var r = c.getBoundingClientRect(); return !c.children.length && cl(c.textContent) && r.width > 0 && r.top >= hr.bottom - 2; });
+      var rows = {};
+      cells.forEach(function (c) {
+        var r = c.getBoundingClientRect(), y = Math.round((r.top + r.bottom) / 2 / 4);
+        for (var ck in cols) { var cr = cols[ck].getBoundingClientRect(); if (Math.abs(r.left - cr.left) < 6 || (r.left >= cr.left - 2 && r.right <= cr.right + 2)) { rows[y] = rows[y] || {}; if (!rows[y][ck]) rows[y][ck] = cl(c.getAttribute('title') || c.textContent); } }
+      });
+      var links = [].filter.call(H.doc.body.querySelectorAll('a[href]'), function (a) { return /^https:/.test(a.href); });
+      var out = Object.keys(rows).sort(function (a, b) { return a - b; }).map(function (y) {
+        var r = rows[y]; if (!r.title || key(r.title) === key('文書タイトル')) return null;
+        var a = links.filter(function (l) { var lr = l.getBoundingClientRect(); return Math.abs(Math.round((lr.top + lr.bottom) / 2 / 4) - y) <= 1; })[0];
+        return { title: r.title, no: r.no || '', who: r.who || '', date: r.date || '', days: r.days || '', url: a ? a.href : '' };
+      }).filter(Boolean);
+      if (!out.length) { alert('一覧の行が見つかりませんでした。'); return; }
+      window.open(A + '#irai-list=' + encodeURIComponent(JSON.stringify({ v: 1, rows: out.slice(0, 60) })), 'gyomu-note');
+      return;
+    }
     var all = docs.map(function (d) { return d.body ? d.body.innerText || '' : ''; }).join('\n'), km = all.match(/管理\s*No\.?\s*[:：]?\s*(\d{3,})/i);
     var d = { v: 1, name: find('依頼名'), reason: find('依頼理由'), line: find('ラインコード'), machine: find('機番'), req: find('受付番号'), due: find('希望納期'), kanri: km ? km[1] : '', body: find('依頼内容', true).slice(0, 800) };
     if (!d.name && !d.kanri) { alert('依頼票の項目が見つかりませんでした。依頼票の画面で押してください。'); return; }
@@ -180,7 +292,7 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
   if (data) {
     var box = document.createElement('div'); box.className = 'main ir-box';
     box.innerHTML = '<div class="sec-h"><h2>依頼票から案件を取り込む</h2></div>' +
-      '<p>会社の依頼票（製作・工事依頼票）の画面で、ブックマークを 1 回押すと、依頼名・ラインコード・機番・受付番号・希望納期・管理No を読み取って、ここに「案件に追加」の窓が開きます。中身は会社の PC のブラウザの中だけで受け渡します。</p>' +
+      '<p>会社の依頼票（製作・工事依頼票）の画面で、ブックマークを 1 回押すと、依頼名・ラインコード・機番・受付番号・希望納期・管理No を読み取って、ここに「案件に追加」の窓が開きます。承認依頼の一覧の画面で押すと、一覧の依頼をまとめて案件にできます（登録済みのものは印が付きます）。中身は会社の PC のブラウザの中だけで受け渡します。</p>' +
       '<ol class="ir-steps"><li>下の「業務ノートへ取り込む」を、ブラウザのお気に入りバーへドラッグする（ドラッグできないときは「中身をコピー」を押し、お気に入りを新しく作って URL の欄に貼る）</li>' +
       '<li>依頼票の画面を開いたまま、そのお気に入りを押す</li><li>開いた窓で中身を確かめて「案件に追加」を押す</li></ol>';
     var a = document.createElement('a'); a.className = 'ir-bm'; a.href = BM; a.textContent = '業務ノートへ取り込む';

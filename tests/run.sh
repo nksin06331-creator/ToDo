@@ -6,7 +6,7 @@ mkdir -p gn/shots ag/shots
 fail=0
 for t in gn/test gn/v2run-test gn/qa-test gn/fill-test gn/v2-test gn/motion-test gn/motion-rm gn/tip2-test \
          gn/find-test gn/color-test gn/link-sync-test gn/photo-test gn/sheet-test gn/gcal-test gn/ai-test \
-         ag/ag ag/aw-test ag/mv ag/soft-test ag/pick-test ag/wx-test ag/wx-geo ag/ai2-test ag/ai3-test ag/ai4-test ag/view-test ag/del-check ag/irai-test; do
+         ag/ag ag/aw-test ag/mv ag/soft-test ag/pick-test ag/wx-test ag/wx-geo ag/ai2-test ag/ai3-test ag/ai4-test ag/view-test ag/del-check ag/irai-test ag/irai-list-test; do
   r=$(timeout 400 node "$t.js" 2>&1)
   ok=$(echo "$r" | grep -c '^OK'); ng=$(echo "$r" | grep -c '^FAIL')
   echo "$t: OK $ok FAIL $ng"
