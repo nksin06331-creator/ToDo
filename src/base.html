@@ -1190,7 +1190,17 @@ html.gn-rm .u472-s,html.gn-rm .u472-sw>p,html.gn-rm .u472-s::before{transition:n
 .u255-cd[hidden]{display:none}
 .u255-cd:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
 .u255-cd.is-on{box-shadow:inset 4px 0 0 var(--ux-accent),0 0 0 1px var(--ux-line)}
-.u255-no{display:inline-block;margin-bottom:4px;padding:0 8px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--ux-line-2);font-size:12px;color:var(--ux-ink-2);font-variant-numeric:tabular-nums}
+.u255-no{display:inline-flex;margin-bottom:8px}
+/* 依頼No.：日報を打つときに毎日見るので、ほかの補足より強く出す。押すとコピー */
+.gn-rno{display:inline-flex;align-items:baseline;gap:4px;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--ux-accent) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ux-accent) 50%,transparent);color:var(--ux-ink);font-size:14px;font-weight:700;line-height:1.5;font-variant-numeric:tabular-nums;letter-spacing:.02em;cursor:copy;white-space:nowrap;transition:background .15s,transform .15s}
+.pj-it .bd .gn-rno,.u255-meta .gn-rno,span.gn-rno.gn-rno{font-size:14px;color:var(--ux-ink);font-weight:700}
+.pj-it .bd .gn-rno{align-self:flex-start;margin:4px 0}
+.gn-rno small{font-size:12px;font-weight:500;color:var(--ux-ink-2);letter-spacing:0}
+.gn-rno:hover{background:color-mix(in srgb,var(--ux-accent) 26%,transparent)}
+.gn-rno:active{transform:scale(.96)}
+.gn-rno.is-copied{background:color-mix(in srgb,#2F9E44 22%,transparent);box-shadow:inset 0 0 0 1px #2F9E44}
+html.gn-rm .gn-rno{transition:none}
+.u273-in[data-k="request_no"]{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ux-accent) 50%,transparent);background:color-mix(in srgb,var(--ux-accent) 8%,transparent)}
 .u255-cd b{display:block;padding-right:24px;font-size:14px;line-height:1.4;font-weight:500;overflow-wrap:anywhere;text-decoration-thickness:2px;text-decoration-color:var(--ux-ink-3)}
 .u255-cd b.is-empty{color:var(--ux-ink-3);font-weight:400}
 .u255-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:8px;font-size:12px;color:var(--ux-ink-2);font-variant-numeric:tabular-nums}
@@ -1237,7 +1247,7 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
   function card(t) {
     var e = document.createElement('div'); e.className = 'u255-cd'; e.tabIndex = 0; e.setAttribute('role', 'listitem'); e.dataset.id = t.id; e.dataset.tip = 'task'; e.dataset.tipId = t.id;
     e.innerHTML = (t.request_no ? '<span class="u255-no"></span>' : '') + '<b></b><span class="u255-meta"></span><em aria-hidden="true"></em>';
-    if (t.request_no) e.querySelector('.u255-no').textContent = '依頼No. ' + t.request_no;
+    if (t.request_no) e.querySelector('.u255-no').appendChild(GN.rnoBadge(t.request_no));
     var b = e.querySelector('b'); b.textContent = t.text || '（無題）'; b.classList.toggle('is-empty', !t.text);
     var meta = e.querySelector('.u255-meta'), label = [t.text || '無題', t.progress];
     if (t.request_no) label.push('依頼No. ' + t.request_no);
@@ -2038,7 +2048,7 @@ html.gn-rm .u273-pn,html.gn-rm .u273-pg,html.gn-rm .u273-ov{transition:none}
       field(pj ? '依頼名' : 'やること', '<input class="u273-in title" data-k="text" maxlength="200" placeholder="' + (pj ? '依頼の内容' : '何をしますか') + '">') +
       (pj ? kv(['進捗', '<select class="u273-in" data-k="progress"></select>'], ['優先度', '<select class="u273-in" data-k="priority"></select>']) +
             kv(['ラインコード', '<input class="u273-in" data-k="line_code" maxlength="40">'], ['機番', '<input class="u273-in" data-k="machine_number" maxlength="40">']) +
-            field('依頼No.', '<input class="u273-in" data-k="request_no" maxlength="40">')
+            kv(['依頼No.', '<input class="u273-in" data-k="request_no" maxlength="40">'], ['受付番号', '<input class="u273-in" data-k="accept_no" maxlength="40">'])
           : kv(['優先度', '<select class="u273-in" data-k="priority"></select>'], ['状態', '<select class="u273-in" data-k="done"></select>'])) +
       kv(['予定日', '<input type="date" class="u273-in" data-k="sd">'], ['予定の時間（空欄可）', '<input type="time" class="u273-in" data-k="st">']) +
       quick('sd', true) +
@@ -2054,7 +2064,11 @@ html.gn-rm .u273-pn,html.gn-rm .u273-pg,html.gn-rm .u273-ov{transition:none}
     opts(q('priority'), ['高', '中', '低'], t.priority);
     if (pj) {
       opts(q('progress'), GN.PROGRESS, t.progress);
-      ['line_code', 'machine_number', 'request_no'].forEach(function (k) { q(k).value = t[k] || ''; GNLazy(q(k), function () { var p = {}; p[k] = q(k).value.trim(); GN.updateTask(id, p); }); });
+      ['line_code', 'machine_number', 'request_no', 'accept_no'].forEach(function (k) { q(k).value = t[k] || ''; GNLazy(q(k), function () { var p = {}; p[k] = q(k).value.trim(); GN.updateTask(id, p); noDup(k, p[k]); }); });
+      /* 依頼No.・受付番号はほかの案件と同じにならないはずなので、重なったら知らせる */
+      var noDup = function (k, v) { if (!v || (k !== 'request_no' && k !== 'accept_no')) return; var key = function (x) { return String(x || '').normalize('NFKC').replace(/\s+/g, ''); };
+        var o = GN.projects().filter(function (x) { return x.id !== id && !x.deleted && key(x[k]) === key(v); })[0];
+        if (o) GN.emit('gn:toast', { msg: (k === 'request_no' ? '依頼No. ' : '受付番号 ') + v + ' は「' + (o.text || '（無題）') + '」でも使われています', fail: true }); };
       q('progress').addEventListener('change', function () { GN.updateTask(id, { progress: q('progress').value }); dueLine(dl, GN.find(id)); });
     } else {
       opts(q('done'), ['未完了', '完了'], t.done ? '完了' : '未完了');
@@ -3180,6 +3194,23 @@ var GN = (function () {
     req: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="4" width="10" height="13" rx="1.5"/><path d="M8 3h4v2.5H8zM8 10h4M8 13h4"/></svg>'
   };
   function mi(k) { var w = document.createElement('span'); w.className = 'mi'; w.innerHTML = MI[k]; return w.firstChild; }
+  /* 依頼No. の札（押すと番号だけをコピー） */
+  function rnoBadge(no) {
+    var s = document.createElement('span'); s.className = 'gn-rno'; s.dataset.copy = no; s.title = '押すと依頼No. をコピー';
+    var l = document.createElement('small'); l.textContent = '依頼No.'; s.appendChild(l); s.appendChild(document.createTextNode(no)); return s;
+  }
+  /* 札を押したときは、カードを開いたりつかんだりしない */
+  var rtap = null;
+  document.addEventListener('pointerdown', function (e) { rtap = e.target.closest && e.target.closest('.gn-rno[data-copy]') ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; }, true);
+  document.addEventListener('pointerup', function (e) { if (rtap && Math.abs(e.clientX - rtap.x) + Math.abs(e.clientY - rtap.y) >= 4) rtap = null; }, true);
+  document.addEventListener('gn:open', function (e) { if (rtap && Date.now() - rtap.t < 1500) e.stopImmediatePropagation(); }, true);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.gn-rno[data-copy]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation(); setTimeout(function () { rtap = null; }, 0);
+    var no = b.dataset.copy, done = function () { b.classList.add('is-copied'); setTimeout(function () { b.classList.remove('is-copied'); }, 900); emit('gn:toast', { msg: '依頼No. ' + no + ' をコピーしました' }); };
+    var fb = function () { var t = document.createElement('textarea'); t.value = no; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (x) {} t.remove(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(no).then(done, fb); else fb();
+  }, true);
   function span(text, cls, pre) { var s = document.createElement('span'); if (cls) s.className = cls; if (pre) s.appendChild(pre); s.appendChild(document.createTextNode(text)); return s; }
   /* 行やカードに並べる補足（優先度・ライン・機番・予定・期限） */
   function metaParts(t, isCard) {
@@ -3188,13 +3219,13 @@ var GN = (function () {
     if (t.category === '案件') {
       if (t.line_code) out.push({ el: span('ライン ' + t.line_code, 'has-mi', mi('line')), text: 'ラインコード ' + t.line_code });
       if (t.machine_number) out.push({ el: span('機番 ' + t.machine_number, 'has-mi', mi('mach')), text: '機番 ' + t.machine_number });
-      if (!isCard && t.request_no) out.push({ el: span('依頼No. ' + t.request_no, 'has-mi', mi('req')), text: '依頼No. ' + t.request_no });
+      if (!isCard && t.request_no) out.unshift({ el: rnoBadge(t.request_no), text: '依頼No. ' + t.request_no });
     }
     if (t.scheduled_at) { var x = '予定 ' + dateText(t.scheduled_at) + (t.scheduled_at.length > 10 ? ' ' + t.scheduled_at.slice(11) : ''); out.push({ el: span(x), text: x }); }
     if (t.due && !t.done) { var lv = level(t), y = dueText(t.due) + '（' + dateText(t.due) + '）'; out.push({ el: span(y, lv === 'over' ? 'is-over' : '', levelMark(lv)), text: '期限 ' + y }); }
     return out;
   }
-  function searchHit(t, q) { return [t.text, t.line_code, t.machine_number, t.request_no, t.progress, t.memo].join(' ').toLowerCase().indexOf(q) >= 0; }
+  function searchHit(t, q) { return [t.text, t.line_code, t.machine_number, t.request_no, t.accept_no, t.progress, t.memo].join(' ').toLowerCase().indexOf(q) >= 0; }
   function match(t, f) {
     var n = days(t.due);
     if (f === 'over') return n !== null && n < 0;
@@ -3224,7 +3255,7 @@ var GN = (function () {
   var api = {
     PROGRESS: PROGRESS, WD: WD,
     data: function () { return data; },
-    ymd: ymd, days: days, dateText: dateText, level: level, levelMark: levelMark, metaParts: metaParts, searchHit: searchHit, match: match, sortKey: sortKey,
+    ymd: ymd, days: days, dateText: dateText, level: level, levelMark: levelMark, metaParts: metaParts, rnoBadge: rnoBadge, searchHit: searchHit, match: match, sortKey: sortKey,
     dueInfo: function (t) { return t.due ? { lv: level(t), text: dueText(t.due) } : null; },
     splitSchedule: function (s) { s = normSched(s); return { date: s.slice(0, 10), time: s.length > 10 ? s.slice(11, 16) : '' }; },
     find: find, findEvent: findEvent, findNote: findNote,
@@ -3985,8 +4016,9 @@ var GNPhoto = (function () {
       b.innerHTML = '<span class="pg' + (wait ? ' is-wait' : '') + '"></span><span class="bd"><b></b><span></span></span><span class="ag' + (wait && a >= 7 ? ' is-long' : '') + '"></span>';
       b.querySelector('.pg').textContent = wait ? '手待ち' : '取り掛かり中';
       b.querySelector('b').textContent = t.text || '（無題）';
-      var meta = [t.request_no ? '依頼No. ' + t.request_no : '', t.machine_number ? '機番 ' + t.machine_number : '', t.line_code || ''].filter(Boolean).join('　');
+      var meta = [t.machine_number ? '機番 ' + t.machine_number : '', t.line_code || ''].filter(Boolean).join('　');
       b.querySelector('.bd span').textContent = meta; if (!meta) b.querySelector('.bd span').remove();
+      if (t.request_no) b.querySelector('.bd').insertBefore(GN.rnoBadge(t.request_no), b.querySelector('.bd b').nextSibling);
       b.querySelector('.ag').textContent = a ? a + '日前に更新' : '今日更新';
       b.addEventListener('click', function () { open('task', t.id, ids); });
       box.appendChild(b);
@@ -4827,7 +4859,7 @@ html.gn-rm .u437-tip.is-glide,html.gn-rm .u437-in,html.gn-rm .u437-tip.is-on .u4
     return '<b>' + esc(t.text || '（名前なし）') + '</b>' + kv([
       ['種類', t.category + (t.done ? '（完了）' : '')], ['優先度', t.priority], ['進捗', t.category === '案件' ? t.progress : ''],
       ['予定', t.scheduled_at ? md(t.scheduled_at) : ''], ['期限', t.due ? md(t.due) + (t.done ? '' : '　' + left(t.due)) : ''],
-      ['ライン', t.line_code], ['機番', t.machine_number], ['依頼No.', t.request_no],
+      ['ライン', t.line_code], ['機番', t.machine_number], ['依頼No.', t.request_no], ['受付番号', t.accept_no],
       ['写真', ph ? ph + '枚' : ''], ['完了', t.done && t.completed_at ? md(t.completed_at.replace('T', ' ')) : '']
     ]) + para(t.memo);
   };
