@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="gn-build" content="d199669fc800">
+<meta name="gn-build" content="d264587a35cd">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>業務ノート</title>
 <style>/* THEME-PALETTE */
@@ -336,6 +336,28 @@ a.btn{text-decoration:none}
 .ai-body > div{overflow:hidden;min-height:0;padding:0 8px}
 .ai-it.is-open .ai-body > div{padding:4px 8px 12px}
 .ai-it .ft{margin-top:12px;font-size:12px;line-height:1.4;color:var(--text-muted)}
+.ai-re{margin-top:12px;padding-top:12px;border-top:1px solid var(--inner-edge)}
+.ai-re-h{display:block;margin-bottom:8px;font-size:12px;color:var(--text-muted)}
+.ai-re-q{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.ai-re-q button{height:36px;padding:0 12px;border:1px solid var(--inner-edge);border-radius:999px;background:none;color:var(--text-sub);font:inherit;font-size:14px;cursor:pointer;transition:background-color .2s,color .2s,transform .2s}
+.ai-re-q button:hover{background:var(--inner);color:var(--text)}
+.ai-re-q button:active{transform:scale(.95)}
+.ai-re-q button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.ai-re-f{display:flex;gap:8px}
+.ai-re-f input{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid var(--inner-edge);border-radius:12px;background:var(--glass);color:var(--text);font:inherit;font-size:14px}
+.ai-re-f input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.ai-re-f button{flex:none;height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--text);color:var(--scene,#fff);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.ai-re-s{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:var(--text-sub)}
+.ai-re-s b{font-weight:500;color:var(--text)}
+.ai-re-s button{height:32px;padding:0 8px;border:0;border-radius:8px;background:none;color:var(--text-muted);font:inherit;font-size:12px;cursor:pointer}
+.ai-re-s button:hover{background:var(--inner);color:var(--text)}
+.ai-it .ai-rep{flex:none;padding:0 8px;border-radius:999px;font-size:12px;line-height:24px;background:var(--inner);color:var(--text-sub)}
+.ai-past{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:24px;padding:0 12px;border:1px dashed var(--inner-edge);border-radius:12px;background:none;color:var(--text-sub);font:inherit;font-size:14px;cursor:pointer}
+.ai-past:hover{background:var(--inner);color:var(--text)}
+.ai-past svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .3s var(--ux-ease)}
+.ai-past[aria-expanded=true] svg{transform:rotate(180deg)}
+.ai-past-box{margin-top:12px}
+.ai-past-box .ai-it{opacity:.86}
 .ai-none{color:var(--text-muted)}
 .ai-it .st{flex:none;padding:0 8px;font-size:12px;line-height:24px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--inner-edge);color:var(--text-sub)}
 /* 「確認した」：押すと丸がはずんで、チェックが描かれ、緑の「確認済み」になる */
@@ -2504,6 +2526,20 @@ html.gn-rm .u435-pb{display:none}
 .rich-prop button:active{transform:scale(.94)}
 .rich-prop.is-done{border-style:solid;border-color:transparent;background:var(--inner)}
 .rich-prop.is-done button{background:none;color:var(--grn,#2B8A3E);box-shadow:inset 0 0 0 1px var(--inner-edge)}
+.rich-prop{flex-wrap:wrap}
+.rich-prop .pb{flex:none;display:flex;align-items:center;gap:4px}
+.rich-prop .pb .pe,.rich-prop .pb .ps{height:40px;padding:0 12px;background:none;color:var(--text-sub);font-weight:500;box-shadow:none}
+.rich-prop .pb .pe:hover,.rich-prop .pb .ps:hover{background:var(--inner);color:var(--text)}
+.rich-prop .pb .pe[aria-expanded=true]{background:var(--inner);color:var(--text)}
+.rich-prop.is-skip{border-style:solid;border-color:transparent;background:var(--inner);opacity:.72}
+.rich-prop.is-skip .pt b{text-decoration:line-through;text-decoration-color:var(--text-muted)}
+.rich-prop.is-skip button{background:none;color:var(--text-muted);box-shadow:inset 0 0 0 1px var(--inner-edge)}
+.rich-prop .pf{flex-basis:100%;display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px;padding:8px 0 4px}
+.rich-prop .pf label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;color:var(--text-muted)}
+.rich-prop .pf input,.rich-prop .pf select,.rich-prop .pf .gp-btn{width:100%;min-width:0;height:40px;padding:0 12px;border:1px solid var(--inner-edge);border-radius:8px;background:var(--glass);color:var(--text);font:inherit;font-size:14px}
+.rich-prop .pf input:focus,.rich-prop .pf select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+@media (max-width:767px){.rich-prop .pf{grid-template-columns:1fr 1fr}.rich-prop .pf label:first-child{grid-column:1 / -1}.rich-prop .pb{margin-left:auto}.rich-prop .pb button{height:44px}}
+
 @media (max-width:767px){.rich-prop{flex-wrap:wrap}.rich-prop .pt{flex-basis:calc(100% - 80px)}.rich-prop button{height:44px;margin-left:auto}}
 </style>
 <script>
@@ -2558,9 +2594,12 @@ window.GNRich = (function () {
       /* 提案（タスク・予定） */
       m = t.match(/^[-・*]?\s*\[(タスク|予定|案件)\]\s*(.+)$/);
       if (m) {
-        var key = 'p' + (n++), done = ctx.done && ctx.done[key];
+        var key = 'p' + (n++), done = ctx.done && ctx.done[key], skip = done === '見送り';
         var p = window.GNParse ? GNParse.parse(m[2], {}) : { text: m[2] }, lab = window.GNParse ? GNParse.labels(p) : [];
-        html.push('<div class="rich-prop' + (done ? ' is-done' : '') + '" data-kind="' + m[1] + '" data-text="' + esc(m[2]) + '" data-key="' + key + '"><span class="pk">' + m[1] + '</span><span class="pt"><b>' + esc(p.text || m[2]) + '</b><small>' + esc(lab.join('・')) + '</small></span><button type="button">' + (done ? '追加済み' : (m[1] === '予定' ? '予定に追加' : 'タスクに追加')) + '</button></div>');
+        var addLab = m[1] === '予定' ? '予定に追加' : m[1] === '案件' ? '案件に追加' : 'タスクに追加';
+        html.push('<div class="rich-prop' + (done ? (skip ? ' is-skip' : ' is-done') : '') + '" data-kind="' + m[1] + '" data-text="' + esc(m[2]) + '" data-key="' + key + '"><span class="pk">' + m[1] + '</span><span class="pt"><b>' + esc(p.text || m[2]) + '</b><small>' + esc(lab.join('・')) + '</small></span>' +
+          (done ? '<button type="button" class="pa">' + (skip ? '見送りました' : '追加済み') + '</button>'
+                : '<span class="pb"><button type="button" class="pe">直す</button><button type="button" class="ps">見送る</button><button type="button" class="pa">' + addLab + '</button></span>') + '</div>');
         i++; continue;
       }
       /* チェックリスト */
@@ -3995,13 +4034,19 @@ var GNPhoto = (function () {
     if (sm.props) chips.push('提案 ' + sm.props); if (sm.tables) chips.push('表'); if (sm.links) chips.push('リンク ' + sm.links); if (sm.checks) chips.push('チェック ' + sm.checks);
     it.innerHTML = '<button type="button" class="ai-row" aria-expanded="' + (aiExp[a.id] ? 'true' : 'false') + '"><span class="kd"></span><span class="ai-tt"><b class="ti"></b><small class="sm"></small></span><span class="ai-ch"></span><svg class="ai-cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
       '<div class="ai-body"><div><div class="rich"></div><div class="ft"></div></div></div>';
+    if ('reply' in a ? a.reply : aiLocal(a.id).reply) { var rp = document.createElement('span'); rp.className = 'ai-rep'; rp.textContent = '返事済み'; it.querySelector('.ai-ch').after(rp); }
     it.querySelector('.kd').textContent = a.kind || 'メモ';
     it.querySelector('.ti').textContent = a.title || '（見出しなし）';
     var smEl = it.querySelector('.sm'); if (sm.text && sm.text !== a.title) smEl.textContent = sm.text; else smEl.remove();
     it.querySelector('.ai-ch').innerHTML = chips.map(function (c) { return '<i>' + GNRich.esc(c) + '</i>'; }).join('');
     it.querySelector('.ft').textContent = [a.author, a.source ? '出どころ：' + a.source : '', a.date ? a.date.slice(5).replace('-', '/') + (a.slot ? ' ' + (a.slot === '朝' ? '朝イチ' : a.slot === '夕' ? '仕事終わり' : a.slot) : '') : ''].filter(Boolean).join('　');
     var rich = it.querySelector('.rich'), filled = false;
-    function fill() { if (filled) return; filled = true; var loc = aiLocal(a.id); rich.innerHTML = a.body ? GNRich.render(a.body, { id: a.id, checks: loc.checks, done: loc.done }) : '<p class="ai-none">内容はありません</p>'; }
+    function doneMap() { var loc = aiLocal(a.id), m = {}, k; for (k in loc.done) if (loc.done[k]) m[k] = '追加'; var pl = Object.assign({}, loc.props || {}, a.proposals || {}); for (k in pl) if (pl[k] && pl[k].result) m[k] = pl[k].result; return m; }
+    function fill() {
+      if (filled) return; filled = true; var loc = aiLocal(a.id);
+      rich.innerHTML = a.body ? GNRich.render(a.body, { id: a.id, checks: loc.checks, done: doneMap() }) : '<p class="ai-none">内容はありません</p>';
+      if (!isWork) it.querySelector('.ai-body > div').appendChild(aiReply(a, it));
+    }
     if (aiExp[a.id]) fill();
     var row = it.querySelector('.ai-row'); row.dataset.tip = 'ai'; row.dataset.tipId = a.id;
     row.addEventListener('click', function () {
@@ -4012,19 +4057,81 @@ var GNPhoto = (function () {
       var c = e.target.closest('input[type=checkbox]'); if (!c) return;
       var loc = aiLocal(a.id); loc.checks[c.dataset.key] = c.checked; aiSaveLocal(a.id, loc);
     });
+    /* 提案の結果は AIメモ自体に残す（proposals）。同期でスプレッドシートの「その他」列に入り、ほかの端末と次に書く AI が読む */
+    function logProp(key, v) {
+      var pl = Object.assign({}, aiLocal(a.id).props || {}, a.proposals || {});
+      if (v) pl[key] = v; else delete pl[key];
+      a.proposals = pl; aiHoldT = Date.now() + 600; GN.updateAi(a.id, { proposals: pl });
+      var loc = aiLocal(a.id); loc.props = pl; aiSaveLocal(a.id, loc);
+    }
+    function propVals(pr) {
+      var r = GNParse.parse(pr.dataset.text, {}), f = pr.querySelector('.pf');
+      var v = { text: r.text, date: (r.scheduled_at || '').slice(0, 10) || r.due || '', time: (r.scheduled_at || '').slice(11, 16), priority: r.priority || '中', category: r.category };
+      if (!f) return { v: v, orig: v, changed: [] };
+      var e = { text: f.querySelector('.pe-t').value.trim() || v.text, date: f.querySelector('.pe-d').value, time: f.querySelector('.pe-h').value, priority: f.querySelector('.pe-p') ? f.querySelector('.pe-p').value : v.priority, category: v.category };
+      var ch = []; if (e.text !== v.text) ch.push('名前'); if (e.date !== v.date) ch.push('日付'); if (e.time !== v.time) ch.push('時刻'); if (e.priority !== v.priority) ch.push('優先度');
+      return { v: e, orig: v, changed: ch };
+    }
+    function propLabel(pr) {
+      var x = propVals(pr).v, kind = pr.dataset.kind, l = [];
+      if (x.date) l.push(x.date.slice(5).replace('-', '/'));
+      if (x.time) l.push(x.time);
+      if (kind !== '予定' && x.priority !== '中') l.push('優先度 ' + x.priority);
+      pr.querySelector('.pt b').textContent = x.text; pr.querySelector('.pt small').textContent = l.join('・');
+    }
+    function propEdit(pr, btn) {
+      var f = pr.querySelector('.pf');
+      if (f) { f.remove(); btn.setAttribute('aria-expanded', 'false'); btn.textContent = '直す'; return; }
+      var x = propVals(pr).v, kind = pr.dataset.kind;
+      f = document.createElement('div'); f.className = 'pf';
+      f.innerHTML = '<label>名前<input class="pe-t" type="text"></label><label>日付<input class="pe-d" type="date"></label><label>時刻<input class="pe-h" type="time"></label>' +
+        (kind === '予定' ? '' : '<label>優先度<select class="pe-p"><option>高</option><option>中</option><option>低</option></select></label>');
+      f.querySelector('.pe-t').value = x.text; f.querySelector('.pe-d').value = x.date; f.querySelector('.pe-h').value = x.time;
+      if (f.querySelector('.pe-p')) f.querySelector('.pe-p').value = x.priority;
+      pr.appendChild(f);
+      if (window.GNPick) { GNPick.attach(f.querySelector('.pe-d')); GNPick.attach(f.querySelector('.pe-h')); }
+      f.addEventListener('input', function () { propLabel(pr); }); f.addEventListener('change', function () { propLabel(pr); });
+      btn.setAttribute('aria-expanded', 'true'); btn.textContent = '閉じる';
+      f.querySelector('.pe-t').focus();
+    }
+    function propDone(pr, result) {
+      var key = pr.dataset.key, pb = pr.querySelector('.pb'), f = pr.querySelector('.pf'); if (f) f.remove();
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pa'; b.textContent = result === '見送り' ? '見送りました' : '追加済み';
+      if (pb) pb.replaceWith(b);
+      pr.classList.add(result === '見送り' ? 'is-skip' : 'is-done');
+      if (!document.documentElement.classList.contains('gn-rm')) pr.animate([{ transform: 'scale(.98)' }, { transform: 'scale(1.01)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+      return key;
+    }
+    function propUndo(pr, addLab) {
+      pr.classList.remove('is-done', 'is-skip');
+      var b = pr.querySelector('.pa'); if (!b) return;
+      var pb = document.createElement('span'); pb.className = 'pb';
+      pb.innerHTML = '<button type="button" class="pe">直す</button><button type="button" class="ps">見送る</button><button type="button" class="pa"></button>';
+      pb.querySelector('.pa').textContent = addLab; b.replaceWith(pb);
+    }
     rich.addEventListener('click', function (e) {
       var btn = e.target.closest('.rich-prop button'); if (!btn) return;
-      var pr = btn.closest('.rich-prop'); if (pr.classList.contains('is-done')) return;
-      var kind = pr.dataset.kind, txt = pr.dataset.text, r = GNParse.parse(txt, {}), snap = GN.snapshot(), lab = GNParse.labels(r);
+      var pr = btn.closest('.rich-prop'); if (pr.classList.contains('is-done') || pr.classList.contains('is-skip')) return;
+      var kind = pr.dataset.kind, key = pr.dataset.key, addLab = kind === '予定' ? '予定に追加' : kind === '案件' ? '案件に追加' : 'タスクに追加';
+      if (btn.classList.contains('pe')) { propEdit(pr, btn); return; }
+      var pv = propVals(pr), x = pv.v;
+      if (btn.classList.contains('ps')) {
+        propDone(pr, '見送り'); logProp(key, { result: '見送り', title: pv.orig.text });
+        GN.emit('gn:toast', { msg: '「' + x.text + '」を見送りました。次に書く AI がこの結果を読みます', undo: function () { logProp(key, null); propUndo(pr, addLab); } });
+        return;
+      }
+      var snap = GN.snapshot();
       aiHoldT = Date.now() + 600;
       if (kind === '予定') {
-        var sd = (r.scheduled_at || '').slice(0, 10) || r.due || GN.ymd(new Date()), st = (r.scheduled_at || '').slice(11, 16);
-        var ev = GN.addEvent(sd); GN.updateEvent(ev.id, { title: r.text, start_at: sd + (st ? ' ' + st : '') });
-      } else GN.addTask(kind === '案件' ? '案件' : r.category, { text: r.text, priority: r.priority, scheduled_at: r.scheduled_at || '', due: r.due || '' });
-      var loc = aiLocal(a.id); loc.done[pr.dataset.key] = true; aiSaveLocal(a.id, loc);
-      pr.classList.add('is-done'); btn.textContent = '追加済み';
-      if (!document.documentElement.classList.contains('gn-rm')) pr.animate([{ transform: 'scale(.98)' }, { transform: 'scale(1.01)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.34,1.56,.64,1)' });
-      GN.emit('gn:toast', { msg: '「' + r.text + '」を' + (kind === '予定' ? '予定' : kind === '案件' ? '案件' : 'タスク') + 'に追加しました' + (lab.length ? '（' + lab.join('・') + '）' : ''), undo: function () { var l2 = aiLocal(a.id); delete l2.done[pr.dataset.key]; aiSaveLocal(a.id, l2); GN.restore(snap); } });
+        var sd = x.date || GN.ymd(new Date());
+        var ev = GN.addEvent(sd); GN.updateEvent(ev.id, { title: x.text, start_at: sd + (x.time ? ' ' + x.time : '') });
+      } else GN.addTask(kind === '案件' ? '案件' : x.category, { text: x.text, priority: x.priority, scheduled_at: x.time && x.date ? x.date + ' ' + x.time : '', due: x.time ? '' : x.date });
+      var loc = aiLocal(a.id); delete loc.done[key]; aiSaveLocal(a.id, loc);
+      propDone(pr, '追加');
+      var rec = { result: '追加', title: pv.orig.text }; if (pv.changed.length) { rec.changed = pv.changed.join('・'); rec.as = x.text + (x.date ? ' ' + x.date : '') + (x.time ? ' ' + x.time : '') + (kind !== '予定' ? ' ' + x.priority : ''); }
+      logProp(key, rec);
+      var lab = []; if (x.date) lab.push(x.date.slice(5).replace('-', '/')); if (x.time) lab.push(x.time); if (kind !== '予定' && x.priority !== '中') lab.push('優先度 ' + x.priority);
+      GN.emit('gn:toast', { msg: '「' + x.text + '」を' + (kind === '予定' ? '予定' : kind === '案件' ? '案件' : 'タスク') + 'に追加しました' + (lab.length ? '（' + lab.join('・') + '）' : ''), undo: function () { GN.restore(snap); a.proposals = (GN.ai().filter(function (z) { return z.id === a.id; })[0] || {}).proposals; propUndo(pr, addLab); } });
     });
     if (isWork) {
       var st = document.createElement('span'); st.className = 'st'; st.textContent = a.status === '未確認' ? '未着手' : a.status; it.appendChild(st);
@@ -4052,6 +4159,35 @@ var GNPhoto = (function () {
     }
     return it;
   }
+  /* AIへの返事：メモごとに 1 つ。同期で「その他」列に入り、次に書く AI が読んで直す */
+  var REPLY_Q = ['役に立った', '不要だった', 'もっと短く', 'もっとくわしく'];
+  function aiReply(a, it) {
+    var w = document.createElement('div'); w.className = 'ai-re';
+    w.innerHTML = '<span class="ai-re-h">AIへの返事（次に書く AI が読みます）</span><div class="ai-re-q"></div><form class="ai-re-f"><input type="text" maxlength="200" placeholder="例：明日に回して、毎朝これを出して"><button type="submit">送る</button></form><p class="ai-re-s" hidden><span>返事：<b></b></span><button type="button">消す</button></p>';
+    var q = w.querySelector('.ai-re-q'), inp = w.querySelector('input'), st = w.querySelector('.ai-re-s');
+    REPLY_Q.forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t; q.appendChild(b); });
+    function cur() { return 'reply' in a ? (a.reply || '') : (aiLocal(a.id).reply || ''); }
+    function show() {
+      var r = cur();
+      q.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(r === b.textContent)); });
+      st.hidden = !r; st.querySelector('b').textContent = r;
+      var tag = it.querySelector('.ai-rep');
+      if (r && !tag) { tag = document.createElement('span'); tag.className = 'ai-rep'; tag.textContent = '返事済み'; it.querySelector('.ai-ch').after(tag); }
+      if (!r && tag) tag.remove();
+    }
+    function save(r) {
+      aiHoldT = Date.now() + 600;
+      var prev = cur(); a.reply = r; var loc = aiLocal(a.id); loc.reply = r; aiSaveLocal(a.id, loc);
+      GN.updateAi(a.id, { reply: r, reply_at: r ? (function (d) { return GN.ymd(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); })(new Date()) : '' });
+      show();
+      GN.emit('gn:toast', { msg: r ? 'AIへの返事を残しました' : '返事を消しました', undo: function () { aiHoldT = Date.now() + 600; a.reply = prev; var l2 = aiLocal(a.id); l2.reply = prev; aiSaveLocal(a.id, l2); GN.updateAi(a.id, { reply: prev }); show(); } });
+    }
+    q.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; save(cur() === b.textContent ? '' : b.textContent); });
+    w.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); var v = inp.value.trim(); if (!v) return; inp.value = ''; save(v); });
+    st.querySelector('button').addEventListener('click', function () { save(''); });
+    show();
+    return w;
+  }
   function aiSort(a, b) { return a.date !== b.date ? (a.date < b.date ? 1 : -1) : (SLOT[b.slot] || 0) - (SLOT[a.slot] || 0) || (a.created_at < b.created_at ? -1 : 1); }
   function renderAi() {
     var all = GN.ai(), box = $('aiList');
@@ -4070,8 +4206,28 @@ var GNPhoto = (function () {
     }
     var list = all.filter(function (a) { return a.kind !== 'AIの作業' && (aiF !== 'new' || a.status === '未確認'); }).sort(aiSort);
     if (!list.length) { box.innerHTML = '<p class="empty-s">' + (aiF === 'new' ? '未確認のメモはありません' : 'まだ AI からのメモはありません。朝と仕事終わりに、AI がスプレッドシートの「AIメモ」シートに書き込むと、ここに出ます') + '</p>'; return; }
+    /* 確認済みで 7 日より前のものは「過去」に畳む（「すべて」のときだけ） */
+    var cut = GN.ymd(new Date(Date.now() - 7 * 86400000)), past = [];
+    if (aiF === 'all') { past = list.filter(function (a) { return a.status !== '未確認' && a.date && a.date < cut; }); list = list.filter(function (a) { return past.indexOf(a) < 0; }); }
+    if (!list.length && past.length) box.innerHTML = '<p class="empty-s">この 7 日のメモはありません</p>';
+    aiDaysInto(box, list, aiDays, function () { aiDays += 14; renderAi(); });
+    if (past.length) {
+      var pb = document.createElement('button'); pb.type = 'button'; pb.className = 'ai-past'; pb.setAttribute('aria-expanded', String(aiPastOpen));
+      pb.innerHTML = '<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+      pb.firstChild.textContent = '過去の確認済み（' + past.length + '件・7 日より前）';
+      var pbox = document.createElement('div'); pbox.className = 'ai-past-box'; pbox.hidden = !aiPastOpen;
+      if (aiPastOpen) aiDaysInto(pbox, past, aiPastDays, function () { aiPastDays += 14; renderAi(); });
+      pb.addEventListener('click', function () {
+        aiPastOpen = !aiPastOpen; pb.setAttribute('aria-expanded', String(aiPastOpen)); pbox.hidden = !aiPastOpen;
+        if (aiPastOpen && !pbox.firstChild) aiDaysInto(pbox, past, aiPastDays, function () { aiPastDays += 14; renderAi(); });
+      });
+      box.appendChild(pb); box.appendChild(pbox);
+    }
+  }
+  var aiPastOpen = false, aiPastDays = 14;
+  function aiDaysInto(box, list, limit, more) {
     var dates = []; list.forEach(function (a) { if (dates.indexOf(a.date) < 0) dates.push(a.date); });
-    var shown = dates.slice(0, aiDays), today = GN.ymd(new Date());
+    var shown = dates.slice(0, limit), today = GN.ymd(new Date());
     shown.forEach(function (dt) {
       var sec = document.createElement('div'); sec.className = 'ai-day';
       var h = document.createElement('div'); h.className = 'grp-h'; h.innerHTML = '<span></span><b></b>';
@@ -4084,9 +4240,9 @@ var GNPhoto = (function () {
       });
       box.appendChild(sec);
     });
-    if (dates.length > aiDays) {
-      var more = document.createElement('button'); more.type = 'button'; more.className = 'btn ai-more'; more.textContent = 'もっと前を見る（あと ' + (dates.length - aiDays) + ' 日分）';
-      more.addEventListener('click', function () { aiDays += 14; renderAi(); }); box.appendChild(more);
+    if (dates.length > limit) {
+      var m = document.createElement('button'); m.type = 'button'; m.className = 'btn ai-more'; m.textContent = 'もっと前を見る（あと ' + (dates.length - limit) + ' 日分）';
+      m.addEventListener('click', more); box.appendChild(m);
     }
   }
   /* 今日の画面：今日の未確認のメモを 4 件まで */

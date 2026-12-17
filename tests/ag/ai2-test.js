@@ -38,11 +38,11 @@ const now = T + 'T07:50:00'; const shots = process.argv[2] === 'shots';
     if (shots) { await it1.scrollIntoViewIfNeeded(); await p.screenshot({ path: __dirname + '/shots/ai2-open-' + w + '.png', fullPage: false }); }
     // proposals
     const nT = await p.evaluate(() => GN.tasks().length), nE = await p.evaluate(() => GN.events ? GN.events().length : GN.calItems().length);
-    await it1.locator('.rich-prop').first().locator('button').click(); await p.waitForTimeout(500);
+    await it1.locator('.rich-prop').first().locator('.pa').click(); await p.waitForTimeout(500);
     const t = await p.evaluate(() => GN.tasks().slice(-1)[0]);
     ok((await p.evaluate(() => GN.tasks().length)) === nT + 1 && t.text === '見本センサーの点検' && t.priority === '高' && /10:00/.test(t.scheduled_at), P + 'task added ' + JSON.stringify([t.text, t.priority, t.scheduled_at]));
     ok((await it1.locator('.rich-prop').first().textContent()).includes('追加済み') && await it1.evaluate(e => e.classList.contains('is-open')), P + 'marked added, stays open');
-    await it1.locator('.rich-prop').nth(1).locator('button').click(); await p.waitForTimeout(500);
+    await it1.locator('.rich-prop').nth(1).locator('.pa').click(); await p.waitForTimeout(500);
     const ev = await p.evaluate(() => GN.calItems().filter(i => i.title === '見本の打合せ').map(i => i.date + ' ' + i.time));
     ok(ev.length === 1 && /-12-28 14:00/.test(ev[0]), P + 'event added ' + JSON.stringify(ev));
     // check persists locally

@@ -13,7 +13,7 @@
  * このファイルに合言葉や個人の情報は入っていません。合言葉は setup を実行したときに作られ、
  * このスクリプトのプロパティにだけ保存されます。
  */
-var VERSION = 5;
+var VERSION = 6;
 var PHOTO_DIR_NAME = '業務ノートの写真';
 var DRIVE = 'https://www.googleapis.com/drive/v3/files', UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
 var TOMBSTONE_DAYS = 30; /* 削除の印を残しておく日数（ほかの PC に削除を伝えるため） */
@@ -115,8 +115,12 @@ function apply_(k, list) {
     if (!cur) { cur = { row: 0, item: it }; map[it.id] = cur; order.push(it.id); adds.push(cur); return; }
     if (String(it.updated_at || '') >= String(cur.item.updated_at || '')) {
       if (k === 'photos') photoTrash_(cur.item, it);
-      /* AIメモはアプリから「状態」と削除しか変えないので、その 2 つだけを取り込む（AI が直した見出しや内容を古い内容で上書きしない） */
-      if (k === 'ai') it = Object.assign({}, cur.item, { status: it.status, deleted: it.deleted, updated_at: it.updated_at });
+      /* AIメモはアプリから「状態」・削除・AIへの返事・提案の結果しか変えないので、それだけを取り込む（AI が直した見出しや内容を古い内容で上書きしない） */
+      if (k === 'ai') {
+        var keep = { status: it.status, deleted: it.deleted, updated_at: it.updated_at };
+        ['reply', 'reply_at', 'proposals'].forEach(function (f) { if (f in it) keep[f] = it[f]; });
+        it = Object.assign({}, cur.item, keep);
+      }
       cur.item = it;
       if (cur.row) writeRows_(sh, def, cur.row, [it]);
     }
