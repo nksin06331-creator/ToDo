@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """業務ノートを組み立てる。
 
-src/base.html（画面とデータ）に、src/layer.html（操作の層）と src/motion.html（見て分かる動き）・src/soft.html（色と形と押したときの動き）・src/weather.html（天気の背景）・src/intake.html（依頼票から案件を取り込む）・src/aimind.html（AIメモの頭の中と会話の形）を </body> の直前に差し込み、
+src/base.html（画面とデータ）に、src/layer.html（操作の層）と src/motion.html（見て分かる動き）・src/soft.html（色と形と押したときの動き）・src/weather.html（天気の背景）・src/intake.html（依頼票から案件を取り込む）・src/aimind.html（AIメモの頭の中と会話の形）・src/link.html（案件へのつなぎ・打ち間違い・片付けの手伝い）を </body> の直前に差し込み、
 2 つの場所に同じプログラムを書き出す。
   ・index.html     … いつもの URL（/ToDo/）
   ・v2/index.html  … 前の「動的版」の URL（/ToDo/v2/）。ホーム画面のアイコンがこちらを開くため、同じ中身を置く
@@ -13,7 +13,7 @@ import hashlib, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd = lambda *p: open(os.path.join(ROOT, *p), encoding='utf-8').read()
-base, layer, motion, soft, weather, intake, aimind = rd('src', 'base.html'), rd('src', 'layer.html'), rd('src', 'motion.html'), rd('src', 'soft.html'), rd('src', 'weather.html'), rd('src', 'intake.html'), rd('src', 'aimind.html')
+base, layer, motion, soft, weather, intake, aimind = rd('src', 'base.html'), rd('src', 'layer.html'), rd('src', 'motion.html'), rd('src', 'soft.html'), rd('src', 'weather.html'), rd('src', 'intake.html'), rd('src', 'aimind.html') + '\n' + rd('src', 'link.html')
 NOTE = '<!DOCTYPE html>\n<!-- このファイルは tools/build.py で作っています。直接は直さず、src/ の中を直してください。 -->'
 if '</body>' not in base:
     raise SystemExit('</body> が見つかりません')

@@ -1329,10 +1329,47 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
     return b;
   }
   function ddEnd() { clearTimeout(ddDwell && ddDwell.t); ddDwell = null; clearTimeout(ddLeave); ddLeave = null; if (ddOver) ddOver.classList.remove('is-drop', 'is-half'); ddOver = null; pjDock.hidden = true; if (window.GNDD) GNDD.hide(); }
+  /* 長押しのメニュー：受け皿を押して選ぶ */
+  var tap = null, tapOv = document.createElement('div'); tapOv.className = 'u255-tapov'; tapOv.hidden = true; tapOv.innerHTML = '<p></p>'; document.body.appendChild(tapOv);
+  function tapMenu(e) {
+    var t = GN.find(e.dataset.id); if (!t || !window.GNDD) return;
+    tap = { id: t.id, guard: true }; if (navigator.vibrate) try { navigator.vibrate(12); } catch (er) {}
+    tapOv.querySelector('p').textContent = '「' + (t.text || '無題') + '」の難しさか工事予定日を選ぶ'; tapOv.hidden = false;
+    var cur = GN.lvOf(t); Array.prototype.forEach.call(lvDock.querySelectorAll('button'), function (b) { b.classList.toggle('is-cur', +b.dataset.lv === cur); b.classList.remove('is-drop'); });
+    fillPjDock(); [lvDock, pjDock].forEach(function (d) { d.classList.add('is-tap'); d.hidden = false; d.removeAttribute('aria-hidden'); Array.prototype.forEach.call(d.querySelectorAll('button'), function (b) { b.tabIndex = 0; }); });
+    var f = lvDock.querySelector('button.is-cur') || lvDock.querySelector('button'); f.focus({ preventScroll: true });
+  }
+  function tapClose() {
+    tap = null; tapOv.hidden = true; if (window.GNDD) GNDD.hide();
+    [lvDock, pjDock].forEach(function (d) { d.classList.remove('is-tap'); d.hidden = true; d.setAttribute('aria-hidden', 'true'); Array.prototype.forEach.call(d.querySelectorAll('button'), function (b) { b.tabIndex = -1; }); });
+  }
+  tapOv.addEventListener('click', tapClose);
+  /* 長押しを離したときの click でメニューがすぐ閉じないように、離した直後の 1 回だけ無視する */
+  document.addEventListener('pointerup', function () { if (tap && tap.guard) setTimeout(function () { if (tap) tap.guard = false; }, 350); }, true);
+  document.addEventListener('click', function (ev) { if (tap && tap.guard) { tap.guard = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
+  document.addEventListener('keydown', function (ev) { if (tap && ev.key === 'Escape') { ev.preventDefault(); tapClose(); } });
+  lvDock.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!tap || !b) return; var id = tap.id, t = GN.find(id), v = +b.dataset.lv; tapClose();
+    if (GN.lvOf(t) === v) return; var sn = GN.snapshot(); GN.updateTask(id, { level: v });
+    GN.emit('gn:toast', { msg: '「' + (t.text || '無題') + '」の見積もりレベルを ' + GN.LEVELS[v - 1] + ' にしました', undo: function () { GN.restore(sn); } });
+  });
+  pjDock.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!tap || !b) return;
+    if (!b.dataset.k) { var id0 = tap.id; tapClose(); GNDD.clear(id0); return; }
+    Array.prototype.forEach.call(pjDock.querySelectorAll('button'), function (x) { x.classList.toggle('is-drop', x === b); });
+    GNDD.show(b, tap.id);
+    if (!GNDD.tp.dataset.tapWired) { GNDD.tp.dataset.tapWired = '1'; GNDD.tp.addEventListener('click', function (ev2) {
+      var c = ev2.target.closest('button'); if (!tap || !c || !c.dataset.tk) return; var id = tap.id, k = c.dataset.tk;
+      var tm = c.dataset.h ? GNDD.slot(c, ev2) : ''; tapClose();
+      if (c.dataset.due) GNDD.due(id, k); else GNDD.sched(id, k, tm);
+    }); }
+  });
   function bind(e) {
     e.addEventListener('pointerdown', function (ev) {
       if (drag || ev.button !== 0) return;
       press = { e: e, x: ev.clientX, y: ev.clientY, touch: ev.pointerType === 'touch' };
+      /* 携帯：長押しで難しさと工事予定日の受け皿を出す（指のドラッグは画面のスクロールに使うため） */
+      if (press.touch && mobile.matches) { var pr = press; pr.lp = setTimeout(function () { if (press === pr && !drag) { press = null; tapMenu(e); } }, 500); }
     });
     function lift(ev) {
       var s = k(), r = e.getBoundingClientRect(), p = local(press.x, press.y), at = local(r.left, r.top);
@@ -1346,6 +1383,7 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
       try { e.setPointerCapture(ev.pointerId); } catch (er) {}
     }
     e.addEventListener('pointermove', function (ev) {
+      if (press && press.lp && Math.abs(ev.clientX - press.x) + Math.abs(ev.clientY - press.y) > 8) { clearTimeout(press.lp); press.lp = null; }
       if (press && press.e === e && !drag && !(press.touch && mobile.matches)) {
         if (Math.abs(ev.clientX - press.x) + Math.abs(ev.clientY - press.y) < 4) return;
         lift(ev);
@@ -1368,6 +1406,7 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
       counts();
     });
     function up() {
+      if (press && press.lp) clearTimeout(press.lp);
       if (press && press.e === e && !drag) { press = null; open(e); return; }
       press = null;
       if (!drag || drag.e !== e) return;
@@ -1394,7 +1433,8 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
       }, 290);
     }
     e.addEventListener('pointerup', up);
-    e.addEventListener('pointercancel', function () { if (press && !drag) { press = null; return; } up(); });
+    e.addEventListener('pointercancel', function () { if (press && press.lp) clearTimeout(press.lp); if (press && !drag) { press = null; return; } up(); });
+    e.addEventListener('contextmenu', function (ev) { if (mobile.matches) ev.preventDefault(); });
     e.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(e); return; }
       var dir = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0, c = +e.parentNode.dataset.c, to = c + dir;
@@ -2136,6 +2176,7 @@ html.gn-rm .u273-pn,html.gn-rm .u273-pg,html.gn-rm .u273-ov{transition:none}
         var o = GN.projects().filter(function (x) { return x.id !== id && !x.deleted && key(x[k]) === key(v); })[0];
         if (o) GN.emit('gn:toast', { msg: (k === 'request_no' ? '依頼No. ' : '受付番号 ') + v + ' は「' + (o.text || '（無題）') + '」でも使われています', fail: true }); };
       q('progress').addEventListener('change', function () { GN.updateTask(id, { progress: q('progress').value }); dueLine(dl, GN.find(id)); });
+      if (window.GNLink) GNLink.watch(q('line_code'), id, function (v) { GN.updateTask(id, { line_code: v }); });
       GNLevelPick(d.querySelector('.gn-lvp'), GN.lvOf(t), function (v) { var before = GN.lvOf(GN.find(id)); if (before === v) return; var sn = GN.snapshot(); GN.updateTask(id, { level: v || '' }); GN.emit('gn:toast', { msg: v ? '見積もりレベルを ' + GN.LEVELS[v - 1] + ' にしました' : '見積もりレベルを外しました', undo: function () { GN.restore(sn); } }); });
     } else {
       opts(q('done'), ['未完了', '完了'], t.done ? '完了' : '未完了');
@@ -2144,6 +2185,7 @@ html.gn-rm .u273-pn,html.gn-rm .u273-pg,html.gn-rm .u273-ov{transition:none}
       GN.projects().filter(function (p) { return !p.done || p.id === t.project_id; }).forEach(function (p) { var o = document.createElement('option'); o.value = p.id; o.textContent = p.text || '（無題）'; ps.appendChild(o); });
       ps.value = t.project_id || '';
       ps.addEventListener('change', function () { GN.updateTask(id, { project_id: ps.value }); });
+      if (window.GNLink) GNLink.panel(ps, id);
       q('done').addEventListener('change', function () { GN.updateTask(id, { done: q('done').value === '完了' }); dueLine(dl, GN.find(id)); });
     }
     d.querySelector('.u273-foot small').textContent = '作成 ' + (t.created_at || '').slice(0, 10) + '　自動で保存';
@@ -5538,6 +5580,7 @@ html:not(.gn-rm) .aw.is-in{animation:aw-fade .24s var(--ux-ease)}html:not(.gn-rm
       add('priority', '優先度', '<select><option>高</option><option selected>中</option><option>低</option></select>');
       if (type === '案件') { var lw = el('div', 'is-wide aw-lv'); lw.innerHTML = '<span>見積もりレベル（難しさ）</span><div class="gn-lvp" role="radiogroup" aria-label="見積もりレベル"></div>'; set.appendChild(lw); var lp = lw.querySelector('.gn-lvp'); lp.dataset.k = 'level'; lp.value = ''; GNLevelPick(lp, 0, function (v) { lp.value = v ? String(v) : ''; show(); }); fields.level = lp; }
       if (type === '案件') { add('line_code', 'ライン', '<input type="text" maxlength="40">'); add('machine_number', '機番', '<input type="text" maxlength="40">'); add('request_no', '依頼No.', '<input type="text" maxlength="40">'); }
+      if (type === '案件' && window.GNLink && fields.line_code) GNLink.watch(fields.line_code, null, function () { fields.line_code.dataset.touched = '1'; show(); });
     }
   }
   function fill(k, v) { var f = fields[k]; if (f && f.dataset.touched !== '1') f.value = v || (k === 'priority' ? '中' : ''); }
@@ -5586,7 +5629,7 @@ html:not(.gn-rm) .aw.is-in{animation:aw-fade .24s var(--ux-ease)}html:not(.gn-rm
       var o = { text: name, priority: v('priority') || '中', scheduled_at: v('sdate') ? v('sdate') + (v('stime') ? ' ' + v('stime') : '') : '', due: v('due') };
       if (type === '案件') { o.line_code = v('line_code'); o.machine_number = v('machine_number'); o.request_no = v('request_no'); if (+v('level')) o.level = +v('level'); }
       if (preset.project_id && type === 'タスク') o.project_id = preset.project_id;
-      var t = GN.addTask(type, o); id = t.id; label = o.due ? '期限 ' + md(o.due) : o.scheduled_at ? '予定 ' + md(o.scheduled_at.slice(0, 10)) : '';
+      var t = GN.addTask(type, o); id = t.id; if (window.GNLink && !more) GNLink.afterAdd(t); label = o.due ? '期限 ' + md(o.due) : o.scheduled_at ? '予定 ' + md(o.scheduled_at.slice(0, 10)) : '';
     }
     GN.emit('gn:toast', { msg: '「' + name + '」を' + type + 'に追加しました', undo: function () { GN.restore(s); } });
     var li = el('li'); li.innerHTML = CHECK; li.appendChild(el('span', '', name)); li.appendChild(el('small', '', type + (label ? '・' + label : ''))); done.insertBefore(li, done.firstChild);
@@ -5707,6 +5750,18 @@ html.is-dragging .band-days .day,html.is-dragging .cal-d{outline:1px dashed var(
 .u255-lvd{position:fixed;left:50%;bottom:24px;z-index:60;display:flex;align-items:center;gap:4px;max-width:calc(100vw - 32px);padding:8px;border-radius:16px;background:var(--glass);box-shadow:0 0 0 1px var(--glass-edge),0 12px 32px rgba(0,0,0,.18);transform:translateX(-50%)}
 .u255-lvd[hidden]{display:none}
 .u255-dd{align-items:center}
+.u255-tapov{position:fixed;inset:0;z-index:59;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.36)}
+.u255-tapov[hidden]{display:none}
+.u255-tapov p{max-width:320px;margin:0;padding:12px 16px;border-radius:16px;background:var(--glass);font-size:14px;font-weight:700;line-height:1.4;text-align:center;color:var(--text)}
+html:not(.gn-rm) .u255-tapov:not([hidden]){animation:tap-fade .2s var(--ux-ease)}@keyframes tap-fade{from{opacity:0}}
+@media (max-width:767px){
+  .u255-dd.is-tap{flex-wrap:wrap;justify-content:center;width:calc(100vw - 32px);top:calc(16px + env(safe-area-inset-top))}
+  .u255-dd.is-tap > span{flex-basis:100%;text-align:center;padding:0 0 4px}
+  .u255-dd.is-tap button{min-width:0;flex:1 1 calc(25% - 4px)}
+  .u255-lvd.is-tap{width:calc(100vw - 32px);bottom:calc(96px + env(safe-area-inset-bottom))}
+  .u255-lvd.is-tap > span{display:none}
+  .u255-lvd.is-tap button{min-width:0;flex:1}
+}
 .u255-dd > span{padding:0 8px;font-size:12px;font-weight:700;color:var(--text-sub);white-space:nowrap}
 .u255-lvd > span{padding:0 8px;font-size:12px;font-weight:700;color:var(--text-sub)}
 .u255-lvd button{flex:none;min-width:72px;height:52px;padding:0 8px;border:1px dashed var(--k5);border-radius:12px;background:var(--glass);color:var(--text-sub);font:inherit;font-size:12px;line-height:16px;text-align:center;transition:transform .15s,background-color .15s}

@@ -13,11 +13,13 @@ const now = T + 'T07:50:00';
   const sh = gas.ss.getSheetByName('AIメモ');
   ok(!!sh && sh.rows[0][1] === '日付' && sh.rows[0].length === 14, 'setup creates AIメモ sheet');
   const row = (id, d, sl, au, kd, ti, bo, src, key, st) => [id, d, sl, au, kd, ti, bo, src, key, st, now, now, false, ''];
-  sh.rows.push(row('a1', T, '朝', 'Claude', '注意', '見本：10時の打合せの資料', '前回の議事メモを確認しておく', 'Googleカレンダー', '注意|cal|ev1', '未確認'));
-  sh.rows.push(row('a2', T, '朝', 'Muse', '準備', '見本：部品の入荷予定を確認', '', 'Notion', '準備|notion|p1', '未確認'));
+  sh.rows.push(row('a1', T, '朝', 'Claude', '下準備', '見本：10時の打合せの資料', '前回の議事メモを確認しておく', 'Googleカレンダー', '下準備|cal|ev1', '未確認'));
+  sh.rows.push(row('a2', T, '朝', 'Muse', '下準備', '見本：部品の入荷予定を確認', '', 'Notion', '下準備|notion|p1', '未確認'));
   sh.rows.push(row('a3', Y, '夕', 'Claude Duet', 'まとめ', '見本：昨日のまとめ', '完了 3 件、手待ち 1 件', 'スプレッドシート', 'まとめ|' + Y + '|夕', '確認済み'));
   sh.rows.push(row('a4', T, '朝', 'Claude Duet', 'AIの作業', '見本：週報の下書きを用意する', '', 'メモリー', 'work|weekly', '対応中'));
   for (const w of [1280, 390, 360]) {
+    /* 前の幅で「確認した」にした分を戻す（幅ごとに同じ状態から始める） */
+    sh.rows.forEach(r => { if (r[0] === 'a1' || r[0] === 'a2') r[9] = '未確認'; });
     const ctx = await b.newContext({ viewport: { width: w, height: 860 } });
     await ctx.route(EXEC, r => r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, body: gas.post(r.request().postData()) }));
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));

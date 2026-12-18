@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="gn-build" content="7c11cb95d599">
+<meta name="gn-build" content="093857584247">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>業務ノート</title>
 <style>/* THEME-PALETTE */
@@ -1331,10 +1331,47 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
     return b;
   }
   function ddEnd() { clearTimeout(ddDwell && ddDwell.t); ddDwell = null; clearTimeout(ddLeave); ddLeave = null; if (ddOver) ddOver.classList.remove('is-drop', 'is-half'); ddOver = null; pjDock.hidden = true; if (window.GNDD) GNDD.hide(); }
+  /* 長押しのメニュー：受け皿を押して選ぶ */
+  var tap = null, tapOv = document.createElement('div'); tapOv.className = 'u255-tapov'; tapOv.hidden = true; tapOv.innerHTML = '<p></p>'; document.body.appendChild(tapOv);
+  function tapMenu(e) {
+    var t = GN.find(e.dataset.id); if (!t || !window.GNDD) return;
+    tap = { id: t.id, guard: true }; if (navigator.vibrate) try { navigator.vibrate(12); } catch (er) {}
+    tapOv.querySelector('p').textContent = '「' + (t.text || '無題') + '」の難しさか工事予定日を選ぶ'; tapOv.hidden = false;
+    var cur = GN.lvOf(t); Array.prototype.forEach.call(lvDock.querySelectorAll('button'), function (b) { b.classList.toggle('is-cur', +b.dataset.lv === cur); b.classList.remove('is-drop'); });
+    fillPjDock(); [lvDock, pjDock].forEach(function (d) { d.classList.add('is-tap'); d.hidden = false; d.removeAttribute('aria-hidden'); Array.prototype.forEach.call(d.querySelectorAll('button'), function (b) { b.tabIndex = 0; }); });
+    var f = lvDock.querySelector('button.is-cur') || lvDock.querySelector('button'); f.focus({ preventScroll: true });
+  }
+  function tapClose() {
+    tap = null; tapOv.hidden = true; if (window.GNDD) GNDD.hide();
+    [lvDock, pjDock].forEach(function (d) { d.classList.remove('is-tap'); d.hidden = true; d.setAttribute('aria-hidden', 'true'); Array.prototype.forEach.call(d.querySelectorAll('button'), function (b) { b.tabIndex = -1; }); });
+  }
+  tapOv.addEventListener('click', tapClose);
+  /* 長押しを離したときの click でメニューがすぐ閉じないように、離した直後の 1 回だけ無視する */
+  document.addEventListener('pointerup', function () { if (tap && tap.guard) setTimeout(function () { if (tap) tap.guard = false; }, 350); }, true);
+  document.addEventListener('click', function (ev) { if (tap && tap.guard) { tap.guard = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
+  document.addEventListener('keydown', function (ev) { if (tap && ev.key === 'Escape') { ev.preventDefault(); tapClose(); } });
+  lvDock.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!tap || !b) return; var id = tap.id, t = GN.find(id), v = +b.dataset.lv; tapClose();
+    if (GN.lvOf(t) === v) return; var sn = GN.snapshot(); GN.updateTask(id, { level: v });
+    GN.emit('gn:toast', { msg: '「' + (t.text || '無題') + '」の見積もりレベルを ' + GN.LEVELS[v - 1] + ' にしました', undo: function () { GN.restore(sn); } });
+  });
+  pjDock.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!tap || !b) return;
+    if (!b.dataset.k) { var id0 = tap.id; tapClose(); GNDD.clear(id0); return; }
+    Array.prototype.forEach.call(pjDock.querySelectorAll('button'), function (x) { x.classList.toggle('is-drop', x === b); });
+    GNDD.show(b, tap.id);
+    if (!GNDD.tp.dataset.tapWired) { GNDD.tp.dataset.tapWired = '1'; GNDD.tp.addEventListener('click', function (ev2) {
+      var c = ev2.target.closest('button'); if (!tap || !c || !c.dataset.tk) return; var id = tap.id, k = c.dataset.tk;
+      var tm = c.dataset.h ? GNDD.slot(c, ev2) : ''; tapClose();
+      if (c.dataset.due) GNDD.due(id, k); else GNDD.sched(id, k, tm);
+    }); }
+  });
   function bind(e) {
     e.addEventListener('pointerdown', function (ev) {
       if (drag || ev.button !== 0) return;
       press = { e: e, x: ev.clientX, y: ev.clientY, touch: ev.pointerType === 'touch' };
+      /* 携帯：長押しで難しさと工事予定日の受け皿を出す（指のドラッグは画面のスクロールに使うため） */
+      if (press.touch && mobile.matches) { var pr = press; pr.lp = setTimeout(function () { if (press === pr && !drag) { press = null; tapMenu(e); } }, 500); }
     });
     function lift(ev) {
       var s = k(), r = e.getBoundingClientRect(), p = local(press.x, press.y), at = local(r.left, r.top);
@@ -1348,6 +1385,7 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
       try { e.setPointerCapture(ev.pointerId); } catch (er) {}
     }
     e.addEventListener('pointermove', function (ev) {
+      if (press && press.lp && Math.abs(ev.clientX - press.x) + Math.abs(ev.clientY - press.y) > 8) { clearTimeout(press.lp); press.lp = null; }
       if (press && press.e === e && !drag && !(press.touch && mobile.matches)) {
         if (Math.abs(ev.clientX - press.x) + Math.abs(ev.clientY - press.y) < 4) return;
         lift(ev);
@@ -1370,6 +1408,7 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
       counts();
     });
     function up() {
+      if (press && press.lp) clearTimeout(press.lp);
       if (press && press.e === e && !drag) { press = null; open(e); return; }
       press = null;
       if (!drag || drag.e !== e) return;
@@ -1396,7 +1435,8 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
       }, 290);
     }
     e.addEventListener('pointerup', up);
-    e.addEventListener('pointercancel', function () { if (press && !drag) { press = null; return; } up(); });
+    e.addEventListener('pointercancel', function () { if (press && press.lp) clearTimeout(press.lp); if (press && !drag) { press = null; return; } up(); });
+    e.addEventListener('contextmenu', function (ev) { if (mobile.matches) ev.preventDefault(); });
     e.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(e); return; }
       var dir = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0, c = +e.parentNode.dataset.c, to = c + dir;
@@ -2138,6 +2178,7 @@ html.gn-rm .u273-pn,html.gn-rm .u273-pg,html.gn-rm .u273-ov{transition:none}
         var o = GN.projects().filter(function (x) { return x.id !== id && !x.deleted && key(x[k]) === key(v); })[0];
         if (o) GN.emit('gn:toast', { msg: (k === 'request_no' ? '依頼No. ' : '受付番号 ') + v + ' は「' + (o.text || '（無題）') + '」でも使われています', fail: true }); };
       q('progress').addEventListener('change', function () { GN.updateTask(id, { progress: q('progress').value }); dueLine(dl, GN.find(id)); });
+      if (window.GNLink) GNLink.watch(q('line_code'), id, function (v) { GN.updateTask(id, { line_code: v }); });
       GNLevelPick(d.querySelector('.gn-lvp'), GN.lvOf(t), function (v) { var before = GN.lvOf(GN.find(id)); if (before === v) return; var sn = GN.snapshot(); GN.updateTask(id, { level: v || '' }); GN.emit('gn:toast', { msg: v ? '見積もりレベルを ' + GN.LEVELS[v - 1] + ' にしました' : '見積もりレベルを外しました', undo: function () { GN.restore(sn); } }); });
     } else {
       opts(q('done'), ['未完了', '完了'], t.done ? '完了' : '未完了');
@@ -2146,6 +2187,7 @@ html.gn-rm .u273-pn,html.gn-rm .u273-pg,html.gn-rm .u273-ov{transition:none}
       GN.projects().filter(function (p) { return !p.done || p.id === t.project_id; }).forEach(function (p) { var o = document.createElement('option'); o.value = p.id; o.textContent = p.text || '（無題）'; ps.appendChild(o); });
       ps.value = t.project_id || '';
       ps.addEventListener('change', function () { GN.updateTask(id, { project_id: ps.value }); });
+      if (window.GNLink) GNLink.panel(ps, id);
       q('done').addEventListener('change', function () { GN.updateTask(id, { done: q('done').value === '完了' }); dueLine(dl, GN.find(id)); });
     }
     d.querySelector('.u273-foot small').textContent = '作成 ' + (t.created_at || '').slice(0, 10) + '　自動で保存';
@@ -5540,6 +5582,7 @@ html:not(.gn-rm) .aw.is-in{animation:aw-fade .24s var(--ux-ease)}html:not(.gn-rm
       add('priority', '優先度', '<select><option>高</option><option selected>中</option><option>低</option></select>');
       if (type === '案件') { var lw = el('div', 'is-wide aw-lv'); lw.innerHTML = '<span>見積もりレベル（難しさ）</span><div class="gn-lvp" role="radiogroup" aria-label="見積もりレベル"></div>'; set.appendChild(lw); var lp = lw.querySelector('.gn-lvp'); lp.dataset.k = 'level'; lp.value = ''; GNLevelPick(lp, 0, function (v) { lp.value = v ? String(v) : ''; show(); }); fields.level = lp; }
       if (type === '案件') { add('line_code', 'ライン', '<input type="text" maxlength="40">'); add('machine_number', '機番', '<input type="text" maxlength="40">'); add('request_no', '依頼No.', '<input type="text" maxlength="40">'); }
+      if (type === '案件' && window.GNLink && fields.line_code) GNLink.watch(fields.line_code, null, function () { fields.line_code.dataset.touched = '1'; show(); });
     }
   }
   function fill(k, v) { var f = fields[k]; if (f && f.dataset.touched !== '1') f.value = v || (k === 'priority' ? '中' : ''); }
@@ -5588,7 +5631,7 @@ html:not(.gn-rm) .aw.is-in{animation:aw-fade .24s var(--ux-ease)}html:not(.gn-rm
       var o = { text: name, priority: v('priority') || '中', scheduled_at: v('sdate') ? v('sdate') + (v('stime') ? ' ' + v('stime') : '') : '', due: v('due') };
       if (type === '案件') { o.line_code = v('line_code'); o.machine_number = v('machine_number'); o.request_no = v('request_no'); if (+v('level')) o.level = +v('level'); }
       if (preset.project_id && type === 'タスク') o.project_id = preset.project_id;
-      var t = GN.addTask(type, o); id = t.id; label = o.due ? '期限 ' + md(o.due) : o.scheduled_at ? '予定 ' + md(o.scheduled_at.slice(0, 10)) : '';
+      var t = GN.addTask(type, o); id = t.id; if (window.GNLink && !more) GNLink.afterAdd(t); label = o.due ? '期限 ' + md(o.due) : o.scheduled_at ? '予定 ' + md(o.scheduled_at.slice(0, 10)) : '';
     }
     GN.emit('gn:toast', { msg: '「' + name + '」を' + type + 'に追加しました', undo: function () { GN.restore(s); } });
     var li = el('li'); li.innerHTML = CHECK; li.appendChild(el('span', '', name)); li.appendChild(el('small', '', type + (label ? '・' + label : ''))); done.insertBefore(li, done.firstChild);
@@ -5709,6 +5752,18 @@ html.is-dragging .band-days .day,html.is-dragging .cal-d{outline:1px dashed var(
 .u255-lvd{position:fixed;left:50%;bottom:24px;z-index:60;display:flex;align-items:center;gap:4px;max-width:calc(100vw - 32px);padding:8px;border-radius:16px;background:var(--glass);box-shadow:0 0 0 1px var(--glass-edge),0 12px 32px rgba(0,0,0,.18);transform:translateX(-50%)}
 .u255-lvd[hidden]{display:none}
 .u255-dd{align-items:center}
+.u255-tapov{position:fixed;inset:0;z-index:59;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.36)}
+.u255-tapov[hidden]{display:none}
+.u255-tapov p{max-width:320px;margin:0;padding:12px 16px;border-radius:16px;background:var(--glass);font-size:14px;font-weight:700;line-height:1.4;text-align:center;color:var(--text)}
+html:not(.gn-rm) .u255-tapov:not([hidden]){animation:tap-fade .2s var(--ux-ease)}@keyframes tap-fade{from{opacity:0}}
+@media (max-width:767px){
+  .u255-dd.is-tap{flex-wrap:wrap;justify-content:center;width:calc(100vw - 32px);top:calc(16px + env(safe-area-inset-top))}
+  .u255-dd.is-tap > span{flex-basis:100%;text-align:center;padding:0 0 4px}
+  .u255-dd.is-tap button{min-width:0;flex:1 1 calc(25% - 4px)}
+  .u255-lvd.is-tap{width:calc(100vw - 32px);bottom:calc(96px + env(safe-area-inset-bottom))}
+  .u255-lvd.is-tap > span{display:none}
+  .u255-lvd.is-tap button{min-width:0;flex:1}
+}
 .u255-dd > span{padding:0 8px;font-size:12px;font-weight:700;color:var(--text-sub);white-space:nowrap}
 .u255-lvd > span{padding:0 8px;font-size:12px;font-weight:700;color:var(--text-sub)}
 .u255-lvd button{flex:none;min-width:72px;height:52px;padding:0 8px;border:1px dashed var(--k5);border-radius:12px;background:var(--glass);color:var(--text-sub);font:inherit;font-size:12px;line-height:16px;text-align:center;transition:transform .15s,background-color .15s}
@@ -7765,6 +7820,7 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
     });
     dupBox.appendChild(b); dupBox.appendChild(fill);
   }
+  var lcDraw = null;
   function open(d, pasted) {
     got = d || {}; if (!pasted) { document.getElementById('irGot').textContent = ''; pz.textContent = ''; } back = document.activeElement; lwin.hidden = true;
     form.reset();
@@ -7780,6 +7836,7 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
     ['text', 'line_code', 'machine_number', 'request_no', 'accept_no', 'due'].forEach(function (k) { f(k).classList.toggle('is-empty', !f(k).value); });
     document.getElementById('irSrc').textContent = got.kanri ? '管理No ' + norm(got.kanri) : '';
     showDup();
+    if (window.GNLink) { if (!lcDraw) lcDraw = GNLink.watch(f('line_code'), null, function () {}); lcDraw(); }
     if (window.GNPick && !f('due').dataset.gp) { f('due').dataset.gp = '1'; try { GNPick.attach(f('due')); } catch (e) {} }
     win.hidden = false;
     setTimeout(function () { (f('text').value ? document.getElementById('irGo') : pasted ? f('text') : pz).focus(); }, 30);
@@ -8319,6 +8376,197 @@ html.gn-rm .am-fl{animation:none}
   if (window.ResizeObserver) new ResizeObserver(soonRender).observe(box);
   soonRender();
   window.GNMind = { render: function () { lastSig = ''; render(); }, loadOf: loadOf, openOn: openOn };
+})();
+</script>
+
+<!-- 業務ノート：つながりと見落としの手伝い（自作。部品ではない処理と小さな表示）
+     ・案件につなぐ候補：タスクの名前・メモに、案件の依頼No.・機番・案件名・ラインコードが入っていたら候補を出す。押したときだけつなぐ
+     ・ラインコードの打ち間違い：ほかの案件のラインコードと 1 文字だけ違う（入れ替わりも含む）ときに知らせる
+     ・済んだタスクの片付け：案件に依頼No. が入った・案件が完了したときに、関係するタスクを完了にするか聞く -->
+<style>
+.gn-sug{display:flex;flex-direction:column;gap:4px;margin:-4px 0 12px}
+.gn-sug[hidden]{display:none}
+.gn-sug > small{font-size:12px;color:var(--text-sub)}
+.gn-sug-b{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px;border:1px dashed var(--inner-edge);border-radius:12px;background:transparent;color:var(--text);font:inherit;font-size:14px;text-align:left;cursor:pointer;transition:background-color .15s,border-color .15s}
+.gn-sug-b:hover{border-style:solid;background:var(--inner)}
+.gn-sug-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.gn-sug-b b{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}
+.gn-sug-b small{flex:none;font-size:12px;color:var(--text-sub)}
+.gn-typo{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:-4px 0 12px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--ux-warn,#F08C00) 14%,transparent);font-size:12px;line-height:1.4;color:var(--text)}
+.gn-typo[hidden]{display:none}
+.gn-typo button{height:32px;padding:0 12px;border:0;border-radius:999px;background:var(--text);color:var(--bg,var(--ux-page));font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.gn-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:8px 8px 8px 16px;border-radius:16px;background:var(--glass);box-shadow:0 0 0 1px var(--glass-edge,var(--inner-edge));font-size:14px}
+.gn-bar[hidden]{display:none}
+.gn-bar > span{flex:1;min-width:200px}
+.gn-bar > span b{font-variant-numeric:tabular-nums}
+.gn-bar .btn{height:40px}
+.gn-bl{flex-basis:100%;display:flex;flex-direction:column;gap:8px;margin:4px 0 0;padding:0;list-style:none}
+.gn-bl[hidden]{display:none}
+.gn-bl > li{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-top:1px solid var(--inner-edge)}
+.gn-bl > li > b{font-weight:500;overflow-wrap:anywhere}
+.gn-bl .row{display:flex;flex-wrap:wrap;gap:4px}
+.gn-bl .row .gn-sug-b{flex:1 1 220px}
+.gn-bl .skip{flex:none;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--text-sub);font:inherit;font-size:12px;cursor:pointer}
+html:not(.gn-rm) .gn-bl > li.is-out{transition:opacity .2s,transform .2s;opacity:0;transform:translateX(16px)}
+</style>
+<script>
+window.GNLink = (function () {
+  function N(s) { return String(s || '').normalize('NFKC').toUpperCase().replace(/[\s・,、\/／\-－_]+/g, ''); }
+  function toks(s) { return String(s || '').normalize('NFKC').toUpperCase().split(/[\s、,\/・]+/).map(N).filter(function (x) { return x.length >= 4; }); }
+  function open(p) { return !p.done && !p.deleted && p.progress !== '完了'; }
+
+  /* 案件につなぐ候補。強い手がかり（依頼No.・機番・案件名）が 1 つでもあれば、それだけを出す */
+  function suggest(t) {
+    if (!t || t.category === '案件') return [];
+    var txt = N((t.text || '') + ' ' + (t.memo || '')); if (!txt) return [];
+    var out = [];
+    GN.projects().forEach(function (p) {
+      if (!open(p) || p.id === t.project_id) return;
+      var s = 0, why = '', rn = N(p.request_no), nm = N(p.text), lc = N(p.line_code);
+      if (rn.length >= 4 && txt.indexOf(rn) >= 0) { s = 10; why = '依頼No. ' + p.request_no; }
+      if (!s) toks(p.machine_number).forEach(function (m) { if (!s && txt.indexOf(m) >= 0) { s = 8; why = '機番 ' + m; } });
+      if (!s && nm.length >= 6 && txt.indexOf(nm) >= 0) { s = 8; why = '案件の名前'; }
+      if (!s && lc.length >= 4 && txt.indexOf(lc) >= 0) { s = 3; why = 'ライン ' + p.line_code; }
+      if (s) out.push({ p: p, why: why, s: s });
+    });
+    out.sort(function (a, b) { return b.s - a.s || (a.p.order || 0) - (b.p.order || 0); });
+    if (out.length && out[0].s >= 8) out = out.filter(function (x) { return x.s >= 8; });
+    return out.slice(0, 3);
+  }
+
+  function link(taskId, p, after) {
+    var t = GN.find(taskId); if (!t) return;
+    var snap = GN.snapshot(); GN.updateTask(taskId, { project_id: p.id });
+    GN.emit('gn:toast', { msg: '「' + (t.text || '無題') + '」を案件「' + (p.text || '無題') + '」につなぎました', undo: function () { GN.restore(snap); } });
+    if (after) after();
+  }
+  function sugButton(c, onPick) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'gn-sug-b';
+    b.innerHTML = '<b></b><small></small>'; b.firstChild.textContent = c.p.text || '（無題）'; b.lastChild.textContent = c.why;
+    b.addEventListener('click', function () { onPick(c.p); });
+    return b;
+  }
+  /* 詳細パネル：案件の欄の下に候補を出す */
+  function panel(sel, id) {
+    var host = sel.closest('label') || sel, box = document.createElement('div'); box.className = 'gn-sug';
+    host.parentNode.insertBefore(box, host.nextSibling);
+    function draw() {
+      var t = GN.find(id); box.innerHTML = ''; var list = t && !t.project_id ? suggest(t) : [];
+      box.hidden = !list.length; if (!list.length) return;
+      var h = document.createElement('small'); h.textContent = list.length === 1 && list[0].s >= 8 ? 'この案件では？（押すとつなぎます）' : '同じラインの案件です。どれかにつなぎますか？'; box.appendChild(h);
+      list.forEach(function (c) { box.appendChild(sugButton(c, function (p) { link(id, p, function () { sel.value = p.id; draw(); }); })); });
+    }
+    sel.addEventListener('change', draw); draw();
+  }
+  /* 追加したあと：強い手がかりで 1 つに決まるときだけ、つなぐか聞く */
+  function afterAdd(t) {
+    if (!t || t.project_id || t.category === '案件') return;
+    var c = suggest(t); if (c.length !== 1 || c[0].s < 8) return;
+    setTimeout(function () { GN.emit('gn:toast', { msg: '案件「' + (c[0].p.text || '無題') + '」のタスクですか？', action: { label: 'つなぐ', run: function () { link(t.id, c[0].p); } }, life: 8000 }); }, 400);
+  }
+
+  /* ===== ラインコードの打ち間違い ===== */
+  function dist1(a, b) {
+    if (a === b) return false; var la = a.length, lb = b.length; if (Math.abs(la - lb) > 1) return false;
+    if (la === lb) { var d = []; for (var i = 0; i < la; i++) if (a[i] !== b[i]) d.push(i); return d.length === 1 || (d.length === 2 && d[1] === d[0] + 1 && a[d[0]] === b[d[1]] && a[d[1]] === b[d[0]]); }
+    var s = la < lb ? a : b, l = la < lb ? b : a; for (var j = 0; j < l.length; j++) if (l.slice(0, j) + l.slice(j + 1) === s) return true; return false;
+  }
+  function codes(selfId) {
+    var m = {}; GN.projects().forEach(function (p) { if (p.id === selfId || p.deleted || !p.line_code) return; var k = N(p.line_code); m[k] = m[k] || { code: p.line_code.trim(), n: 0 }; m[k].n++; });
+    return m;
+  }
+  function typo(code, selfId) {
+    var k = N(code); if (k.length < 4) return null;
+    var m = codes(selfId); if (m[k]) return null;
+    var best = null; Object.keys(m).forEach(function (c) { if (dist1(k, c) && (!best || m[c].n > best.n)) best = m[c]; });
+    return best ? best.code : null;
+  }
+  /* 入力欄の下に知らせを出す。fix(正しい値) で直す */
+  function watch(input, selfId, fix) {
+    var host = input.closest('.u273-kv') || input.closest('label') || input, p = document.createElement('p'); p.className = 'gn-typo'; p.hidden = true; p.setAttribute('role', 'status');
+    host.parentNode.insertBefore(p, host.nextSibling);
+    function draw() {
+      var v = input.value.trim(), g = v ? typo(v, selfId) : null; p.hidden = !g; p.textContent = ''; if (!g) return;
+      var s = document.createElement('span'); s.textContent = 'ラインコード「' + v + '」は、ほかの案件の「' + g + '」の打ち間違いではありませんか？'; p.appendChild(s);
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = g + ' にする';
+      b.addEventListener('click', function () { input.value = g; fix(g); draw(); }); p.appendChild(b);
+    }
+    input.addEventListener('input', draw); input.addEventListener('change', draw); draw();
+    return draw;
+  }
+
+  /* ===== 画面の上の知らせ：つながりそうなタスク（タスクの画面）・ラインコードの食い違い（案件の画面） ===== */
+  var SKIP = 'gyomu-note.link-skip';
+  function skips() { try { return JSON.parse(localStorage.getItem(SKIP) || '[]'); } catch (e) { return []; } }
+  function skip(id) { var s = skips(); if (s.indexOf(id) < 0) s.push(id); try { localStorage.setItem(SKIP, JSON.stringify(s.slice(-500))); } catch (e) {} }
+  function pending() { var sk = skips(); return GN.tasks().filter(function (t) { return !t.done && !t.project_id && sk.indexOf(t.id) < 0; }).map(function (t) { return { t: t, c: suggest(t) }; }).filter(function (x) { return x.c.length; }); }
+  function typos() {
+    var out = []; GN.projects().forEach(function (p) { if (p.deleted || !p.line_code) return; var g = typo(p.line_code, p.id); if (g) out.push({ p: p, g: g }); });
+    return out;
+  }
+  function bar(sectionId) {
+    var sec = document.getElementById(sectionId); if (!sec) return null;
+    var b = document.createElement('div'); b.className = 'gn-bar'; b.hidden = true;
+    var tool = sec.querySelector('.tool'); sec.insertBefore(b, tool ? tool.nextSibling : sec.firstChild);
+    return b;
+  }
+  var tb = null, pb = null, openList = false;
+  function drawTasks() {
+    if (!tb) tb = bar('v-tasks'); if (!tb) return;
+    var list = pending(); tb.hidden = !list.length; if (!list.length) { openList = false; tb.innerHTML = ''; return; }
+    tb.innerHTML = '<span>案件につながりそうなタスクが <b></b> 件あります</span><button type="button" class="btn"></button><ul class="gn-bl"></ul>';
+    tb.querySelector('b').textContent = list.length;
+    var btn = tb.querySelector('.btn'), ul = tb.querySelector('.gn-bl'); btn.textContent = openList ? '閉じる' : '確かめる'; ul.hidden = !openList;
+    btn.addEventListener('click', function () { openList = !openList; drawTasks(); });
+    if (!openList) return;
+    list.slice(0, 20).forEach(function (x) {
+      var li = document.createElement('li'), nm = document.createElement('b'); nm.textContent = x.t.text || '（無題）'; li.appendChild(nm);
+      var row = document.createElement('div'); row.className = 'row';
+      x.c.forEach(function (c) { row.appendChild(sugButton(c, function (p) { li.classList.add('is-out'); setTimeout(function () { link(x.t.id, p); }, 180); })); });
+      var sk = document.createElement('button'); sk.type = 'button'; sk.className = 'skip'; sk.textContent = 'つながない';
+      sk.addEventListener('click', function () { skip(x.t.id); li.classList.add('is-out'); setTimeout(drawTasks, 180); });
+      row.appendChild(sk); li.appendChild(row); ul.appendChild(li);
+    });
+  }
+  function drawProjects() {
+    if (!pb) pb = bar('v-projects'); if (!pb) return;
+    var list = typos(); pb.hidden = !list.length; pb.innerHTML = ''; if (!list.length) return;
+    var x = list[0], s = document.createElement('span');
+    s.textContent = '案件「' + (x.p.text || '無題') + '」のラインコード「' + x.p.line_code + '」は、「' + x.g + '」の打ち間違いではありませんか？' + (list.length > 1 ? '（ほか ' + (list.length - 1) + ' 件）' : '');
+    var fix = document.createElement('button'); fix.type = 'button'; fix.className = 'btn'; fix.textContent = x.g + ' にする';
+    fix.addEventListener('click', function () { var snap = GN.snapshot(); GN.updateTask(x.p.id, { line_code: x.g }); GN.emit('gn:toast', { msg: 'ラインコードを ' + x.g + ' に直しました', undo: function () { GN.restore(snap); } }); });
+    var no = document.createElement('button'); no.type = 'button'; no.className = 'btn-q'; no.textContent = '開いて確かめる';
+    no.addEventListener('click', function () { GN.emit('gn:open', { kind: 'task', id: x.p.id }); });
+    pb.appendChild(s); pb.appendChild(fix); pb.appendChild(no);
+  }
+  var tmr = null;
+  function draw() { clearTimeout(tmr); tmr = setTimeout(function () { drawTasks(); drawProjects(); }, 80); }
+  document.addEventListener('gn:change', draw); document.addEventListener('gn:sync', draw);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', draw); else draw();
+
+  /* ===== 済んだタスクの片付け ===== */
+  var ASK = /依頼\s*(ナンバー|No|NO|番号|№)|依頼No/i;
+  function related(p) { return GN.tasks().filter(function (t) { return !t.done && (t.project_id === p.id || suggest(t).some(function (c) { return c.p.id === p.id && c.s >= 8; })); }); }
+  function afterChange(before, p) {
+    if (!p || p.category !== '案件' || !before) return;
+    if (!before.request_no && p.request_no) {
+      var ask = related(p).filter(function (t) { return ASK.test(t.text || ''); })[0];
+      if (ask) setTimeout(function () { GN.emit('gn:toast', { msg: '依頼No. が入りました。「' + (ask.text || '無題') + '」は済みましたか？', life: 9000, action: { label: '完了にする', run: function () { var s = GN.snapshot(); GN.updateTask(ask.id, { done: true }); GN.emit('gn:toast', { msg: '「' + (ask.text || '無題') + '」を完了にしました', undo: function () { GN.restore(s); } }); } } }); }, 500);
+    }
+    if (before.progress !== '完了' && p.progress === '完了') {
+      var rest = GN.tasks().filter(function (t) { return !t.done && t.project_id === p.id; });
+      if (rest.length) setTimeout(function () { GN.emit('gn:toast', { msg: '案件「' + (p.text || '無題') + '」のタスクが ' + rest.length + ' 件残っています', life: 9000, action: { label: 'まとめて完了', run: function () { var s = GN.snapshot(); rest.forEach(function (t) { GN.updateTask(t.id, { done: true }); }); GN.emit('gn:toast', { msg: rest.length + ' 件を完了にしました', undo: function () { GN.restore(s); } }); } } }); }, 500);
+    }
+  }
+  function wrap() {
+    if (!window.GN || GN._linkWrapped) return; GN._linkWrapped = true;
+    var up = GN.updateTask, ar = GN.arrangeProjects;
+    GN.updateTask = function (id, patch) { var t = GN.find(id), b = t ? { request_no: t.request_no, progress: t.progress } : null; var r = up.apply(this, arguments); afterChange(b, GN.find(id)); return r; };
+    if (ar) GN.arrangeProjects = function (order) { var bs = {}; order.forEach(function (o) { var t = GN.find(o.id); if (t) bs[o.id] = { request_no: t.request_no, progress: t.progress }; }); var r = ar.apply(this, arguments); Object.keys(bs).forEach(function (id) { afterChange(bs[id], GN.find(id)); }); return r; };
+  }
+  wrap();
+
+  return { suggest: suggest, panel: panel, afterAdd: afterAdd, typo: typo, watch: watch, pending: pending, typos: typos, skip: skip, draw: draw };
 })();
 </script>
 

@@ -138,6 +138,7 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
     });
     dupBox.appendChild(b); dupBox.appendChild(fill);
   }
+  var lcDraw = null;
   function open(d, pasted) {
     got = d || {}; if (!pasted) { document.getElementById('irGot').textContent = ''; pz.textContent = ''; } back = document.activeElement; lwin.hidden = true;
     form.reset();
@@ -153,6 +154,7 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
     ['text', 'line_code', 'machine_number', 'request_no', 'accept_no', 'due'].forEach(function (k) { f(k).classList.toggle('is-empty', !f(k).value); });
     document.getElementById('irSrc').textContent = got.kanri ? '管理No ' + norm(got.kanri) : '';
     showDup();
+    if (window.GNLink) { if (!lcDraw) lcDraw = GNLink.watch(f('line_code'), null, function () {}); lcDraw(); }
     if (window.GNPick && !f('due').dataset.gp) { f('due').dataset.gp = '1'; try { GNPick.attach(f('due')); } catch (e) {} }
     win.hidden = false;
     setTimeout(function () { (f('text').value ? document.getElementById('irGo') : pasted ? f('text') : pz).focus(); }, 30);
