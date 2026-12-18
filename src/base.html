@@ -4324,6 +4324,29 @@ var GNPhoto = (function () {
   function aiLocal(id) { var all = {}; try { all = JSON.parse(localStorage.getItem(AIL) || '{}'); } catch (e) {} return all[id] || { checks: {}, done: {} }; }
   function aiSaveLocal(id, v) { var all = {}; try { all = JSON.parse(localStorage.getItem(AIL) || '{}'); } catch (e) {} all[id] = v; try { localStorage.setItem(AIL, JSON.stringify(all)); } catch (e) {} }
   var OKI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ck" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  /* 書いた人の印（Claude＝C・Duet＝D・Muse＝M・あなた）。AIメモの一覧と上の「頭の中」で使う */
+  window.GNWho = function (name, small) {
+    var n = String(name || '').toLowerCase(), k = /duet/.test(n) ? 'duet' : /muse/.test(n) ? 'muse' : /claude/.test(n) ? 'claude' : n === 'you' ? 'you' : 'other';
+    var e = document.createElement('span'); e.className = 'ai-av' + (small ? ' sm' : ''); e.dataset.who = k; e.setAttribute('aria-hidden', 'true');
+    e.textContent = k === 'claude' ? 'C' : k === 'duet' ? 'D' : k === 'muse' ? 'M' : k === 'you' ? 'あ' : String(name || '?').slice(0, 1);
+    return e;
+  };
+  /* 返事を残す（メモごとに 1 つ。同期で「その他」列に入り、次に書く AI が読む） */
+  function aiStamp() { var d = new Date(); return GN.ymd(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function aiCurReply(a) { return 'reply' in a ? (a.reply || '') : (aiLocal(a.id).reply || ''); }
+  function aiSetReply(a, r) { a.reply = r; var loc = aiLocal(a.id); loc.reply = r; aiSaveLocal(a.id, loc); GN.updateAi(a.id, { reply: r, reply_at: r ? aiStamp() : '' }); }
+  /* メモの文の中に名前が出てくる、まだ済んでいないタスク・案件を探す（いちばん長い名前を選ぶ） */
+  function aiNorm(x) { return String(x || '').normalize('NFKC').toLowerCase().replace(/[\s　「」『』（）()・、。,.:：]/g, ''); }
+  function aiFindTask(text) {
+    var tx = aiNorm(text), best = null;
+    if (tx.length < 2) return null;
+    GN.tasks().concat(GN.projects()).forEach(function (t) {
+      if (t.done || t.progress === '完了') return;
+      var nm = aiNorm(t.text); if (nm.length < 3) return;
+      if ((tx.indexOf(nm) >= 0 || (tx.length >= 4 && nm.indexOf(tx) >= 0)) && (!best || nm.length > aiNorm(best.text).length)) best = t;
+    });
+    return best;
+  }
   function aiItem(a) {
     var isWork = a.kind === 'AIの作業', isNew = !isWork && a.status === '未確認';
     var it = document.createElement('div'); it.className = 'ai-it' + (isNew ? ' is-new' : '') + (aiExp[a.id] ? ' is-open' : ''); it.dataset.aid = a.id;
@@ -4343,6 +4366,7 @@ var GNPhoto = (function () {
       if (filled) return; filled = true; var loc = aiLocal(a.id);
       rich.innerHTML = a.body ? GNRich.render(a.body, { id: a.id, checks: loc.checks, done: doneMap() }) : '<p class="ai-none">内容はありません</p>'; GNRich.animate(rich);
       if (!isWork) it.querySelector('.ai-body > div').appendChild(aiReply(a, it));
+      if (a.kind === '段取り') aiLinkSteps(a, rich);
     }
     if (aiExp[a.id]) fill();
     var row = it.querySelector('.ai-row'); row.dataset.tip = 'ai'; row.dataset.tipId = a.id;
@@ -4430,6 +4454,7 @@ var GNPhoto = (function () {
       var lab = []; if (x.date) lab.push(x.date.slice(5).replace('-', '/')); if (x.time) lab.push(x.time); if (kind !== '予定' && x.priority !== '中') lab.push('優先度 ' + x.priority);
       GN.emit('gn:toast', { msg: '「' + x.text + '」を' + (kind === '予定' ? '予定' : kind === '案件' ? '案件' : 'タスク') + 'に追加しました' + (lab.length ? '（' + lab.join('・') + '）' : ''), undo: function () { GN.restore(snap); a.proposals = (GN.ai().filter(function (z) { return z.id === a.id; })[0] || {}).proposals; propUndo(pr, addLab); } });
     });
+    if (a.kind === '見落とし' && isNew) it.appendChild(aiActs(a, it));
     if (isWork) {
       var st = document.createElement('span'); st.className = 'st'; st.textContent = a.status === '未確認' ? '未着手' : a.status; it.appendChild(st);
     } else {
@@ -4456,6 +4481,56 @@ var GNPhoto = (function () {
     }
     return it;
   }
+  /* 段取り：手順の文にタスク・案件の名前があれば、つなぐ。手順を済みにすると、そのタスクも完了にする（元に戻せる） */
+  function aiLinkSteps(a, rich) {
+    rich.querySelectorAll('.rich-steps li').forEach(function (li) {
+      var lab = li.querySelector('label'), inp = li.querySelector('input'); if (!lab || !inp || li.dataset.tid) return;
+      var t = aiFindTask(lab.textContent); if (!t) return;
+      li.dataset.tid = t.id; li.classList.add('is-linked');
+      var go = document.createElement('button'); go.type = 'button'; go.className = 'ai-step-go'; go.textContent = t.category === '案件' ? '案件を開く' : 'タスクを開く';
+      go.dataset.tip = 'task'; go.dataset.tipId = t.id;
+      go.setAttribute('aria-label', '「' + t.text + '」を開く');
+      go.addEventListener('click', function () { GN.emit('gn:open', { kind: 'task', id: t.id }); });
+      li.appendChild(go);
+      inp.addEventListener('change', function () {
+        if (!inp.checked) return;
+        var cur = GN.find(t.id); if (!cur || cur.done || cur.progress === '完了') return;
+        var snap = GN.snapshot(); aiHoldT = Date.now() + 600;
+        GN.updateTask(t.id, { done: true });
+        GN.emit('gn:toast', { msg: '「' + t.text + '」も完了にしました', undo: function () { GN.restore(snap); inp.checked = false; var loc = aiLocal(a.id); delete loc.checks[inp.dataset.key]; aiSaveLocal(a.id, loc); } });
+      });
+    });
+  }
+  /* 見落とし：開かなくても、その場で「対応する／後で／不要」を選べる。選んだ結果は返事として次に書く AI が読む */
+  function aiActs(a, it) {
+    var w = document.createElement('div'); w.className = 'ai-acts';
+    var t = aiFindTask((a.title || '') + ' ' + (a.body || ''));
+    w.innerHTML = '<button type="button" class="ac-do"></button><button type="button" class="ac-later">後で</button><button type="button" class="ac-no">不要</button>';
+    w.querySelector('.ac-do').textContent = t ? '対応する（' + (t.category === '案件' ? '案件' : 'タスク') + 'を開く）' : '対応する';
+    function finish(reply, msg, after) {
+      var prevS = a.status, prevR = aiCurReply(a);
+      aiHoldT = Date.now() + 700; a.status = '確認済み'; GN.updateAi(a.id, { status: '確認済み' }); aiSetReply(a, reply);
+      var gone = function () { var host = it.closest('.ai-msg') || it; host.remove(); };
+      if (document.documentElement.classList.contains('gn-rm')) gone();
+      else { var host = it.closest('.ai-msg') || it, h = host.offsetHeight; host.style.overflow = 'hidden'; host.animate([{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0, marginBottom: '0px' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = gone; }
+      GN.emit('gn:toast', { msg: msg, undo: function () { a.status = prevS; aiSetReply(a, prevR); GN.updateAi(a.id, { status: prevS }); aiHoldT = 0; renderAi(); } });
+      if (after) after();
+    }
+    w.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.classList.contains('ac-do')) {
+        if (!t) { var row = it.querySelector('.ai-row'); if (!it.classList.contains('is-open')) row.click(); b.textContent = '対応した'; b.classList.replace('ac-do', 'ac-done'); return; }
+        finish('対応する', '「' + t.text + '」を開きました。このメモは確認済みにしました', function () { GN.emit('gn:open', { kind: 'task', id: t.id }); });
+      } else if (b.classList.contains('ac-done')) finish('対応した', '対応したことを AI に伝えます');
+      else if (b.classList.contains('ac-later')) {
+        var loc = aiLocal(a.id), tm = GN.ymd(new Date(Date.now() + 86400000)); loc.snooze = tm; aiSaveLocal(a.id, loc);
+        var prevR = aiCurReply(a); aiHoldT = Date.now() + 700; aiSetReply(a, '後で');
+        var host = it.closest('.ai-msg') || it; host.remove();
+        GN.emit('gn:toast', { msg: '明日また出します', undo: function () { var l2 = aiLocal(a.id); delete l2.snooze; aiSaveLocal(a.id, l2); aiSetReply(a, prevR); aiHoldT = 0; renderAi(); } });
+      } else if (b.classList.contains('ac-no')) finish('不要だった', '不要だったことを AI に伝えます');
+    });
+    return w;
+  }
   /* AIへの返事：メモごとに 1 つ。同期で「その他」列に入り、次に書く AI が読んで直す */
   var REPLY_Q = ['役に立った', '不要だった', 'もっと短く', 'もっとくわしく'];
   function aiReply(a, it) {
@@ -4471,6 +4546,7 @@ var GNPhoto = (function () {
       var tag = it.querySelector('.ai-rep');
       if (r && !tag) { tag = document.createElement('span'); tag.className = 'ai-rep'; tag.textContent = '返事済み'; it.querySelector('.ai-ch').after(tag); }
       if (!r && tag) tag.remove();
+      var host = it.closest('.ai-msg'); if (host) aiYou(host, a);
     }
     function save(r) {
       aiHoldT = Date.now() + 600;
@@ -4510,7 +4586,8 @@ var GNPhoto = (function () {
       var pw = document.createElement('div'); pw.className = 'ai-pins';
       pins.forEach(function (a) { if (!(a.id in aiExp)) aiExp[a.id] = true; pw.appendChild(aiItem(a)); }); box.appendChild(pw);
     }
-    var list = all.filter(function (a) { return a.kind !== 'AIの作業' && pins.indexOf(a) < 0 && (aiF !== 'new' || a.status === '未確認'); }).sort(aiSort);
+    var today0 = GN.ymd(new Date());
+    var list = all.filter(function (a) { var sz = aiLocal(a.id).snooze; return a.kind !== 'AIの作業' && pins.indexOf(a) < 0 && (aiF !== 'new' || a.status === '未確認') && !(sz && sz > today0 && a.status === '未確認'); }).sort(aiSort);
     if (!list.length) { if (pins.length) return; box.innerHTML = '<p class="empty-s">' + (aiF === 'new' ? '未確認のメモはありません' : 'まだ AI からのメモはありません。朝と仕事終わりに、AI がスプレッドシートの「AIメモ」シートに書き込むと、ここに出ます') + '</p>'; return; }
     /* 確認済みで 7 日より前のものは「過去」に畳む（「すべて」のときだけ） */
     var cut = GN.ymd(new Date(Date.now() - 7 * 86400000)), past = [];
@@ -4531,6 +4608,21 @@ var GNPhoto = (function () {
     }
   }
   var aiPastOpen = false, aiPastDays = 14;
+  function aiMsg(a) {
+    var m = document.createElement('div'); m.className = 'ai-msg'; m.dataset.who = (GNWho(a.author).dataset.who);
+    var av = GNWho(a.author); av.title = a.author || ''; m.appendChild(av);
+    var col = document.createElement('div'); col.className = 'ai-msg-c';
+    var nm = document.createElement('div'); nm.className = 'ai-msg-n'; nm.textContent = (a.author || 'AI') + (a.source ? '　' + a.source + 'から' : ''); col.appendChild(nm);
+    col.appendChild(aiItem(a)); m.appendChild(col);
+    aiYou(m, a);
+    return m;
+  }
+  function aiYou(m, a) {
+    var r = aiCurReply(a), y = m.querySelector('.ai-you');
+    if (!r) { if (y) y.remove(); return; }
+    if (!y) { y = document.createElement('div'); y.className = 'ai-you'; y.innerHTML = '<p></p>'; y.appendChild(GNWho('you')); m.querySelector('.ai-msg-c').appendChild(y); }
+    y.querySelector('p').textContent = r;
+  }
   function aiDaysInto(box, list, limit, more) {
     var dates = []; list.forEach(function (a) { if (dates.indexOf(a.date) < 0) dates.push(a.date); });
     var shown = dates.slice(0, limit), today = GN.ymd(new Date());
@@ -4542,7 +4634,7 @@ var GNPhoto = (function () {
       var slots = []; its.forEach(function (a) { if (slots.indexOf(a.slot) < 0) slots.push(a.slot); });
       slots.forEach(function (sl) {
         var t = document.createElement('div'); t.className = 'ai-slot'; t.textContent = sl === '朝' ? '朝イチ' : sl === '夕' ? '仕事終わり' : (sl || 'そのほか'); sec.appendChild(t);
-        its.filter(function (a) { return a.slot === sl; }).forEach(function (a) { sec.appendChild(aiItem(a)); });
+        its.filter(function (a) { return a.slot === sl; }).forEach(function (a) { sec.appendChild(aiMsg(a)); });
       });
       box.appendChild(sec);
     });

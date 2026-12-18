@@ -1,0 +1,272 @@
+<!-- AIメモの上の「頭の中」：あいさつ、抱えていることの泡の地図（真ん中に負荷のリング）、この 14 日の負荷の移り変わり。
+     どれもアプリのタスク・案件から、その場で数える（AI の書き込みを待たない）。
+     負荷 ＝ 抱えている数 ÷ 3（四捨五入）＋ 期限が 2 日以内（過ぎたものも）の数。最大 10。7 以上＝多め、3 以下＝余裕。AIへの説明シートの決まりと同じ -->
+<style>
+#aiMind{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;margin:0 0 24px}
+#aiMind .am-hi{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px}
+#aiMind .am-hi h2{margin:0;font-size:20px;font-weight:700;line-height:1.3;font-feature-settings:"palt"}
+#aiMind .am-hi p{margin:0;font-size:14px;line-height:1.6;color:var(--text-sub)}
+#aiMind .am-hi b{color:var(--text);font-variant-numeric:tabular-nums}
+#aiMind .am-who{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;margin-right:4px}
+.am-card{position:relative;border-radius:16px;background:var(--glass);box-shadow:var(--sh-1,0 1px 2px rgba(0,0,0,.08));padding:16px}
+.am-card h3{margin:0 0 8px;font-size:14px;font-weight:700;line-height:1.3}
+.am-card .am-sub{margin:0;font-size:12px;line-height:1.4;color:var(--text-muted)}
+/* 泡の地図 */
+.am-map{position:relative;height:320px;margin-top:8px;border-radius:12px;background:var(--inner);overflow:hidden;touch-action:pan-y}
+.am-b{position:absolute;left:0;top:0;display:grid;place-items:center;padding:6px;border:0;border-radius:50%;font:inherit;font-size:12px;line-height:1.25;text-align:center;color:var(--text);cursor:pointer;
+  background:color-mix(in srgb,var(--text) 7%,var(--glass));box-shadow:inset 0 0 0 1px var(--inner-edge);transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .2s}
+.am-b > span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+.am-b.is-pj{background:var(--acc-soft);box-shadow:inset 0 0 0 1px var(--acc-ring)}
+.am-b.is-hi{font-weight:700}
+.am-b.is-soon{box-shadow:inset 0 0 0 2px var(--org,#E8590C)}
+.am-b.is-over{box-shadow:inset 0 0 0 3px var(--red,#C92A2A)}
+.am-b.is-wait{background:transparent;box-shadow:inset 0 0 0 1px var(--text-muted);border:1px dashed var(--text-muted);color:var(--text-sub)}
+.am-b:hover,.am-b:focus-visible{z-index:3;transform:scale(1.08)}
+.am-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.am-b .am-tag{position:absolute;top:-6px;right:-2px;padding:0 6px;border-radius:999px;font-size:12px;line-height:20px;font-weight:700;color:#fff;background:var(--red,#C92A2A)}
+.am-b.is-soon .am-tag{background:var(--org,#E8590C)}
+.am-fl{position:absolute;left:0;top:0;animation:am-float var(--d,7s) ease-in-out var(--dl,0s) infinite alternate}
+@keyframes am-float{from{translate:0 -3px}to{translate:0 3px}}
+.am-core{position:absolute;display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:var(--glass);box-shadow:var(--sh-1,0 1px 2px rgba(0,0,0,.08));pointer-events:none;z-index:2}
+.am-core svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.am-core circle{fill:none;stroke-width:8}
+.am-core .bg{stroke:var(--inner-edge)}
+.am-core .fg{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}
+.am-core.is-high .fg{stroke:var(--red,#C92A2A)}
+.am-core.is-low .fg{stroke:var(--grn,#2B8A3E)}
+.am-core div{position:relative;text-align:center;line-height:1.2}
+.am-core strong{display:block;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.am-core small{font-size:12px;color:var(--text-sub)}
+.am-more{position:absolute;right:8px;bottom:8px;font-size:12px;color:var(--text-muted)}
+.am-key{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0 0;padding:0;list-style:none;font-size:12px;color:var(--text-sub);font-variant-numeric:tabular-nums}
+.am-key li{display:inline-flex;align-items:center;gap:4px}
+.am-key i{display:inline-block;width:10px;height:10px;border-radius:50%;background:color-mix(in srgb,var(--text) 12%,var(--glass));box-shadow:inset 0 0 0 1px var(--inner-edge)}
+.am-key .k-pj i{background:var(--acc-soft);box-shadow:inset 0 0 0 1px var(--acc-ring)}
+.am-key .k-soon i{box-shadow:inset 0 0 0 2px var(--org,#E8590C);background:none}
+.am-key .k-over i{box-shadow:inset 0 0 0 3px var(--red,#C92A2A);background:none}
+.am-empty{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;font-size:14px;color:var(--text-sub)}
+/* 負荷の移り変わり */
+.am-trend{display:flex;flex-direction:column}
+.am-trend .am-big{display:flex;align-items:baseline;gap:8px;margin:4px 0 8px}
+.am-trend .am-big strong{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.am-trend .am-big span{font-size:14px;color:var(--text-sub)}
+.am-trend .good{color:var(--grn,#2B8A3E)}.am-trend .bad{color:var(--red,#C92A2A)}
+.am-spark{flex:1;min-height:140px}
+.am-spark svg{display:block;width:100%;height:auto;overflow:visible}
+.am-spark .ln{fill:none;stroke:var(--acc);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.am-spark .ar{fill:var(--acc-soft)}
+.am-spark .gd{stroke:var(--inner-edge);stroke-width:1}
+.am-spark .hi{fill:color-mix(in srgb,var(--red,#C92A2A) 7%,transparent)}
+.am-spark .dt{fill:var(--acc);stroke:var(--glass);stroke-width:2}
+.am-spark .dt.is-now{r:5}
+.am-spark text{font-size:11px;fill:var(--text-muted);font-family:inherit}
+.am-spark .pt{cursor:default}
+.am-spark .pt:hover .dt{r:6}
+/* 書いた人の印（Claude・Duet・Muse・あなた） */
+.ai-av{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;font-size:12px;font-weight:700;color:#fff;background:var(--text-muted)}
+.ai-av.sm{width:24px;height:24px;font-size:12px;margin-left:-6px;box-shadow:0 0 0 2px var(--glass)}
+.ai-av.sm:first-child{margin-left:0}
+.ai-av[data-who="claude"]{background:#7048E8}
+.ai-av[data-who="duet"]{background:#1098AD}
+.ai-av[data-who="muse"]{background:#D6336C}
+.ai-av[data-who="you"]{background:var(--acc)}
+/* 一覧を会話の形に：左に書いた人の印、メモは吹き出し、あなたの返事は右の吹き出し */
+.ai-msg{display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:12px;margin-bottom:12px}
+.ai-msg > .ai-av{margin-top:20px}
+.ai-msg-n{margin:0 0 4px 4px;font-size:12px;line-height:16px;color:var(--text-muted)}
+.ai-msg .ai-it{margin-bottom:0;border-top-left-radius:4px}
+.ai-msg[data-who="claude"] .ai-it.is-new{border-left-color:#7048E8}
+.ai-msg[data-who="duet"] .ai-it.is-new{border-left-color:#1098AD}
+.ai-msg[data-who="muse"] .ai-it.is-new{border-left-color:#D6336C}
+.ai-you{display:flex;justify-content:flex-end;align-items:flex-end;gap:8px;margin:8px 0 0 32px}
+.ai-you p{margin:0;max-width:80%;padding:8px 12px;border-radius:12px 12px 4px 12px;background:var(--acc);color:#fff;font-size:14px;line-height:1.5;word-break:break-word}
+.ai-you .ai-av{width:24px;height:24px}
+/* 見落とし：その場で片付けるボタン */
+.ai-acts{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px;padding:4px 4px 8px 8px}
+.ai-acts button{min-height:44px;padding:0 16px;border:0;border-radius:999px;font:inherit;font-size:14px;background:var(--inner);color:var(--text);cursor:pointer;transition:transform .15s,background-color .15s}
+.ai-acts button:hover{background:var(--inner-edge)}
+.ai-acts button:active{transform:scale(.95)}
+.ai-acts button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ai-acts .ac-do,.ai-acts .ac-done{background:var(--acc);color:#fff;font-weight:500}
+.ai-acts .ac-do:hover,.ai-acts .ac-done:hover{background:var(--acc-h,var(--acc))}
+.ai-it:has(.ai-acts) > .ai-ok{display:none}
+/* 段取り：本物のタスクとつながった手順 */
+.rich-steps li.is-linked > label span{text-decoration-color:var(--text-muted)}
+.ai-step-go{display:inline-flex;align-items:center;min-height:32px;margin:4px 0 0;padding:0 12px;border:0;border-radius:999px;font:inherit;font-size:12px;background:var(--acc-soft);color:var(--acc);cursor:pointer}
+.ai-step-go:hover{background:var(--acc-ring)}
+.ai-step-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:767px){
+  #aiMind{grid-template-columns:1fr}
+  .ai-msg{grid-template-columns:24px minmax(0,1fr);column-gap:8px}
+  .ai-msg > .ai-av{width:24px;height:24px}
+  .ai-you{margin-left:24px}
+  .am-map{height:300px}
+  .am-spark{min-height:120px}
+}
+@media (prefers-reduced-motion:reduce){.am-fl{animation:none}.am-b{transition:none}}
+html.gn-rm .am-fl{animation:none}
+</style>
+<script>
+(function () {
+  if (!window.GN) return;
+  var sec = document.getElementById('v-ai'); if (!sec) return;
+  var box = document.createElement('div'); box.id = 'aiMind'; box.setAttribute('aria-label', '頭の中');
+  sec.insertBefore(box, sec.firstChild);
+  var lead = sec.querySelector('.ai-lead'); if (lead) lead.remove();
+
+  function whoKey(name) { var n = String(name || '').toLowerCase(); return /duet/.test(n) ? 'duet' : /muse/.test(n) ? 'muse' : /claude/.test(n) ? 'claude' : 'other'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function dOf(s) { return String(s || '').slice(0, 10); }
+  function addDays(ymd, n) { var d = new Date(ymd + 'T00:00:00'); d.setDate(d.getDate() + n); return GN.ymd(d); }
+  function isDone(t) { return !!(t.done || t.progress === '完了'); }
+  function items() { return GN.tasks().concat(GN.projects()).filter(function (t) { return !isDone(t); }); }
+  /* ある日の終わりに抱えていたもの（作った日より後、済んだ日より前） */
+  function openOn(all, day) {
+    return all.filter(function (t) {
+      var c = dOf(t.created_at); if (c && c > day) return false;
+      if (isDone(t)) { var f = dOf(t.completed_at); return !!f && f > day; }
+      return true;
+    });
+  }
+  function soon(t, day) { return !!t.due && dOf(t.due) <= addDays(day, 2); }
+  function loadOf(list, day) {
+    var s = list.filter(function (t) { return soon(t, day); }).length;
+    return { n: list.length, soon: s, v: Math.min(10, Math.round(list.length / 3) + s) };
+  }
+  function word(v) { return v >= 7 ? '多め' : v <= 3 ? '余裕' : 'ふつう'; }
+
+  /* 泡の大きさ：期限切れ・2 日以内・7 日以内・優先度 高 ほど大きい */
+  function urg(t, today) {
+    var d = t.due ? dOf(t.due) : '', s = 0;
+    if (d && d < today) s = 3; else if (d && d <= addDays(today, 2)) s = 2; else if (d && d <= addDays(today, 7)) s = 1;
+    if (t.priority === '高') s += 1;
+    return s;
+  }
+  /* 置き方：真ん中のリングの周りに、ぶつからないように寄せる（毎回同じ置き方になるよう乱数は使わない） */
+  function layout(nodes, W, H, R0) {
+    var cx = W / 2, cy = H / 2, ga = Math.PI * (3 - Math.sqrt(5));
+    nodes.forEach(function (n, i) { var a = i * ga, r = R0 + n.r + 8 + i * 5; n.x = cx + Math.cos(a) * r; n.y = cy + Math.sin(a) * r * .7; });
+    for (var it = 0; it < 260; it++) {
+      nodes.forEach(function (n) {
+        /* 真ん中に寄せる（大きいものほど強く） */
+        n.x += (cx - n.x) * .012 * (1 + n.u * .4); n.y += (cy - n.y) * .02 * (1 + n.u * .4);
+        /* リングを避ける */
+        var dx = n.x - cx, dy = n.y - cy, dd = Math.sqrt(dx * dx + dy * dy) || 1, min = R0 + n.r + 6;
+        if (dd < min) { n.x = cx + dx / dd * min; n.y = cy + dy / dd * min; }
+      });
+      for (var i = 0; i < nodes.length; i++) for (var j = i + 1; j < nodes.length; j++) {
+        var a = nodes[i], b = nodes[j], x = b.x - a.x, y = b.y - a.y, d = Math.sqrt(x * x + y * y) || .01, m = a.r + b.r + 4;
+        if (d < m) { var k = (m - d) / d / 2; a.x -= x * k; a.y -= y * k; b.x += x * k; b.y += y * k; }
+      }
+      nodes.forEach(function (n) { n.x = Math.max(n.r + 4, Math.min(W - n.r - 4, n.x)); n.y = Math.max(n.r + 4, Math.min(H - n.r - 4, n.y)); });
+    }
+  }
+
+  var lastSig = '';
+  function render() {
+    var today = GN.ymd(new Date()), all = GN.tasks().concat(GN.projects()), now = items();
+    var L = loadOf(now, today);
+    var sig = JSON.stringify([today, now.map(function (t) { return [t.id, t.text, t.due, t.priority, t.progress]; }), all.length, GN.ai().filter(function (a) { return a.status === '未確認'; }).map(function (a) { return a.id; }), box.clientWidth]);
+    if (sig === lastSig) return; lastSig = sig;
+
+    /* あいさつ */
+    var h = new Date().getHours(), hello = h >= 5 && h < 10 ? 'おはようございます' : h >= 10 && h < 17 ? 'こんにちは' : 'おつかれさまです';
+    var fresh = GN.ai().filter(function (a) { return a.kind !== 'AIの作業' && a.status === '未確認'; });
+    var authors = []; fresh.forEach(function (a) { if (authors.indexOf(whoKey(a.author)) < 0 && whoKey(a.author) !== 'other') authors.push(whoKey(a.author)); });
+    var NAME = { claude: 'Claude', duet: 'Duet', muse: 'Muse' };
+    box.innerHTML = '';
+    var hi = document.createElement('div'); hi.className = 'am-hi';
+    hi.innerHTML = '<h2></h2><p></p>';
+    hi.firstChild.textContent = hello + '。今日の頭の中は 負荷 ' + L.v + '（' + word(L.v) + '）です';
+    var p = hi.lastChild;
+    p.innerHTML = '抱えていること <b>' + L.n + '件</b>、そのうち期限が 2 日以内 <b>' + L.soon + '件</b>。';
+    if (fresh.length) {
+      var w = document.createElement('span'); w.className = 'am-who'; authors.forEach(function (k) { w.appendChild(GNWho(NAME[k], true)); });
+      p.appendChild(document.createTextNode('　')); p.appendChild(w);
+      p.appendChild(document.createTextNode(authors.map(function (k) { return NAME[k]; }).join('・') + (authors.length ? ' から' : '') + '新しいメモが ' + fresh.length + '件'));
+    }
+    box.appendChild(hi);
+
+    /* 泡の地図 */
+    var mc = document.createElement('section'); mc.className = 'am-card';
+    mc.innerHTML = '<h3>抱えていること</h3><p class="am-sub">大きい泡ほど急ぎ。押すと開きます</p><div class="am-map"></div><ul class="am-key"></ul>';
+    box.appendChild(mc);
+    var map = mc.querySelector('.am-map');
+    var W = map.clientWidth || 600, H = map.clientHeight || 320, R0 = 56;
+    var core = document.createElement('div'); core.className = 'am-core' + (L.v >= 7 ? ' is-high' : L.v <= 3 ? ' is-low' : '');
+    var C = 2 * Math.PI * 50;
+    core.innerHTML = '<svg viewBox="0 0 112 112" aria-hidden="true"><circle class="bg" cx="56" cy="56" r="50"/><circle class="fg" cx="56" cy="56" r="50" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + C.toFixed(1) + '"/></svg><div><small>負荷</small><strong>' + L.v + '</strong><small>' + word(L.v) + '</small></div>';
+    core.style.left = (W / 2 - 56) + 'px'; core.style.top = (H / 2 - 56) + 'px';
+    core.setAttribute('role', 'img'); core.setAttribute('aria-label', '負荷 ' + L.v + '／10（' + word(L.v) + '）');
+    map.appendChild(core);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { var fg = core.querySelector('.fg'); if (fg) fg.style.strokeDashoffset = (C * (1 - L.v / 10)).toFixed(1); }); });
+    if (!now.length) {
+      var em = document.createElement('div'); em.className = 'am-empty'; em.textContent = '抱えていることはありません'; map.appendChild(em);
+    }
+    var sorted = now.slice().sort(function (a, b) { return (urg(b, today) - urg(a, today)) || (String(a.due || '9') < String(b.due || '9') ? -1 : String(a.due || '9') > String(b.due || '9') ? 1 : 0); });
+    var MAX = W < 480 ? 14 : 22, shown = sorted.slice(0, MAX), scale = Math.max(.82, Math.min(1, W / 640));
+    var nodes = shown.map(function (t) { var u = urg(t, today); return { t: t, u: u, r: Math.round((31 + u * 8) * scale) }; });
+    layout(nodes, W, H, R0);
+    nodes.forEach(function (n, i) {
+      var t = n.t, d = t.due ? dOf(t.due) : '', over = d && d < today, sn = !over && d && d <= addDays(today, 2);
+      var fl = document.createElement('div'); fl.className = 'am-fl'; fl.style.setProperty('--d', (5 + (i % 5)) + 's'); fl.style.setProperty('--dl', (-(i * 1.3) % 5) + 's');
+      var b = document.createElement('button'); b.type = 'button';
+      b.className = 'am-b' + (t.category === '案件' ? ' is-pj' : '') + (t.priority === '高' ? ' is-hi' : '') + (over ? ' is-over' : sn ? ' is-soon' : '') + (t.progress === '手待ち中' ? ' is-wait' : '');
+      b.style.width = b.style.height = (n.r * 2) + 'px'; b.style.left = (n.x - n.r) + 'px'; b.style.top = (n.y - n.r) + 'px';
+      b.dataset.tip = 'task'; b.dataset.tipId = t.id; b.dataset.tid = t.id;
+      b.innerHTML = '<span></span>'; b.firstChild.textContent = n.r >= 30 ? t.text : t.text.slice(0, 6);
+      if (over || sn) { var tg = document.createElement('i'); tg.className = 'am-tag'; tg.textContent = over ? '過ぎた' : (d === today ? '今日' : d === addDays(today, 1) ? '明日' : '明後日'); b.appendChild(tg); }
+      b.setAttribute('aria-label', (t.category === '案件' ? '案件：' : 'タスク：') + t.text + (d ? '、期限 ' + d.slice(5).replace('-', '/') + (over ? '（過ぎています）' : '') : ''));
+      b.addEventListener('click', function () { GN.emit('gn:open', { kind: 'task', id: t.id }); });
+      fl.appendChild(b); map.appendChild(fl);
+    });
+    if (sorted.length > MAX) { var mo = document.createElement('span'); mo.className = 'am-more'; mo.textContent = 'ほか ' + (sorted.length - MAX) + '件'; map.appendChild(mo); }
+    var nPj = now.filter(function (t) { return t.category === '案件'; }).length;
+    var nOver = now.filter(function (t) { return t.due && dOf(t.due) < today; }).length;
+    var key = mc.querySelector('.am-key');
+    key.innerHTML = '<li class="k-pj"><i></i>案件 ' + nPj + '</li><li><i></i>タスク ' + (now.length - nPj) + '</li><li class="k-soon"><i></i>2 日以内 ' + (L.soon - nOver) + '</li><li class="k-over"><i></i>期限切れ ' + nOver + '</li>';
+
+    /* この 14 日の負荷 */
+    var days = []; for (var k = 13; k >= 0; k--) days.push(addDays(today, -k));
+    var hist = days.map(function (dy) { return { d: dy, L: loadOf(openOn(all, dy), dy) }; });
+    hist[13].L = L;
+    var prev = hist.slice(6, 13).map(function (x) { return x.L.v; }), avg = prev.reduce(function (s, v) { return s + v; }, 0) / (prev.length || 1);
+    var diff = L.v - avg;
+    var tc = document.createElement('section'); tc.className = 'am-card am-trend';
+    tc.innerHTML = '<h3>負荷の移り変わり</h3><p class="am-sub">この 14 日（タスクと案件の記録から数えています）</p><div class="am-big"><strong></strong><span></span></div><div class="am-spark"></div>';
+    tc.querySelector('.am-big strong').textContent = L.v;
+    var cmp = tc.querySelector('.am-big span');
+    cmp.textContent = Math.abs(diff) < .5 ? 'この 1 週間と同じくらい' : 'この 1 週間の平均より ' + Math.abs(diff).toFixed(1) + (diff < 0 ? ' 軽い' : ' 重い');
+    cmp.className = Math.abs(diff) < .5 ? '' : diff < 0 ? 'good' : 'bad';
+    box.appendChild(tc);
+    var sp = tc.querySelector('.am-spark'), SW = Math.max(200, Math.round(sp.clientWidth || 320)), SH = Math.max(110, Math.round(sp.clientHeight || 140)), pl = 18, pr = 8, pt = 8, pb = 20;
+    var X = function (i) { return pl + i * (SW - pl - pr) / 13; }, Y = function (v) { return pt + (10 - v) * (SH - pt - pb) / 10; };
+    var pts = hist.map(function (x, i) { return [X(i), Y(x.L.v)]; });
+    var path = pts.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' ');
+    var svg = '<svg viewBox="0 0 ' + SW + ' ' + SH + '" role="img" aria-label="この 14 日の負荷。今日は ' + L.v + '">';
+    svg += '<rect class="hi" x="' + pl + '" y="' + Y(10) + '" width="' + (SW - pl - pr) + '" height="' + (Y(7) - Y(10)) + '"/>';
+    [0, 5, 10].forEach(function (v) { svg += '<line class="gd" x1="' + pl + '" x2="' + (SW - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text x="0" y="' + (Y(v) + 4) + '">' + v + '</text>'; });
+    svg += '<path class="ar" d="' + path + ' L' + X(13) + ' ' + Y(0) + ' L' + X(0) + ' ' + Y(0) + ' Z"/><path class="ln" d="' + path + '"/>';
+    hist.forEach(function (x, i) {
+      var lab = x.d.slice(5).replace('-', '/') + '　負荷 ' + x.L.v + '（' + x.L.n + '件・2 日以内 ' + x.L.soon + '件）';
+      svg += '<g class="pt"><title>' + esc(lab) + '</title><circle class="dt' + (i === 13 ? ' is-now' : '') + '" cx="' + pts[i][0].toFixed(1) + '" cy="' + pts[i][1].toFixed(1) + '" r="' + (i === 13 ? 5 : 3) + '"/></g>';
+    });
+    svg += '<text x="' + X(0) + '" y="' + (SH - 4) + '">' + days[0].slice(5).replace('-', '/') + '</text><text x="' + (X(13) - 22) + '" y="' + (SH - 4) + '">今日</text></svg>';
+    sp.innerHTML = svg;
+    var ln = sp.querySelector('.ln');
+    if (ln && ln.getTotalLength && !document.documentElement.classList.contains('gn-rm') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      var len = ln.getTotalLength(); ln.style.strokeDasharray = len; ln.style.strokeDashoffset = len;
+      ln.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+    }
+  }
+  function visible() { return !sec.hidden; }
+  var t0 = 0;
+  function soonRender() { clearTimeout(t0); t0 = setTimeout(function () { if (visible()) render(); }, 60); }
+  document.addEventListener('gn:change', soonRender);
+  document.addEventListener('gn:view', soonRender);
+  window.addEventListener('hashchange', soonRender);
+  if (window.ResizeObserver) new ResizeObserver(soonRender).observe(box);
+  soonRender();
+  window.GNMind = { render: function () { lastSig = ''; render(); }, loadOf: loadOf, openOn: openOn };
+})();
+</script>
