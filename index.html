@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="gn-build" content="6a624c139b07">
+<meta name="gn-build" content="17f0ae139632">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>業務ノート</title>
 <style>/* THEME-PALETTE */
@@ -2593,10 +2593,11 @@ html.gn-rm .u435-pb{display:none}
 .rich-pg i::before{content:"";display:block;height:100%;width:var(--w);border-radius:inherit;background:var(--accent);animation:rg-bar .9s cubic-bezier(.2,.8,.2,1) both}
 .rich-pg.is-full i::before{background:var(--grn,#2B8A3E)}
 @keyframes rg-bar{from{width:0}}
-.rich-nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+/* 数字のカード：広い画面では枚数に合わせて横いっぱいまで広げる（1 枚 300px まで）。携帯では 2 列 */
+.rich-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;max-width:calc(var(--n,1) * 300px + (var(--n,1) - 1) * 8px)}
 .rich-num.is-bad::before{background:var(--red,#C92A2A)}.rich-num.is-bad b{color:var(--red,#C92A2A)}
 .rich-num.is-good::before{background:#2F9E44}
-@media (max-width:767px){.rich-nums{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+@media (max-width:767px){.rich-nums{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));max-width:none}}
 .rich-num{position:relative;overflow:hidden;padding:12px 16px;border-radius:12px;background:var(--inner);transition:transform .25s cubic-bezier(.34,1.4,.5,1),box-shadow .25s}
 .rich-num::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);transform-origin:50% 0;animation:rg-line .6s cubic-bezier(.2,.8,.2,1) .2s both}
 .rich-num:hover{transform:translateY(-2px);box-shadow:0 10px 24px -14px rgba(0,0,0,.5)}
@@ -2604,6 +2605,8 @@ html.gn-rm .u435-pb{display:none}
 .rich-num small{display:block;font-size:12px;color:var(--text-muted)}
 .rich-num b{display:block;font-size:28px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
 .rich-num b em{font-style:normal;font-size:14px;font-weight:500;margin-left:2px;color:var(--text-sub)}
+.rich-num b i{font-style:normal}
+.rich-num b i.cu{font-size:20px;font-weight:500;margin-right:2px;color:var(--text-sub)}
 .rich-num > span{display:block;margin-top:4px;font-size:12px;color:var(--text-sub)}
 .rich-num > span.up::before{content:"▲ "}
 .rich-num > span.dn::before{content:"▼ "}
@@ -2650,13 +2653,13 @@ html.gn-rm .u435-pb{display:none}
 .rich-det summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--text-muted);border-bottom:2px solid var(--text-muted);transform:rotate(45deg);transition:transform .25s}
 .rich-det[open] summary::after{transform:rotate(-135deg)}
 .rich-det > div{padding:0 12px 12px}
-.rich-ph{position:relative;margin:0;width:fit-content;max-width:100%;overflow:hidden;border-radius:12px;background:var(--inner);box-shadow:0 12px 32px -18px rgba(0,0,0,.6)}
-.rich-ph img{display:block;max-width:100%;max-height:320px;cursor:zoom-in;animation:rg-ph .7s cubic-bezier(.2,.8,.2,1) both;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-.rich-ph:not(.is-big):hover img{transform:scale(1.04)}
-.rich-ph.is-big{width:100%}
+.rich-ph{position:relative;margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:12px;box-sizing:border-box;overflow:hidden;border-radius:12px;background:var(--inner)}
+/* 写真は下地の区画の中に置き、説明は写真に重ねず下に出す（白い図が暗い画面で浮かないように、黒い画面では少し明るさを落とす） */
+.rich-ph img{display:block;max-width:100%;max-height:320px;border-radius:6px;cursor:zoom-in;animation:rg-ph .7s cubic-bezier(.2,.8,.2,1) both;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+html[data-theme="dark"] .rich-ph img{filter:brightness(.86)}
+.rich-ph:not(.is-big):hover img{transform:scale(1.02)}
 .rich-ph.is-big img{width:100%;max-height:none;cursor:zoom-out}
-.rich-ph figcaption{position:absolute;left:0;right:0;bottom:0;padding:24px 12px 8px;font-size:12px;color:#fff;background:linear-gradient(to top,rgba(0,0,0,.55),transparent);pointer-events:none;transform:translateY(0);transition:opacity .3s}
-.rich-ph:hover figcaption{opacity:.9}
+.rich-ph figcaption{align-self:stretch;text-align:center;font-size:12px;line-height:1.4;color:var(--text-sub)}
 @keyframes rg-ph{from{opacity:0;transform:scale(1.06);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 html.gn-rm .rich-gr .bar,html.gn-rm .rich-gr .dt,html.gn-rm .rich-gr .v,html.gn-rm .rich-gr .ar,html.gn-rm .rich-pg i::before,html.gn-rm .rich-flow span,html.gn-rm .rich-ph img,html.gn-rm .rich > .rich-in,html.gn-rm .rich-num::before{animation:none}
 html.gn-rm .rich-ph img,html.gn-rm .rich-num{transition:none}
@@ -2735,11 +2738,11 @@ window.GNRich = (function () {
   setInterval(function () { tick(); }, 30000);
   /* 開いたときの動き：数字が回って止まる */
   function countUp(b, rm) {
-    var to = num(b.dataset.to), el = b.firstChild, dec = (String(b.dataset.to).split('.')[1] || '').length;
+    var to = num(b.dataset.to), el = b.querySelector('span') || b.firstChild, dec = (String(b.dataset.to).split('.')[1] || '').length;
     if (rm || !isFinite(to) || !el) return;
     var t0 = performance.now(), D = 900;
     el.textContent = '0';
-    (function f(now) { var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = (to * e).toFixed(dec).replace(/\B(?=(\d{3})+(?!\d))/g, ','); if (k < 1) requestAnimationFrame(f); else el.textContent = fmt(to); })(t0);
+    (function f(now) { var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = (to * e).toFixed(dec).replace(/\B(?=(\d{3})+(?!\d))/g, ','); if (k < 1) requestAnimationFrame(f); else el.textContent = to.toLocaleString('ja-JP', { minimumFractionDigits: dec, maximumFractionDigits: dec }); })(t0);
   }
   function animate(root) {
     tick(root);
@@ -2808,13 +2811,15 @@ window.GNRich = (function () {
       if (/^\[数字\]/.test(t)) {
         var cs = [];
         while (i < lines.length) {
-          var nm = lines[i].trim().match(/^\[数字\]\s*(.+?)\s+(-?[\d,]+(?:\.\d+)?)\s*([^\s\d良悪]*)(?:\s+(.+?)\s*([+＋\-−]?[\d,]+(?:\.\d+)?)\s*([^\s\d良悪]*?))?(?:\s*(良|悪))?$/);
+          /* 値は ＋・－ の符号、＄や¥などの通貨記号、小数を受け付ける（例：$13.43、+11%、-45%、¥1,200） */
+          var nm = lines[i].trim().match(/^\[数字\]\s*(.+?)\s+([+＋\-−]?)([$＄¥￥€£]?)([+＋\-−]?)([\d,]+(?:\.\d+)?)\s*([^\s\d良悪]*)(?:\s+(.+?)\s*([+＋\-−]?[\d,]+(?:\.\d+)?)\s*([^\s\d良悪]*?))?(?:\s*(良|悪))?$/);
           if (!nm) break;
-          var dv = nm[5] ? num(nm[5].replace('＋', '+').replace('−', '-')) : null;
-          cs.push('<div class="rich-num' + (!nm[4] && nm[7] ? (nm[7] === '良' ? ' is-good' : ' is-bad') : '') + '"><small>' + esc(nm[1]) + '</small><b data-to="' + esc(nm[2]) + '"><span>' + esc(nm[2]) + '</span><em>' + esc(nm[3]) + '</em></b>' + (nm[4] ? '<span class="' + (dv > 0 ? 'up' : dv < 0 ? 'dn' : '') + (nm[7] === '良' ? ' good' : nm[7] === '悪' ? ' bad' : '') + '">' + esc(nm[4] + ' ' + (dv > 0 ? '+' : '') + nm[5].replace('＋', '+').replace('−', '-').replace(/^\+/, '') + nm[6]) + '</span>' : '') + '</div>');
+          var sg = (nm[2] || nm[4]).replace('＋', '+').replace(/[-−]/, '−'), cu = nm[3].replace('＄', '$').replace('￥', '¥');
+          var dv = nm[8] ? num(nm[8].replace('＋', '+').replace('−', '-')) : null;
+          cs.push('<div class="rich-num' + (!nm[7] && nm[10] ? (nm[10] === '良' ? ' is-good' : ' is-bad') : '') + '"><small>' + esc(nm[1]) + '</small><b data-to="' + esc(nm[5]) + '">' + (sg ? '<i class="sg">' + sg + '</i>' : '') + (cu ? '<i class="cu">' + esc(cu) + '</i>' : '') + '<span>' + esc(nm[5]) + '</span><em>' + esc(nm[6]) + '</em></b>' + (nm[7] ? '<span class="' + (dv > 0 ? 'up' : dv < 0 ? 'dn' : '') + (nm[10] === '良' ? ' good' : nm[10] === '悪' ? ' bad' : '') + '">' + esc(nm[7] + ' ' + (dv > 0 ? '+' : '') + nm[8].replace('＋', '+').replace('−', '-').replace(/^\+/, '') + nm[9]) + '</span>' : '') + '</div>');
           i++;
         }
-        if (cs.length) { html.push('<div class="rich-nums">' + cs.join('') + '</div>'); continue; }
+        if (cs.length) { html.push('<div class="rich-nums" style="--n:' + cs.length + '">' + cs.join('') + '</div>'); continue; }
       }
       /* 期限のカウントダウン：[期限] 名前 12/20 17:00 */
       m = t.match(/^\[期限\]\s*(.+)$/);
