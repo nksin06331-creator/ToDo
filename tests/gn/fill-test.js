@@ -16,7 +16,7 @@ const log = []; const ok = (c, m) => log.push((c ? 'OK   ' : 'FAIL ') + m);
     ok((await p.textContent('#upList .up-more')).match(/ほか [16] 件/), w + ' more link');
     const pj = await p.$$eval('#pjList .pj-it b', e => e.map(x => x.textContent));
     ok(pj[0] === '見本：部品待ちの改造' && pj.length === 2, w + ' projects order');
-    await p.click('#pjList .pj-it'); await p.waitForTimeout(400);
+    await p.click('#pjList .pj-it .bd b'); await p.waitForTimeout(400);
     ok(await p.evaluate(() => !!document.querySelector('.u273-kind') && document.querySelector('.u273-kind').offsetParent !== null), w + ' project opens detail');
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     await p.evaluate(() => { window.__o = []; window.open = u => { window.__o.push(u); return null; }; });

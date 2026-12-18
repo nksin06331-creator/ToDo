@@ -1198,7 +1198,7 @@ html.gn-rm .u472-s,html.gn-rm .u472-sw>p,html.gn-rm .u472-s::before{transition:n
 .u255-cd.is-on{box-shadow:inset 4px 0 0 var(--ux-accent),0 0 0 1px var(--ux-line)}
 .u255-no{display:inline-flex;margin-bottom:8px}
 /* 依頼No.：日報を打つときに毎日見るので、ほかの補足より強く出す。押すとコピー */
-.gn-rno{display:inline-flex;align-items:baseline;gap:4px;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--ux-accent) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ux-accent) 50%,transparent);color:var(--ux-ink);font-size:14px;font-weight:700;line-height:1.5;font-variant-numeric:tabular-nums;letter-spacing:.02em;cursor:copy;white-space:nowrap;transition:background .15s,transform .15s}
+.gn-rno{display:inline-flex;align-items:baseline;gap:4px;padding:0 8px;min-height:24px;align-items:center;border-radius:999px;background:color-mix(in srgb,var(--ux-accent) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ux-accent) 50%,transparent);color:var(--ux-ink);font-size:14px;font-weight:700;line-height:1.5;font-variant-numeric:tabular-nums;letter-spacing:.02em;cursor:copy;white-space:nowrap;transition:background .15s,transform .15s}
 .pj-it .bd .gn-rno,.u255-meta .gn-rno,span.gn-rno.gn-rno{font-size:14px;color:var(--ux-ink);font-weight:700}
 .pj-it .bd .gn-rno{align-self:flex-start;margin:4px 0}
 .gn-rno small{font-size:12px;font-weight:500;color:var(--ux-ink-2);letter-spacing:0}
@@ -1284,7 +1284,7 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
   var lvDock = document.createElement('div'); lvDock.className = 'u255-lvd'; lvDock.hidden = true; lvDock.setAttribute('aria-hidden', 'true');
   lvDock.innerHTML = '<span>難しさ</span>' + [1, 2, 3, 4, 5].map(function (v) { return '<button type="button" tabindex="-1" data-lv="' + v + '"><b>' + v + '</b>' + ['かんたん', 'やや易しい', 'ふつう', 'やや難しい', 'むずかしい'][v - 1] + '</button>'; }).join('');
   document.body.appendChild(lvDock);
-  var pjDock = document.createElement('div'); pjDock.className = 'dd-dock u255-dd'; pjDock.hidden = true; pjDock.setAttribute('aria-hidden', 'true');
+  var pjDock = document.createElement('div'); pjDock.className = 'u255-dd'; pjDock.hidden = true; pjDock.setAttribute('aria-hidden', 'true');
   document.body.appendChild(pjDock);
   function fillPjDock() {
     pjDock.innerHTML = '<span>工事予定日</span>';
@@ -3153,6 +3153,7 @@ var GN = (function () {
     d.tasks.forEach(function (t) {
       t.id = String(t.id || newId()); t.text = String(t.text || '');
       t.scheduled_at = normSched(t.scheduled_at); t.due = isDate(t.due) ? t.due : '';
+      if ('_why' in t) { delete t._why; t.updated_at = nowIso(); } /* 以前の取り込みで残った内部用の印を片付ける */
       t.priority = PRIS.indexOf(t.priority) >= 0 ? t.priority : '中';
       t.done = !!t.done; t.created_at = String(t.created_at || nowIso()); t.completed_at = String(t.completed_at || '');
       t.memo = String(t.memo || '');
@@ -5688,10 +5689,10 @@ html[data-theme="dark"] .u110 .allday li{background:var(--cbg-d,var(--inner))}
 .u014-row.is-dragging{opacity:.4}
 html.is-dragging .band-days .day,html.is-dragging .cal-d{outline:1px dashed var(--k4);outline-offset:-3px}
 .is-drop{background:var(--ux-accent-soft)!important;outline:2px solid var(--k0)!important;outline-offset:-2px!important}
-.dd-dock{position:fixed;left:50%;top:16px;z-index:60;display:flex;gap:4px;max-width:calc(100vw - 32px);padding:8px;border-radius:16px;background:var(--glass);box-shadow:0 0 0 1px var(--glass-edge),0 12px 32px rgba(0,0,0,.18);transform:translateX(-50%);overflow-x:auto}
-.dd-dock[hidden]{display:none}
+.u255-dd,.dd-dock{position:fixed;left:50%;top:16px;z-index:60;display:flex;gap:4px;max-width:calc(100vw - 32px);padding:8px;border-radius:16px;background:var(--glass);box-shadow:0 0 0 1px var(--glass-edge),0 12px 32px rgba(0,0,0,.18);transform:translateX(-50%);overflow-x:auto}
+.u255-dd[hidden],.dd-dock[hidden]{display:none}
 /* 見積もりレベル：表示の点・選ぶ丸・かんばんのドラッグの受け皿 */
-.gn-lv{display:inline-flex;gap:2px;margin-right:4px;vertical-align:middle}
+.gn-lv{display:inline-flex;gap:4px;margin-right:4px;vertical-align:middle}
 .gn-lv i{width:6px;height:6px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--text-muted)}
 .gn-lv i.on{background:var(--text-sub);box-shadow:none}
 .has-lv{display:inline-flex;align-items:center;font-variant-numeric:tabular-nums}
@@ -5713,10 +5714,10 @@ html.is-dragging .band-days .day,html.is-dragging .cal-d{outline:1px dashed var(
 .u255-lvd button.is-cur{border-style:solid;border-color:var(--text-muted)}
 .u255-lvd button.is-drop{border-style:solid;border-color:var(--acc,var(--accent));background:var(--acc-soft,var(--inner));transform:translateY(-4px) scale(1.06)}
 html:not(.gn-rm) .u255-lvd:not([hidden]){animation:lv-up .2s var(--ux-ease)}@keyframes lv-up{from{opacity:0;transform:translate(-50%,8px)}}
-.dd-dock button{flex:none;min-width:64px;height:48px;padding:0 12px;border:1px dashed var(--k5);border-radius:12px;background:var(--glass);color:var(--text);font-size:12px;line-height:16px;text-align:center}
-.dd-dock button b{display:block;font-size:14px;font-weight:700}
-.dd-dock button.is-drop{border-style:solid}
-html:not(.gn-rm) .dd-dock{animation:dd-in .2s var(--ux-ease)}@keyframes dd-in{from{opacity:0;transform:translate(-50%,-8px)}}
+.u255-dd button,.dd-dock button{flex:none;min-width:64px;height:48px;padding:0 12px;border:1px dashed var(--k5);border-radius:12px;background:var(--glass);color:var(--text);font-size:12px;line-height:16px;text-align:center}
+.u255-dd button b,.dd-dock button b{display:block;font-size:14px;font-weight:700}
+.u255-dd button.is-drop,.dd-dock button.is-drop{border-style:solid}
+html:not(.gn-rm) .u255-dd:not([hidden]),html:not(.gn-rm) .dd-dock{animation:dd-in .2s var(--ux-ease)}@keyframes dd-in{from{opacity:0;transform:translate(-50%,-8px)}}
 /* 日付の上で少し止めると出る、時刻の受け皿。左半分で :00、右半分で :30 */
 .dd-time{position:fixed;z-index:61;width:312px;max-width:calc(100vw - 16px);padding:12px;border-radius:16px;background:var(--glass);box-shadow:0 0 0 1px var(--glass-edge),0 16px 40px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%)}
 .dd-time[hidden]{display:none}

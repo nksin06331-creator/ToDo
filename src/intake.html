@@ -104,23 +104,24 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
   }
   /* 同じ依頼か：依頼No.・受付番号は 1 つの依頼に 1 つだけなので、まずこの 2 つで見る。
      番号が食い違う案件は別の依頼。番号がまだ無い案件だけ、管理No と名前で見る */
+  var dupWhy = '';
   function findDup() {
     var req = norm(f('request_no').value), acc = norm(f('accept_no').value), k = norm(f('kanri').value);
     if (!GN.projects) return null;
     var list = GN.projects().filter(function (t) { return !t.deleted; });
     var hit = list.filter(function (t) { return (req && norm(t.request_no) === req) || (acc && norm(t.accept_no) === acc); })[0];
-    if (hit) { hit._why = req && norm(hit.request_no) === req ? '依頼No. ' + req : '受付番号 ' + acc; return hit; }
+    if (hit) { dupWhy = req && norm(hit.request_no) === req ? '依頼No. ' + req : '受付番号 ' + acc; return hit; }
     var ok = function (t) { return !(req && norm(t.request_no) && norm(t.request_no) !== req) && !(acc && norm(t.accept_no) && norm(t.accept_no) !== acc); };
     hit = list.filter(function (t) { return ok(t) && k && new RegExp('管理No\\s*' + k.replace(/[^\d]/g, '') + '(?!\\d)').test(t.memo || ''); })[0];
-    if (hit) { hit._why = '管理No ' + k; return hit; }
+    if (hit) { dupWhy = '管理No ' + k; return hit; }
     hit = match(f('text').value, got && got.no);
-    if (hit && ok(hit)) { hit._why = '名前が近い'; return hit; }
+    if (hit && ok(hit)) { dupWhy = '名前が近い'; return hit; }
     return null;
   }
   function showDup() {
     var d = findDup(); dupBox.hidden = !d; dupBox.textContent = '';
     if (!d) return;
-    dupBox.appendChild(document.createTextNode('同じ依頼の案件がすでにあります（' + d._why + '）：「' + (d.text || '（無題）') + '」'));
+    dupBox.appendChild(document.createTextNode('同じ依頼の案件がすでにあります（' + dupWhy + '）：「' + (d.text || '（無題）') + '」'));
     var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'その案件を開く';
     b.addEventListener('click', function () { close(); setTimeout(function () { GN.emit('gn:open', { kind: 'task', id: d.id, ids: [] }); }, 60); });
     var fill = document.createElement('button'); fill.type = 'button'; fill.className = 'btn btn-main'; fill.id = 'irFill'; fill.textContent = 'この案件の空いている所に入れる';

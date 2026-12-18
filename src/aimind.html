@@ -1,6 +1,7 @@
 <!-- AIメモの上の「頭の中」：あいさつ、抱えていることの泡の地図（真ん中に負荷のリング）、この 14 日の負荷の移り変わり。
      どれもアプリのタスク・案件から、その場で数える（AI の書き込みを待たない）。
-     負荷 ＝ 抱えている数 ÷ 3（四捨五入）＋ 期限が 2 日以内（過ぎたものも）の数。最大 10。7 以上＝多め、3 以下＝余裕。AIへの説明シートの決まりと同じ -->
+     負荷 ＝ 抱えているものの重さ（泡の大きさと同じ）の合計 ÷ 5（四捨五入）。最大 10。7 以上＝多め、3 以下＝余裕。
+     期限は見ない（2026-12-18 本人の決定）。AIへの説明シートの決まりと同じ -->
 <style>
 #aiMind{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;margin:0 0 24px}
 #aiMind .am-hi{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px}
@@ -133,10 +134,10 @@ html.gn-rm .am-fl{animation:none}
       return true;
     });
   }
-  function soon(t, day) { return !!t.due && dOf(t.due) <= addDays(day, 2); }
   function loadOf(list, day) {
-    var s = list.filter(function (t) { return soon(t, day); }).length;
-    return { n: list.length, soon: s, v: Math.min(10, Math.round(list.length / 3) + s) };
+    var w = 0, s = 0;
+    list.forEach(function (t) { w += weight(t, day); var d = workIn(t, day); if (d !== null && d <= 7) s++; });
+    return { n: list.length, soon: s, w: Math.round(w * 10) / 10, v: Math.min(10, Math.round(w / 5)) };
   }
   function word(v) { return v >= 7 ? '多め' : v <= 3 ? '余裕' : 'ふつう'; }
 
@@ -147,13 +148,13 @@ html.gn-rm .am-fl{animation:none}
      当日・過ぎた ×1.6、3 日以内 ×1.4、7 日以内 ×1.2、14 日以内 ×1.1 */
   var MUL = { '取り掛かり前': 1.2, '取り掛かり中': 1.5, '手待ち中': 1.1, '完了': 1 };
   function lvl(t) { return t.category === '案件' ? (GN.lvOf ? GN.lvOf(t) : 0) || 3 : 1; }
-  function workIn(t) {
+  function workIn(t, day) {
     if (t.category !== '案件' || !t.scheduled_at || t.progress === '完了') return null;
-    var a = new Date(t.scheduled_at.slice(0, 10) + 'T00:00:00'), n = new Date(); n.setHours(0, 0, 0, 0);
+    var a = new Date(t.scheduled_at.slice(0, 10) + 'T00:00:00'), n = day ? new Date(day + 'T00:00:00') : new Date(); n.setHours(0, 0, 0, 0);
     return isNaN(a) ? null : Math.round((a - n) / 86400000);
   }
-  function near(t) { var d = workIn(t); return d === null ? 1 : d <= 0 ? 1.6 : d <= 3 ? 1.4 : d <= 7 ? 1.2 : d <= 14 ? 1.1 : 1; }
-  function weight(t) { return lvl(t) * (t.category === '案件' ? MUL[t.progress] || 1.2 : 1.2) * near(t); }
+  function near(t, day) { var d = workIn(t, day); return d === null ? 1 : d <= 0 ? 1.6 : d <= 3 ? 1.4 : d <= 7 ? 1.2 : d <= 14 ? 1.1 : 1; }
+  function weight(t, day) { return lvl(t) * (t.category === '案件' ? MUL[t.progress] || 1.2 : 1.2) * near(t, day); }
   function workText(d) { return d < 0 ? '工事日を過ぎた' : d === 0 ? '今日が工事' : d === 1 ? '明日が工事' : '工事まで' + d + '日'; }
   /* 置き方：真ん中のリングの周りに、ぶつからないように寄せる（毎回同じ置き方になるよう乱数は使わない） */
   function layout(nodes, W, H, R0) {
@@ -192,7 +193,7 @@ html.gn-rm .am-fl{animation:none}
     hi.innerHTML = '<h2></h2><p></p>';
     hi.firstChild.textContent = hello + '。今日の頭の中は 負荷 ' + L.v + '（' + word(L.v) + '）です';
     var p = hi.lastChild;
-    p.innerHTML = '抱えていること <b>' + L.n + '件</b>、そのうち期限が 2 日以内 <b>' + L.soon + '件</b>。';
+    p.innerHTML = '抱えていること <b>' + L.n + '件</b>' + (L.soon ? '、そのうち工事予定日が 7 日以内 <b>' + L.soon + '件</b>' : '') + '。';
     if (fresh.length) {
       var w = document.createElement('span'); w.className = 'am-who'; authors.forEach(function (k) { w.appendChild(GNWho(NAME[k], true)); });
       p.appendChild(document.createTextNode('　')); p.appendChild(w);
@@ -264,7 +265,7 @@ html.gn-rm .am-fl{animation:none}
     [0, 5, 10].forEach(function (v) { svg += '<line class="gd" x1="' + pl + '" x2="' + (SW - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text x="0" y="' + (Y(v) + 4) + '">' + v + '</text>'; });
     svg += '<path class="ar" d="' + path + ' L' + X(13) + ' ' + Y(0) + ' L' + X(0) + ' ' + Y(0) + ' Z"/><path class="ln" d="' + path + '"/>';
     hist.forEach(function (x, i) {
-      var lab = x.d.slice(5).replace('-', '/') + '　負荷 ' + x.L.v + '（' + x.L.n + '件・2 日以内 ' + x.L.soon + '件）';
+      var lab = x.d.slice(5).replace('-', '/') + '　負荷 ' + x.L.v + '（' + x.L.n + '件・重さ ' + x.L.w + '）';
       svg += '<g class="pt"><title>' + esc(lab) + '</title><circle class="dt' + (i === 13 ? ' is-now' : '') + '" cx="' + pts[i][0].toFixed(1) + '" cy="' + pts[i][1].toFixed(1) + '" r="' + (i === 13 ? 5 : 3) + '"/></g>';
     });
     svg += '<text x="' + X(0) + '" y="' + (SH - 4) + '">' + days[0].slice(5).replace('-', '/') + '</text><text x="' + (X(13) - 22) + '" y="' + (SH - 4) + '">今日</text></svg>';
