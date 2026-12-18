@@ -1281,6 +1281,22 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
     var pc = {}; cols.forEach(function (c, i) { pc[i] = c.querySelectorAll('.u255-cd:not([hidden])').length; }); document.dispatchEvent(new CustomEvent('gn:pcounts', { detail: pc }));
     document.getElementById('projCount').textContent = (query ? list.filter(function (t) { return GN.searchHit(t, query); }).length : list.length) + '件';
   }
+  var lvDock = document.createElement('div'); lvDock.className = 'u255-lvd'; lvDock.hidden = true; lvDock.setAttribute('aria-hidden', 'true');
+  lvDock.innerHTML = '<span>難しさ</span>' + [1, 2, 3, 4, 5].map(function (v) { return '<button type="button" tabindex="-1" data-lv="' + v + '"><b>' + v + '</b>' + ['かんたん', 'やや易しい', 'ふつう', 'やや難しい', 'むずかしい'][v - 1] + '</button>'; }).join('');
+  document.body.appendChild(lvDock);
+  var pjDock = document.createElement('div'); pjDock.className = 'dd-dock u255-dd'; pjDock.hidden = true; pjDock.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(pjDock);
+  function fillPjDock() {
+    pjDock.innerHTML = '<span>工事予定日</span>';
+    window.GNDD.days().forEach(function (d) { var b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.dataset.k = d[0]; b.innerHTML = '<b></b>'; b.firstChild.textContent = d[0] ? d[1] : '外す'; b.appendChild(document.createTextNode(d[0] ? d[2] : 'なしに')); pjDock.appendChild(b); });
+  }
+  function rectHit(list, x, y, pad) { var hit = null; Array.prototype.forEach.call(list, function (b) { var r = b.getBoundingClientRect(); if (r.width && x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) hit = b; }); return hit; }
+  function ddAt(x, y) {
+    if (pjDock.hidden) return null;
+    var tp = window.GNDD.tp; if (!tp.hidden) { var h = rectHit(tp.querySelectorAll('button'), x, y, 0); if (h) return h; }
+    return rectHit(pjDock.querySelectorAll('button'), x, y, 6);
+  }
+  function lvAt(x, y) { if (lvDock.hidden) return null; var hit = null; Array.prototype.forEach.call(lvDock.querySelectorAll('button'), function (b) { var r = b.getBoundingClientRect(); if (x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 12 && y <= r.bottom + 12) hit = b; }); return hit; }
   function k() { return root.offsetWidth / (root.getBoundingClientRect().width || 1); }
   function local(x, y) { var r = root.getBoundingClientRect(), s = k(); return { x: (x - r.left) * s, y: (y - r.top) * s }; }
   function save(e, from) {
@@ -1292,7 +1308,27 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
     GN.arrangeProjects(order);
     if (from !== to) document.dispatchEvent(new CustomEvent('gn:moved', { detail: { title: t.text, to: COL[to], undo: before } }));
   }
-  var drag = null, press = null, drag0 = null;
+  var drag = null, press = null, drag0 = null, ddOver = null, ddDwell = null, ddLeave = null;
+  /* 工事予定日の受け皿：日付の上で少し止めると時刻のマス目が出る（リストのドラッグと同じ受け皿を使う） */
+  function ddDrag(ev) {
+    var b = ddAt(ev.clientX, ev.clientY), G = window.GNDD; if (!G) return null;
+    if (ddOver && ddOver !== b) { ddOver.classList.remove('is-drop', 'is-half'); if (ddOver.dataset.h) ddOver.textContent = (+ddOver.dataset.h) + ':00'; }
+    ddOver = b; drag.dd = b;
+    var inTp = !G.tp.hidden && b && G.tp.contains(b), onDay = b && G.day() && b.dataset.k === G.day();
+    var r = G.tp.getBoundingClientRect(), overTp = !G.tp.hidden && ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+    if (inTp || onDay || overTp) { clearTimeout(ddLeave); ddLeave = null; }
+    else if (!G.tp.hidden && !ddLeave) ddLeave = setTimeout(function () { ddLeave = null; G.hide(); }, 350);
+    if (!b || b.dataset.tk) { clearTimeout(ddDwell && ddDwell.t); ddDwell = null; }
+    if (!b) return null;
+    b.classList.add('is-drop');
+    if (b.dataset.h) { b.dataset.tm = G.slot(b, ev); return b; }
+    if (!b.dataset.tk && b.dataset.k && b.dataset.k !== G.day() && (!ddDwell || ddDwell.b !== b)) {
+      clearTimeout(ddDwell && ddDwell.t); var id = drag.e.dataset.id;
+      ddDwell = { b: b, t: setTimeout(function () { if (drag && ddOver === b) G.show(b, id); }, 550) };
+    }
+    return b;
+  }
+  function ddEnd() { clearTimeout(ddDwell && ddDwell.t); ddDwell = null; clearTimeout(ddLeave); ddLeave = null; if (ddOver) ddOver.classList.remove('is-drop', 'is-half'); ddOver = null; pjDock.hidden = true; if (window.GNDD) GNDD.hide(); }
   function bind(e) {
     e.addEventListener('pointerdown', function (ev) {
       if (drag || ev.button !== 0) return;
@@ -1303,7 +1339,9 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
       var ph = document.createElement('div'); ph.className = 'u255-ph'; ph.style.height = (r.height * s) + 'px';
       e.parentNode.insertBefore(ph, e);
       drag0 = GN.snapshot();
-      drag = { e: e, ph: ph, dx: p.x - at.x, dy: p.y - at.y, from: +e.parentNode.dataset.c, w: r.width * s };
+      drag = { e: e, ph: ph, dx: p.x - at.x, dy: p.y - at.y, from: +e.parentNode.dataset.c, w: r.width * s, home: ph.parentNode, next: ph.nextSibling, lv: null };
+      var cur = GN.lvOf(GN.find(e.dataset.id)); Array.prototype.forEach.call(lvDock.querySelectorAll('button'), function (b) { b.classList.toggle('is-cur', +b.dataset.lv === cur); b.classList.remove('is-drop'); });
+      lvDock.hidden = false; if (window.GNDD) { fillPjDock(); pjDock.hidden = false; }
       e.style.width = drag.w + 'px'; e.style.left = at.x + 'px'; e.style.top = at.y + 'px'; e.classList.add('is-lift'); root.appendChild(e);
       try { e.setPointerCapture(ev.pointerId); } catch (er) {}
     }
@@ -1316,6 +1354,11 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
       ev.preventDefault();
       var p = local(ev.clientX, ev.clientY);
       e.style.left = (p.x - drag.dx) + 'px'; e.style.top = (p.y - drag.dy) + 'px';
+      var lvb = lvAt(ev.clientX, ev.clientY);
+      Array.prototype.forEach.call(lvDock.querySelectorAll('button'), function (b) { b.classList.toggle('is-drop', b === lvb); });
+      drag.lv = lvb ? +lvb.dataset.lv : null;
+      var ddb = lvb ? null : ddDrag(ev);
+      if (lvb || ddb) { cols.forEach(function (c) { c.classList.remove('is-over'); }); if (drag.ph.parentNode !== drag.home || drag.ph.nextSibling !== drag.next) drag.home.insertBefore(drag.ph, drag.next && drag.next.parentNode === drag.home ? drag.next : null); counts(); return; }
       var col = null; cols.forEach(function (c) { var r = c.getBoundingClientRect(); if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top - 24 && ev.clientY <= r.bottom + 24) col = c; });
       cols.forEach(function (c) { c.classList.toggle('is-over', c === col && +c.dataset.c !== drag.from); });
       if (!col) return;
@@ -1332,7 +1375,23 @@ html.gn-rm .u255-cd,html.gn-rm .u255-cd.is-land,html.gn-rm .u255-ph,html.gn-rm .
       var r = d.ph.getBoundingClientRect(), at = local(r.left, r.top);
       e.classList.remove('is-lift'); e.classList.add('is-land'); e.style.left = at.x + 'px'; e.style.top = at.y + 'px';
       cols.forEach(function (c) { c.classList.remove('is-over'); });
-      setTimeout(function () { d.ph.parentNode.insertBefore(e, d.ph); d.ph.remove(); e.classList.remove('is-land'); e.style.cssText = ''; drag = null; save(e, d.from); }, 290);
+      lvDock.hidden = true; var dd = d.dd; ddEnd();
+      setTimeout(function () {
+        d.ph.parentNode.insertBefore(e, d.ph); d.ph.remove(); e.classList.remove('is-land'); e.style.cssText = ''; drag = null;
+        if (dd) {
+          var id = e.dataset.id;
+          if (dd.dataset.tk) { if (dd.dataset.due) GNDD.due(id, dd.dataset.tk); else GNDD.sched(id, dd.dataset.tk, dd.dataset.h ? dd.dataset.tm : ''); }
+          else if (dd.dataset.k) GNDD.sched(id, dd.dataset.k, '');
+          else GNDD.clear(id);
+          return;
+        }
+        if (d.lv) {
+          var t = GN.find(e.dataset.id), before = drag0;
+          if (GN.lvOf(t) !== d.lv) { GN.updateTask(t.id, { level: d.lv }); GN.emit('gn:toast', { msg: '「' + (t.text || '無題') + '」の見積もりレベルを ' + GN.LEVELS[d.lv - 1] + ' にしました', undo: function () { GN.restore(before); } }); }
+          return;
+        }
+        save(e, d.from);
+      }, 290);
     }
     e.addEventListener('pointerup', up);
     e.addEventListener('pointercancel', function () { if (press && !drag) { press = null; return; } up(); });
@@ -2053,10 +2112,11 @@ html.gn-rm .u273-pn,html.gn-rm .u273-pg,html.gn-rm .u273-ov{transition:none}
     d.innerHTML = '<span class="u273-kind">' + (pj ? '案件' : 'タスク') + '</span>' + (pj ? '<a class="btn-q u273-page" href="#project/' + encodeURIComponent(id) + '">ページで開く</a>' : '') +
       field(pj ? '依頼名' : 'やること', '<input class="u273-in title" data-k="text" maxlength="200" placeholder="' + (pj ? '依頼の内容' : '何をしますか') + '">') +
       (pj ? kv(['進捗', '<select class="u273-in" data-k="progress"></select>'], ['優先度', '<select class="u273-in" data-k="priority"></select>']) +
+            '<div class="u273-f"><span>見積もりレベル（難しさ）</span><div class="gn-lvp" role="radiogroup" aria-label="見積もりレベル"></div></div>' +
             kv(['ラインコード', '<input class="u273-in" data-k="line_code" maxlength="40">'], ['機番', '<input class="u273-in" data-k="machine_number" maxlength="40">']) +
             kv(['依頼No.', '<input class="u273-in" data-k="request_no" maxlength="40">'], ['受付番号', '<input class="u273-in" data-k="accept_no" maxlength="40">'])
           : kv(['優先度', '<select class="u273-in" data-k="priority"></select>'], ['状態', '<select class="u273-in" data-k="done"></select>'])) +
-      kv(['予定日', '<input type="date" class="u273-in" data-k="sd">'], ['予定の時間（空欄可）', '<input type="time" class="u273-in" data-k="st">']) +
+      kv([pj ? '工事予定日' : '予定日', '<input type="date" class="u273-in" data-k="sd">'], [pj ? '工事の時間（空欄可）' : '予定の時間（空欄可）', '<input type="time" class="u273-in" data-k="st">']) +
       quick('sd', true) +
       field('期限', '<input type="date" class="u273-in" data-k="due">') + quick('due', true) +
       '<p class="u273-due"></p>' +
@@ -2076,6 +2136,7 @@ html.gn-rm .u273-pn,html.gn-rm .u273-pg,html.gn-rm .u273-ov{transition:none}
         var o = GN.projects().filter(function (x) { return x.id !== id && !x.deleted && key(x[k]) === key(v); })[0];
         if (o) GN.emit('gn:toast', { msg: (k === 'request_no' ? '依頼No. ' : '受付番号 ') + v + ' は「' + (o.text || '（無題）') + '」でも使われています', fail: true }); };
       q('progress').addEventListener('change', function () { GN.updateTask(id, { progress: q('progress').value }); dueLine(dl, GN.find(id)); });
+      GNLevelPick(d.querySelector('.gn-lvp'), GN.lvOf(t), function (v) { var before = GN.lvOf(GN.find(id)); if (before === v) return; var sn = GN.snapshot(); GN.updateTask(id, { level: v || '' }); GN.emit('gn:toast', { msg: v ? '見積もりレベルを ' + GN.LEVELS[v - 1] + ' にしました' : '見積もりレベルを外しました', undo: function () { GN.restore(sn); } }); });
     } else {
       opts(q('done'), ['未完了', '完了'], t.done ? '完了' : '未完了');
       /* E：タスクを案件に結び付ける（案件のページに並ぶ） */
@@ -3224,17 +3285,33 @@ var GN = (function () {
     var fb = function () { var t = document.createElement('textarea'); t.value = no; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (x) {} t.remove(); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(no).then(done, fb); else fb();
   }, true);
+  /* 見積もりレベルを選ぶ丸（1〜5）。もう一度押すと外す。矢印キーでも動かせる */
+  window.GNLevelPick = function (box, cur, onPick) {
+    box.innerHTML = '';
+    var NM = ['かんたん', 'やや易しい', 'ふつう', 'やや難しい', 'むずかしい'];
+    function paint(v) { Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) { var n = +b.dataset.lv; b.classList.toggle('on', n <= v); b.setAttribute('aria-checked', String(n === v)); b.tabIndex = (v ? n === v : n === 1) ? 0 : -1; }); var l = box.querySelector('.lv-nm'); l.textContent = v ? NM[v - 1] : '未入力'; }
+    for (var i = 1; i <= 5; i++) { var b = document.createElement('button'); b.type = 'button'; b.dataset.lv = i; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', i + ' ' + NM[i - 1]); b.textContent = i; box.appendChild(b); }
+    var nm = document.createElement('span'); nm.className = 'lv-nm'; box.appendChild(nm);
+    var val = cur || 0; paint(val);
+    box.addEventListener('click', function (e) { var b = e.target.closest('button[data-lv]'); if (!b) return; var n = +b.dataset.lv; val = val === n ? 0 : n; paint(val); onPick(val); });
+    box.addEventListener('keydown', function (e) { var d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0; if (!d) return; e.preventDefault(); var n = Math.max(1, Math.min(5, (val || 0) + d)); if (n === val) return; val = n; paint(val); onPick(val); box.querySelector('[data-lv="' + n + '"]').focus(); });
+  };
+  /* 見積もりレベル（案件の難しさ。自分の判断で 1〜5） */
+  var LEVELS = ['1 かんたん', '2 やや易しい', '3 ふつう', '4 やや難しい', '5 むずかしい'];
+  function lvOf(t) { var v = +t.level; return v >= 1 && v <= 5 ? Math.round(v) : 0; }
+  function lvBadge(t) { var v = lvOf(t), e = document.createElement('span'); e.className = 'gn-lv'; e.dataset.lv = v; e.setAttribute('aria-hidden', 'true'); for (var i = 1; i <= 5; i++) { var d = document.createElement('i'); if (i <= v) d.className = 'on'; e.appendChild(d); } return e; }
   function span(text, cls, pre) { var s = document.createElement('span'); if (cls) s.className = cls; if (pre) s.appendChild(pre); s.appendChild(document.createTextNode(text)); return s; }
   /* 行やカードに並べる補足（優先度・ライン・機番・予定・期限） */
   function metaParts(t, isCard) {
     var out = [];
     if (t.priority === '高' || !isCard) { var p = document.createElement('span'); p.className = 'pri'; p.dataset.p = t.priority; p.textContent = t.priority; var w = document.createElement('span'); w.appendChild(p); out.push({ el: w, text: '優先度 ' + t.priority }); }
     if (t.category === '案件') {
+      if (lvOf(t)) out.push({ el: span('難しさ ' + lvOf(t), 'has-lv', lvBadge(t)), text: '見積もりレベル ' + LEVELS[lvOf(t) - 1] });
       if (t.line_code) out.push({ el: span('ライン ' + t.line_code, 'has-mi', mi('line')), text: 'ラインコード ' + t.line_code });
       if (t.machine_number) out.push({ el: span('機番 ' + t.machine_number, 'has-mi', mi('mach')), text: '機番 ' + t.machine_number });
       if (!isCard && t.request_no) out.unshift({ el: rnoBadge(t.request_no), text: '依頼No. ' + t.request_no });
     }
-    if (t.scheduled_at) { var x = '予定 ' + dateText(t.scheduled_at) + (t.scheduled_at.length > 10 ? ' ' + t.scheduled_at.slice(11) : ''); out.push({ el: span(x), text: x }); }
+    if (t.scheduled_at) { var x = (t.category === '案件' ? '工事 ' : '予定 ') + dateText(t.scheduled_at) + (t.scheduled_at.length > 10 ? ' ' + t.scheduled_at.slice(11) : ''); out.push({ el: span(x), text: x }); }
     if (t.due && !t.done) { var lv = level(t), y = dueText(t.due) + '（' + dateText(t.due) + '）'; out.push({ el: span(y, lv === 'over' ? 'is-over' : '', levelMark(lv)), text: '期限 ' + y }); }
     return out;
   }
@@ -3268,7 +3345,7 @@ var GN = (function () {
   var api = {
     PROGRESS: PROGRESS, WD: WD,
     data: function () { return data; },
-    ymd: ymd, days: days, dateText: dateText, level: level, levelMark: levelMark, metaParts: metaParts, rnoBadge: rnoBadge, searchHit: searchHit, match: match, sortKey: sortKey,
+    LEVELS: LEVELS, lvOf: lvOf, ymd: ymd, days: days, dateText: dateText, level: level, levelMark: levelMark, metaParts: metaParts, rnoBadge: rnoBadge, searchHit: searchHit, match: match, sortKey: sortKey,
     dueInfo: function (t) { return t.due ? { lv: level(t), text: dueText(t.due) } : null; },
     splitSchedule: function (s) { s = normSched(s); return { date: s.slice(0, 10), time: s.length > 10 ? s.slice(11, 16) : '' }; },
     find: find, findEvent: findEvent, findNote: findNote,
@@ -4972,7 +5049,7 @@ html.gn-rm .u437-tip.is-glide,html.gn-rm .u437-in,html.gn-rm .u437-tip.is-on .u4
     var ph = GN.photos ? GN.photos(t.id).length : 0;
     return '<b>' + esc(t.text || '（名前なし）') + '</b>' + kv([
       ['種類', t.category + (t.done ? '（完了）' : '')], ['優先度', t.priority], ['進捗', t.category === '案件' ? t.progress : ''],
-      ['予定', t.scheduled_at ? md(t.scheduled_at) : ''], ['期限', t.due ? md(t.due) + (t.done ? '' : '　' + left(t.due)) : ''],
+      [t.category === '案件' ? '工事予定日' : '予定', t.scheduled_at ? md(t.scheduled_at) : ''], ['難しさ', t.category === '案件' && GN.lvOf(t) ? GN.LEVELS[GN.lvOf(t) - 1] : ''], ['期限', t.due ? md(t.due) + (t.done ? '' : '　' + left(t.due)) : ''],
       ['ライン', t.line_code], ['機番', t.machine_number], ['依頼No.', t.request_no], ['受付番号', t.accept_no],
       ['写真', ph ? ph + '枚' : ''], ['完了', t.done && t.completed_at ? md(t.completed_at.replace('T', ' ')) : '']
     ]) + para(t.memo);
@@ -5456,8 +5533,9 @@ html:not(.gn-rm) .aw.is-in{animation:aw-fade .24s var(--ux-ease)}html:not(.gn-rm
     var add = function (k, label, html, wide) { var l = el('label', wide ? 'is-wide' : ''); l.appendChild(document.createTextNode(label)); l.insertAdjacentHTML('beforeend', html); var c = l.lastChild; c.dataset.k = k; c.addEventListener('input', function () { c.dataset.touched = '1'; show(); }); set.appendChild(l); fields[k] = c; };
     if (type === '予定') { add('date', '日付', '<input type="date">'); add('time', '時刻', '<input type="time" data-gp-empty="終日">'); add('details', '詳細（場所など）', '<input type="text" maxlength="200">', true); }
     else {
-      add('sdate', '予定日', '<input type="date">'); add('stime', '予定の時刻', '<input type="time">'); add('due', '期限', '<input type="date">');
+      add('sdate', type === '案件' ? '工事予定日' : '予定日', '<input type="date">'); add('stime', type === '案件' ? '工事の時刻' : '予定の時刻', '<input type="time">'); add('due', '期限', '<input type="date">');
       add('priority', '優先度', '<select><option>高</option><option selected>中</option><option>低</option></select>');
+      if (type === '案件') { var lw = el('div', 'is-wide aw-lv'); lw.innerHTML = '<span>見積もりレベル（難しさ）</span><div class="gn-lvp" role="radiogroup" aria-label="見積もりレベル"></div>'; set.appendChild(lw); var lp = lw.querySelector('.gn-lvp'); lp.dataset.k = 'level'; lp.value = ''; GNLevelPick(lp, 0, function (v) { lp.value = v ? String(v) : ''; show(); }); fields.level = lp; }
       if (type === '案件') { add('line_code', 'ライン', '<input type="text" maxlength="40">'); add('machine_number', '機番', '<input type="text" maxlength="40">'); add('request_no', '依頼No.', '<input type="text" maxlength="40">'); }
     }
   }
@@ -5480,7 +5558,7 @@ html:not(.gn-rm) .aw.is-in{animation:aw-fade .24s var(--ux-ease)}html:not(.gn-rm
     chips.push([type, true]);
     if (type === '予定') { chips.push([md(v('date')) + (v('time') ? ' ' + v('time') : '　終日')]); }
     else {
-      if (v('sdate')) chips.push(['予定 ' + md(v('sdate')) + (v('stime') ? ' ' + v('stime') : '')]);
+      if (v('sdate')) chips.push([(type === '案件' ? '工事 ' : '予定 ') + md(v('sdate')) + (v('stime') ? ' ' + v('stime') : '')]);
       chips.push([v('due') ? '期限 ' + md(v('due')) : '期限なし']);
       chips.push(['優先度 ' + v('priority'), v('priority') === '高']);
       ['line_code', 'machine_number', 'request_no'].forEach(function (k, i) { if (v(k)) chips.push([['ライン ', '機番 ', '依頼No. '][i] + v(k)]); });
@@ -5505,7 +5583,7 @@ html:not(.gn-rm) .aw.is-in{animation:aw-fade .24s var(--ux-ease)}html:not(.gn-rm
       kind = 'event'; id = e.id; label = md(v('date')) + (v('time') ? ' ' + v('time') : '');
     } else {
       var o = { text: name, priority: v('priority') || '中', scheduled_at: v('sdate') ? v('sdate') + (v('stime') ? ' ' + v('stime') : '') : '', due: v('due') };
-      if (type === '案件') { o.line_code = v('line_code'); o.machine_number = v('machine_number'); o.request_no = v('request_no'); }
+      if (type === '案件') { o.line_code = v('line_code'); o.machine_number = v('machine_number'); o.request_no = v('request_no'); if (+v('level')) o.level = +v('level'); }
       if (preset.project_id && type === 'タスク') o.project_id = preset.project_id;
       var t = GN.addTask(type, o); id = t.id; label = o.due ? '期限 ' + md(o.due) : o.scheduled_at ? '予定 ' + md(o.scheduled_at.slice(0, 10)) : '';
     }
@@ -5612,6 +5690,29 @@ html.is-dragging .band-days .day,html.is-dragging .cal-d{outline:1px dashed var(
 .is-drop{background:var(--ux-accent-soft)!important;outline:2px solid var(--k0)!important;outline-offset:-2px!important}
 .dd-dock{position:fixed;left:50%;top:16px;z-index:60;display:flex;gap:4px;max-width:calc(100vw - 32px);padding:8px;border-radius:16px;background:var(--glass);box-shadow:0 0 0 1px var(--glass-edge),0 12px 32px rgba(0,0,0,.18);transform:translateX(-50%);overflow-x:auto}
 .dd-dock[hidden]{display:none}
+/* 見積もりレベル：表示の点・選ぶ丸・かんばんのドラッグの受け皿 */
+.gn-lv{display:inline-flex;gap:2px;margin-right:4px;vertical-align:middle}
+.gn-lv i{width:6px;height:6px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--text-muted)}
+.gn-lv i.on{background:var(--text-sub);box-shadow:none}
+.has-lv{display:inline-flex;align-items:center;font-variant-numeric:tabular-nums}
+.gn-lvp{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:4px}
+.gn-lvp button{width:40px;height:40px;padding:0;border:0;border-radius:50%;font:inherit;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--inner);color:var(--text-sub);cursor:pointer;box-shadow:inset 0 0 0 1px var(--inner-edge);transition:background-color .15s,color .15s,transform .15s}
+.gn-lvp button:hover{background:var(--inner-edge)}
+.gn-lvp button.on{background:var(--acc,var(--accent));color:#fff;box-shadow:none}
+.gn-lvp button:active{transform:scale(.92)}
+.gn-lvp button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.gn-lvp .lv-nm{margin-left:8px;font-size:12px;color:var(--text-sub)}
+.aw-lv{display:flex;flex-direction:column;font-size:12px;color:var(--text-sub)}
+.u255-lvd{position:fixed;left:50%;bottom:24px;z-index:60;display:flex;align-items:center;gap:4px;max-width:calc(100vw - 32px);padding:8px;border-radius:16px;background:var(--glass);box-shadow:0 0 0 1px var(--glass-edge),0 12px 32px rgba(0,0,0,.18);transform:translateX(-50%)}
+.u255-lvd[hidden]{display:none}
+.u255-dd{align-items:center}
+.u255-dd > span{padding:0 8px;font-size:12px;font-weight:700;color:var(--text-sub);white-space:nowrap}
+.u255-lvd > span{padding:0 8px;font-size:12px;font-weight:700;color:var(--text-sub)}
+.u255-lvd button{flex:none;min-width:72px;height:52px;padding:0 8px;border:1px dashed var(--k5);border-radius:12px;background:var(--glass);color:var(--text-sub);font:inherit;font-size:12px;line-height:16px;text-align:center;transition:transform .15s,background-color .15s}
+.u255-lvd button b{display:block;font-size:16px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.u255-lvd button.is-cur{border-style:solid;border-color:var(--text-muted)}
+.u255-lvd button.is-drop{border-style:solid;border-color:var(--acc,var(--accent));background:var(--acc-soft,var(--inner));transform:translateY(-4px) scale(1.06)}
+html:not(.gn-rm) .u255-lvd:not([hidden]){animation:lv-up .2s var(--ux-ease)}@keyframes lv-up{from{opacity:0;transform:translate(-50%,8px)}}
 .dd-dock button{flex:none;min-width:64px;height:48px;padding:0 12px;border:1px dashed var(--k5);border-radius:12px;background:var(--glass);color:var(--text);font-size:12px;line-height:16px;text-align:center}
 .dd-dock button b{display:block;font-size:14px;font-weight:700}
 .dd-dock button.is-drop{border-style:solid}
@@ -5853,7 +5954,8 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
     var g = el('div', 'tg');
     for (var h = 0; h < 24; h++) { var b = el('button', h >= 8 && h < 18 ? 'is-work' : '', h + ':00'); b.type = 'button'; b.dataset.h = h; b.dataset.tk = k; g.appendChild(b); }
     tp.appendChild(g);
-    var row = el('div', 'row'), a = el('button', '', '予定（時間なし）'), d = el('button', '', 'この日を期限に');
+    var pj = dragId && GN.find(dragId) && GN.find(dragId).category === '案件';
+    var row = el('div', 'row'), a = el('button', '', pj ? '工事予定日（時間なし）' : '予定（時間なし）'), d = el('button', '', 'この日を期限に');
     a.type = d.type = 'button'; a.dataset.tk = k; a.dataset.notime = '1'; d.dataset.tk = k; d.dataset.due = '1';
     row.appendChild(a); row.appendChild(d); tp.appendChild(row);
     tp.appendChild(el('p', 'hint', 'マス目の左半分で :00、右半分で :30'));
@@ -5901,7 +6003,7 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
     var t = GN.find(id); if (!t) return; var v = k + (tm ? ' ' + tm : '');
     if ((t.scheduled_at || '') === v) return;
     var snap = GN.snapshot(); GN.updateTask(id, { scheduled_at: v });
-    toast('「' + (t.text || '無題') + '」の予定を' + GN.dateText(k) + (tm ? ' ' + tm.replace(/^0/, '') : '（時間なし）') + 'にしました', snap);
+    toast('「' + (t.text || '無題') + '」の' + (t.category === '案件' ? '工事予定日' : '予定') + 'を' + GN.dateText(k) + (tm ? ' ' + tm.replace(/^0/, '') : '（時間なし）') + 'にしました', snap);
   }
   function end() {
     clearDwell(); clearTimeout(leaveT); leaveT = null; hideTime();
@@ -5910,6 +6012,13 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
     Array.prototype.forEach.call(document.querySelectorAll('.is-dragging'), function (x) { x.classList.remove('is-dragging'); });
   }
   document.addEventListener('dragend', end);
+  /* かんばん（指・マウスのドラッグ）からも使えるように出しておく */
+  window.GNDD = {
+    days: dockDays, slot: slotTime, sched: schedTo, due: moveTo, hide: hideTime, tp: tp,
+    show: function (anchor, id) { dragId = id; showTime(anchor); dragId = null; },
+    day: function () { return tp.hidden ? null : tpDay; },
+    clear: function (id) { var t = GN.find(id); if (!t || !t.scheduled_at) return; var snap = GN.snapshot(); GN.updateTask(id, { scheduled_at: '' }); toast('「' + (t.text || '無題') + '」の' + (t.category === '案件' ? '工事予定日' : '予定') + 'を外しました', snap); }
+  };
 
   /* ===== E：案件のページ ===== */
   var ppId = null, clearAdd = false;

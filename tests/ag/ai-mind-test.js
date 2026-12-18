@@ -29,7 +29,7 @@ function seed() {
     ok(/新しいメモが 4件/.test(hi) && (await p.$$('#aiMind .am-who .ai-av')).length === 3, P + 'greeting shows new memos and three authors');
     const bubbles = await p.$$eval('#aiMind .am-b', es => es.map(e => ({ c: e.className, l: e.getAttribute('aria-label'), r: e.getBoundingClientRect() })));
     ok(bubbles.length === 7, P + 'one bubble per open task/project ' + bubbles.length);
-    ok(bubbles.some(x => /is-over/.test(x.c)) && bubbles.some(x => /is-pj/.test(x.c)) && bubbles.some(x => /is-wait/.test(x.c)), P + 'bubble kinds: overdue, project, waiting');
+    ok(bubbles.some(x => /is-doing/.test(x.c)) && bubbles.some(x => /is-pj/.test(x.c)) && bubbles.some(x => /is-wait/.test(x.c)), P + 'bubble kinds: doing, project, waiting');
     const overlap = bubbles.some((a, i) => bubbles.some((c, j) => j > i && Math.hypot(a.r.x + a.r.width / 2 - c.r.x - c.r.width / 2, a.r.y + a.r.height / 2 - c.r.y - c.r.height / 2) < (a.r.width + c.r.width) / 2 - 6));
     ok(!overlap, P + 'bubbles do not overlap');
     const mapR = await p.$eval('#aiMind .am-map', e => e.getBoundingClientRect());
@@ -37,7 +37,7 @@ function seed() {
     ok(await p.$eval('#aiMind .am-core', e => /負荷 \d+／10/.test(e.getAttribute('aria-label'))), P + 'load ring labelled');
     ok(await p.$$eval('#aiMind .am-spark .dt', es => es.length === 14), P + 'trend has 14 days');
     ok(await p.$eval('#aiMind .am-trend .am-big span', e => /この 1 週間/.test(e.textContent)), P + 'trend compares with the last week');
-    await p.click('#aiMind .am-b.is-over', { force: true }); await p.waitForTimeout(500);
+    await p.click('#aiMind .am-b.is-doing', { force: true }); await p.waitForTimeout(500);
     ok(await p.$eval('.u273', e => e.classList.contains('is-open')).catch(() => false), P + 'bubble opens the task');
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     /* 会話の形 */
