@@ -14,6 +14,7 @@
 .ask-f textarea{width:100%;min-height:72px;padding:8px 12px;border:1px solid var(--inner-edge,var(--ux-line));border-radius:8px;background:var(--glass);color:var(--text);font:inherit;font-size:14px;line-height:1.6;resize:vertical}
 .ask-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .ask-row label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-sub)}
+.ask-row .gp-btn{width:auto;min-width:176px}
 .ask-row input[type="date"]{min-height:44px;padding:0 8px;border:1px solid var(--inner-edge,var(--ux-line));border-radius:8px;background:var(--glass);color:var(--text);font:inherit;font-size:14px}
 .ask-go{margin-left:auto;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--acc,var(--ux-accent));color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .ask-go:disabled{opacity:.5;cursor:default}
@@ -50,11 +51,12 @@
   box.innerHTML = '<div class="ask-h"><h3>AIへのお願い</h3><small>頼んだ AI が定期的に見て、実行して結果をここに返します</small></div>' +
     '<form class="ask-f" autocomplete="off"><div class="ask-to" role="group" aria-label="だれに頼むか"></div>' +
     '<textarea maxlength="2000" aria-label="頼みたいこと" placeholder="例：12/28 14時から「年末の買い出し」をキキララのカレンダーに入れて"></textarea>' +
-    '<div class="ask-row"><label>いつまでに<input type="date" aria-label="いつまでに（空欄なら急ぎでない）"></label><button class="ask-go" type="submit">頼む</button></div>' +
+    '<div class="ask-row"><label>いつまでに<input type="date" data-gp-empty="急ぎでない" aria-label="いつまでに（空欄なら急ぎでない）"></label><button class="ask-go" type="submit">頼む</button></div>' +
     '<p class="ask-note">送る、払う、消す、売り買いするような取り返しのつかないことは、AI が実行する前に確認を返します。</p></form>' +
     '<ul class="ask-list"></ul>';
-  sec.insertBefore(box, sec.firstChild);
+  var mind = document.getElementById('aiMind'); sec.insertBefore(box, mind && mind.parentNode === sec ? mind.nextSibling : sec.firstChild); /* 頭の中の地図の下に置く */
   var tb = box.querySelector('.ask-to'), ta = box.querySelector('textarea'), due = box.querySelector('input[type="date"]'), go = box.querySelector('.ask-go'), list = box.querySelector('.ask-list');
+  if (window.GNPick) GNPick.attach(due); /* ほかの画面と同じ日付の窓を使う（ブラウザ標準の日付欄は使わない） */
   TO.forEach(function (n) { var b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.to = n; tb.appendChild(b); });
   function paintTo() { tb.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.to === to)); }); }
   tb.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; to = b.dataset.to; localStorage.setItem('gyomu-note.ask-to', to); paintTo(); });

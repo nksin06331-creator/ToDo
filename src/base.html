@@ -285,6 +285,8 @@ a.btn{text-decoration:none}
 .cal-d .n{display:flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;border-radius:999px;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
 .cal-d.is-today .n{background:var(--k0);color:var(--kw)}
 .cal-d .ch{display:block;padding:2px 4px;border-radius:6px;background:var(--inner);font-size:12px;line-height:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cal-pop-x{display:none;place-items:center;flex:none;width:44px;height:44px;margin:-8px -8px -8px 0;padding:0;border:0;border-radius:12px;background:none;color:var(--text-sub);cursor:pointer}
+.cal-pop-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .cal-next{margin-top:24px;padding-top:16px;border-top:1px solid var(--inner-edge,var(--ux-line))}
 .cal-next h3{margin:0 0 8px;font-size:14px;font-weight:700}
 .cal-wr{display:grid;grid-template-columns:64px 40px 1fr;gap:8px;align-items:baseline;width:100%;min-height:36px;padding:8px;border:0;border-radius:8px;background:none;font:inherit;font-size:14px;color:var(--text);text-align:left;cursor:pointer}
@@ -351,6 +353,13 @@ a.btn{text-decoration:none}
   .cal-d .gc{display:block;min-width:0;padding:0 4px;border-radius:4px;background:var(--cbg);box-shadow:inset 2px 0 0 var(--cbd);font-size:12px;line-height:16px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:clip}
   .cal-d .gm{font-size:12px;line-height:16px;color:var(--text-sub)}
   .cal-glist{display:flex;flex-direction:column;gap:4px;margin:12px 0 0}
+  .cal-pop-bg{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.28)}
+  .sec.is-pop{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:71;max-height:62vh;overflow:auto;margin:0;padding:16px;border:1px solid var(--ux-line-2);border-radius:16px;background:var(--kw,var(--ux-surface));box-shadow:0 20px 60px rgba(0,0,0,.3);transform-origin:50% 100%;overscroll-behavior:contain}
+  .sec.is-pop.is-in{animation:cal-pop .5s var(--ux-spring,cubic-bezier(.34,1.45,.64,1))}
+  .sec.is-pop .cal-pop-x{display:grid}
+  .sec.is-pop>:not(.sec-h):not(#calItems){display:none}
+  @keyframes cal-pop{0%{opacity:0;transform:translateY(24px) scale(.86)}60%{opacity:1}100%{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.sec.is-pop.is-in{animation:none}}
   .cal-glist h3{margin:0 0 4px;font-size:14px;font-weight:700}
   .cal-gr{display:grid;grid-template-columns:72px 44px 1fr;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--cln,var(--inner-edge));border-radius:12px;background:var(--cbg);box-shadow:inset 4px 0 0 var(--cbd);text-align:left;font:inherit;color:var(--text);cursor:pointer}
   .cal-gr .d,.cal-gr .tm{font-size:12px;color:var(--text-sub);font-variant-numeric:tabular-nums}
@@ -756,7 +765,7 @@ html.gn-rm .u046-pal{animation:none}html.gn-rm .u046-hl{transition:none}
     <li><a class="u041-tab" href="#today" data-v="today"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2.5"/></svg></span><span class="u041-lab">今日</span></a></li>
     <li><a class="u041-tab" href="#tasks" data-v="tasks"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4 10.5 3.5 3.5L16 5.5"/></svg></span><span class="u041-lab">タスク</span></a></li>
     <li><a class="u041-tab" href="#projects" data-v="projects"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3" y="3.5" width="14" height="13" rx="2"/><path d="M8 3.5v13M13 3.5v8"/></svg></span><span class="u041-lab">案件</span></a></li>
-    <li><a class="u041-tab" href="#calendar" data-v="calendar"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg></span><span class="u041-lab">予定</span></a></li>
+    <li><a class="u041-tab" href="#calendar" data-v="calendar"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg></span><span class="u041-lab">カレンダー</span></a></li>
     <li><a class="u041-tab" href="#notes" data-v="notes"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 3h7l3 3v11H5z"/><path d="M8 9h5M8 12h5"/></svg></span><span class="u041-lab">ノート</span></a></li>
     <li><button class="u041-tab" type="button" data-v="more" aria-expanded="false" aria-controls="u041-more"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="5" cy="10" r="1.2"/><circle cx="10" cy="10" r="1.2"/><circle cx="15" cy="10" r="1.2"/></svg></span><span class="u041-lab">その他</span></button></li>
   </ul>
@@ -4363,6 +4372,25 @@ var GNPhoto = (function () {
   $('colorReset').addEventListener('click', function () { colors = {}; try { localStorage.removeItem(CKEY); } catch (e) {} applyColors(); renderColors(); GN.emit('gn:toast', { msg: '色をはじめの設定に戻しました' }); });
   applyColors(); renderColors();
 
+  /* スマホで日を押したときの小窓：日の詳細のまとまりを、そのまま画面の下に浮かせる（閉じると元の場所に戻る） */
+  var calBg = null;
+  function calPop(on) {
+    var sec = $('calSelTitle') && $('calSelTitle').closest('.sec'); if (!sec) return;
+    if (!calBg) {
+      calBg = document.createElement('div'); calBg.className = 'cal-pop-bg'; calBg.hidden = true; document.body.appendChild(calBg);
+      calBg.addEventListener('click', function () { calPop(false); });
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'cal-pop-x'; x.setAttribute('aria-label', '閉じる');
+      x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'; x.addEventListener('click', function () { calPop(false); });
+      sec.querySelector('.sec-h').appendChild(x);
+      sec.addEventListener('click', function (e) { if (sec.classList.contains('is-pop') && e.target.closest('.cal-it,#calAdd')) calPop(false); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sec.classList.contains('is-pop')) calPop(false); });
+      window.addEventListener('hashchange', function () { calPop(false); });
+    }
+    if (on && !matchMedia('(max-width:767px)').matches) on = false;
+    sec.classList.toggle('is-pop', !!on); calBg.hidden = !on;
+    if (on) { sec.classList.remove('is-in'); void sec.offsetWidth; sec.classList.add('is-in'); sec.scrollTop = 0; sec.setAttribute('role', 'dialog'); sec.setAttribute('aria-labelledby', 'calSelTitle'); }
+    else { sec.classList.remove('is-in'); sec.removeAttribute('role'); }
+  }
   function renderCal() {
     var items = GN.calItems(), byDate = {};
     items.forEach(function (it) { (byDate[it.date] = byDate[it.date] || []).push(it); });
@@ -4393,7 +4421,9 @@ var GNPhoto = (function () {
       var ld = GN.dayLoad(its);
       if (ld.v) { var lb = document.createElement('span'); lb.className = 'ld is-' + ld.lv + (k < todayK ? ' is-past' : ''); lb.style.setProperty('--ld', ld.pct + '%'); lb.setAttribute('aria-hidden', 'true'); b.appendChild(lb);
         b.setAttribute('aria-label', b.getAttribute('aria-label') + '、量は' + ld.word); }
-      b.addEventListener('click', function () { calSel = this.dataset.k; if (+calSel.slice(5, 7) - 1 !== calMonth.getMonth()) { calMonth = new Date(+calSel.slice(0, 4), +calSel.slice(5, 7) - 1, 1); } renderCal(); });
+      b.addEventListener('click', function () { calSel = this.dataset.k; if (+calSel.slice(5, 7) - 1 !== calMonth.getMonth()) { calMonth = new Date(+calSel.slice(0, 4), +calSel.slice(5, 7) - 1, 1); } renderCal();
+        /* スマホ：押した日の詳細（マスに出しきれない分）を、その場にぽよんと飛び出す小窓で出す */
+        if (matchMedia('(max-width:767px)').matches) calPop(true); });
       g.appendChild(b);
     }
     /* スマホ：この月の Google カレンダーの予定を、日を選ばなくても一覧で読めるようにする（今月は今日から先だけ） */
@@ -4412,7 +4442,7 @@ var GNPhoto = (function () {
         r.querySelector('.tm').textContent = it.time || '終日';
         r.querySelector('.tt').textContent = (it.title || '（無題）') + (it.cal ? '' : '');
         r.dataset.tip = 'gcal'; r.dataset.tipCal = it.cal || '';
-        var k3 = it.date; r.addEventListener('click', function () { calSel = k3; renderCal(); var t = document.getElementById('calSelTitle'); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+        var k3 = it.date; r.addEventListener('click', function () { calSel = k3; renderCal(); calPop(true); });
         gl.appendChild(r);
       });
     }
@@ -5460,7 +5490,7 @@ html:not(.gn-rm) .gp-d.is-sel{animation:gp-pick .4s var(--ux-spring)}
     var b = inp._gpBtn; if (!b) return;
     var t = text(inp), v = DESC.get.call(inp);
     b.innerHTML = (inp.dataset.gp === 'date' ? CAL : CLK) + (t ? '<span></span>' : '<span class="gp-ph"></span>') + (t && inp.dataset.gp === 'date' && rel(v) ? '<small></small>' : '');
-    b.querySelector('span').textContent = t || (inp.dataset.gp === 'date' ? '日付なし' : (inp.dataset.gpEmpty || '時刻なし'));
+    b.querySelector('span').textContent = t || inp.dataset.gpEmpty || (inp.dataset.gp === 'date' ? '日付なし' : '時刻なし');
     var s = b.querySelector('small'); if (s) s.textContent = rel(v);
     if (s && b.clientWidth && b.clientWidth < 176) s.remove();
   }

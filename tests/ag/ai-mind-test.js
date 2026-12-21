@@ -38,6 +38,7 @@ function seed() {
     ok(await p.$eval('#aiMind .am-core', e => /負荷 \d+／10/.test(e.getAttribute('aria-label'))), P + 'load ring labelled');
     ok(await p.$$eval('#aiMind .am-spark .dt', es => es.length === 14), P + 'trend has 14 days');
     ok(await p.$eval('#aiMind .am-trend .am-big span', e => /この 1 週間/.test(e.textContent)), P + 'trend compares with the last week');
+    await p.$eval('#aiMind .am-b.is-doing', e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);
     await p.click('#aiMind .am-b.is-doing', { force: true }); await p.waitForTimeout(500);
     ok(await p.$eval('.u273', e => e.classList.contains('is-open')).catch(() => false), P + 'bubble opens the task');
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);

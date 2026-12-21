@@ -33,7 +33,7 @@ const safe = s => s || '';
     await go('notes'); t = await hover(p, '.note-it'); ok(/種類/.test(t), P + 'note: ' + t.slice(0, 60));
     await go('links'); t = await hover(p, '.lk'); ok(/example.com/.test(t), P + 'link: ' + t);
     await go('ai'); t = await hover(p, '.ai-row'); ok(/本文です/.test(t), P + 'ai: ' + t);
-    await p.mouse.move(640, 5); await p.waitForTimeout(400); ok(!(await p.$eval('#bandTip', t => t.classList.contains('is-on'))), P + 'hides');
+    await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(200); await p.mouse.move(640, 5); await p.waitForTimeout(400); ok(!(await p.$eval('#bandTip', t => t.classList.contains('is-on'))), P + 'hides');
     ok(errs.length === 0, P + 'no errors ' + errs.join('|')); await ctx.close();
   }
   await b.close(); console.log(log.join('\n')); })();

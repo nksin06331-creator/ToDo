@@ -29,6 +29,14 @@ const shots = process.argv[2] === 'shots';
       ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), P + 'no horizontal overflow');
       await p.click('#calGList .cal-gr'); await p.waitForTimeout(500);
       ok(await p.evaluate(d => /打合せ/.test(document.getElementById('calItems').innerText), day), P + 'tapping a gcal row opens that day with work items');
+      ok(await p.$eval('#calSelTitle', e => e.closest('.sec').classList.contains('is-pop') && getComputedStyle(e.closest('.sec')).position === 'fixed'), P + 'day details pop up');
+      await p.click('.cal-pop-bg', { position: { x: 10, y: 10 } }); await p.waitForTimeout(300);
+      ok(await p.$eval('#calSelTitle', e => !e.closest('.sec').classList.contains('is-pop')), P + 'tap outside closes popup');
+      await p.click('.cal-d[data-k="' + day + '"]'); await p.waitForTimeout(700);
+      ok(await p.$eval('#calSelTitle', e => { const s = e.closest('.sec'), r = s.getBoundingClientRect(); return s.classList.contains('is-pop') && r.top >= 0 && r.bottom <= innerHeight; }) && /打合せ/.test(await p.textContent('#calItems')), P + 'tapping a day pops its details in view');
+      if (shots) await p.screenshot({ path: '/tmp/claude-0/s/673097029226/scratchpad/shots/calpop-' + w + '.png' });
+      await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+      ok(await p.$eval('#calSelTitle', e => !e.closest('.sec').classList.contains('is-pop')), P + 'Esc closes popup');
       if (shots) await p.screenshot({ path: '/tmp/claude-0/s/673097029226/scratchpad/shots/calphone-' + w + '.png', fullPage: true });
     } else {
       ok(await p.$eval('#calGList', e => getComputedStyle(e).display === 'none'), P + 'gcal list hidden on PC');
