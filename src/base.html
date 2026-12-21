@@ -316,6 +316,21 @@ a.btn{text-decoration:none}
 .cal-d .ch.is-done{color:var(--text-muted);text-decoration:line-through}
 .cal-d .mr{font-size:12px;color:var(--text-sub);padding:0 4px}
 .cal-d .dots{display:none}
+/* 1日の量のバー（自作：Lucian に、カレンダーのマスに入る細い量の線の部品がないため）。マスの下に、目安 5 を横幅いっぱいとして伸ばす。
+   色：余裕＝灰、多め＝薄いオレンジ、詰め込みすぎ＝濃いオレンジ（緊急度のオレンジ濃淡）。色だけに頼らず、選んだ日の欄と吹き出しに言葉で出す */
+.cal-d .ld{position:relative;flex:none;align-self:stretch;height:4px;margin-top:auto;border-radius:999px;background:var(--inner-edge);overflow:hidden}
+.cal-d .ld::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--ld);border-radius:inherit;background:var(--ld-c)}
+.ld.is-ok,.cal-ld.is-ok{--ld-c:var(--k4)}
+.ld.is-busy,.cal-ld.is-busy{--ld-c:#FFA94D}
+.ld.is-over,.cal-ld.is-over{--ld-c:#E8590C}
+.cal-d .ld.is-past{opacity:.45}
+.cal-d.is-out .ld{opacity:.45}
+.cal-ld{margin:0 0 12px}
+.cal-ld p{display:flex;align-items:baseline;gap:8px;margin:0 0 4px;font-size:12px;color:var(--text-sub)}
+.cal-ld b{font-size:14px;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
+.cal-ld em{margin-left:auto;font-style:normal;font-weight:500;color:var(--text)}
+.cal-ld .track{display:block;position:relative;height:8px;border-radius:999px;background:var(--inner-edge);overflow:hidden}
+.cal-ld .track i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--ld-c)}
 .cal-d .dots i{width:4px;height:4px;border-radius:50%;background:var(--k0)}
 .cal-it{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 12px;margin-bottom:4px;border:1px solid var(--inner-edge);border-radius:12px;background:var(--glass);text-align:left}
 .cal-it:hover{background:var(--k11)}
@@ -3549,6 +3564,23 @@ var GN = (function () {
         return a.title.localeCompare(b.title, 'ja');
       });
     },
+    /* 1日の量：済んでいないものだけを数える。タスク・予定・時刻つきの Google カレンダーの予定＝1、優先度「高」のタスク＝1.5、
+       案件＝1.5（見積もりレベル 4 以上は 2）。終日の Google カレンダーの予定（祝日など）は数えない。同じタスクの予定日と期限が同じ日なら 1 回だけ。
+       目安は 1 日 5。3 以下＝余裕、3.5〜5＝多め、5 を超えたら詰め込みすぎ */
+    dayLoad: function (items) {
+      var v = 0, seen = {};
+      items.forEach(function (it) {
+        if (it.done) return;
+        if (it.kind === 'gcal') { if (it.time) v += 1; return; }
+        if (it.kind === 'event') { v += 1; return; }
+        if (seen[it.id]) return; seen[it.id] = 1;
+        var t = find(it.id) || {};
+        if (it.category === '案件') v += lvOf(t) >= 4 ? 2 : 1.5;
+        else v += t.priority === '高' ? 1.5 : 1;
+      });
+      var cap = 5, lv = v > cap ? 'over' : v > 3 ? 'busy' : 'ok';
+      return { v: v, cap: cap, lv: lv, word: v === 0 ? 'なし' : lv === 'over' ? '詰め込みすぎ' : lv === 'busy' ? '多め' : '余裕', pct: Math.min(100, Math.round(v / cap * 100)) };
+    },
     parseImport: function (text) {
       var v; try { v = JSON.parse(text); } catch (e) { return { error: 'JSON ではないため読み込めませんでした' }; }
       var d;
@@ -4342,6 +4374,9 @@ var GNPhoto = (function () {
       });
       if (its.length > 5) { var mr = document.createElement('span'); mr.className = 'mr'; mr.textContent = 'ほか' + (its.length - 4) + '件'; b.appendChild(mr); }
       if (its.length) { var dots = document.createElement('span'); dots.className = 'dots'; for (var j = 0; j < Math.min(3, its.length); j++) { var dt = document.createElement('i'); dt.className = srcOf(its[j]); dots.appendChild(dt); } b.appendChild(dots); }
+      var ld = GN.dayLoad(its);
+      if (ld.v) { var lb = document.createElement('span'); lb.className = 'ld is-' + ld.lv + (k < todayK ? ' is-past' : ''); lb.style.setProperty('--ld', ld.pct + '%'); lb.setAttribute('aria-hidden', 'true'); b.appendChild(lb);
+        b.setAttribute('aria-label', b.getAttribute('aria-label') + '、量は' + ld.word); }
       b.addEventListener('click', function () { calSel = this.dataset.k; if (+calSel.slice(5, 7) - 1 !== calMonth.getMonth()) { calMonth = new Date(+calSel.slice(0, 4), +calSel.slice(5, 7) - 1, 1); } renderCal(); });
       g.appendChild(b);
     }
@@ -4349,6 +4384,15 @@ var GNPhoto = (function () {
     $('calSelTitle').textContent = (sd.getMonth() + 1) + '月' + sd.getDate() + '日（' + GN.WD[sd.getDay()] + '）';
     var box = $('calItems'); box.innerHTML = '';
     var list = byDate[calSel] || [];
+    var sl = GN.dayLoad(list);
+    if (sl.v) {
+      var lr = document.createElement('div'); lr.className = 'cal-ld is-' + sl.lv;
+      lr.innerHTML = '<p><span>この日の量</span><b></b><em></em></p><span class="track" aria-hidden="true"><i></i></span>';
+      lr.querySelector('b').textContent = sl.v + ' ／ 目安 ' + sl.cap;
+      lr.querySelector('em').textContent = sl.word;
+      lr.querySelector('.track i').style.width = sl.pct + '%';
+      box.appendChild(lr);
+    }
     var taskIds = function () { return list.filter(function (x) { return x.kind === 'task'; }).map(function (x) { return x.id; }).filter(function (v, i, a) { return a.indexOf(v) === i; }); };
     list.forEach(function (it) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'cal-it ' + srcOf(it) + (it.done ? ' is-done' : '');
@@ -5199,6 +5243,7 @@ html.gn-rm .u437-tip.is-glide,html.gn-rm .u437-in,html.gn-rm .u437-tip.is-on .u4
     var lab = function (it) { return it.time || (it.kind === 'gcal' ? '終日' : it.kind === 'event' ? '予定' : it.category === '案件' ? '案件' : 'タスク'); };
     var h = '<b>' + md(k) + '</b>';
     if (!items.length) return h + '<small>期限も予定もありません</small>';
+    var ld = GN.dayLoad(items); if (ld.v) h += '<small>量 ' + ld.v + '／目安 ' + ld.cap + '（' + ld.word + '）</small>';
     if (due.length) h += '<small>期限 ' + due.length + ' 件</small>' + rows(due, function (it) { return it.category === '案件' ? '案件' : '期限'; });
     if (other.length) h += '<small>予定 ' + other.length + ' 件</small>' + rows(other, lab);
     return h;
