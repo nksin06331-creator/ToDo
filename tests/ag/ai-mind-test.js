@@ -3,7 +3,8 @@ const ROOT = require('path').resolve(__dirname, '../..');
 const { chromium } = require('playwright'); const fs = require('fs');
 const log = []; const ok = (c, m) => log.push((c ? 'OK ' : 'FAIL ') + m);
 const SHOT = process.argv[2] === 'shots';
-const T = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), Y = new Date(Date.now() + 9 * 3600e3 - 86400e3).toISOString().slice(0, 10);
+const ld = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); /* この機械の時計の日付 */
+const T = ld(new Date()), Y = ld(new Date(Date.now() - 86400e3));
 const DAN = ['[手順] 今日', '1. 見本：会議資料の見直し を終わらせる', '2. 見本の書類を確かめる'].join('\n');
 const mk = (id, date, author, kind, title, body, st, extra) => Object.assign({ id, date, slot: '朝', author, kind, title, body, source: author === 'Muse' ? 'Notion' : 'まとめ', dedup_key: kind + id, status: st || '未確認', created_at: date + 'T08:00:00', updated_at: date + 'T08:00:00' }, extra || {});
 function seed() {

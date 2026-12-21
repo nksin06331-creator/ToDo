@@ -13,8 +13,8 @@
 .am-card h3{margin:0 0 8px;font-size:14px;font-weight:700;line-height:1.3}
 .am-card .am-sub{margin:0;font-size:12px;line-height:1.4;color:var(--text-muted)}
 /* 泡の地図 */
-.am-map{position:relative;height:320px;margin-top:8px;border-radius:12px;background:var(--inner);overflow:hidden;touch-action:pan-y}
-.am-b{position:absolute;left:0;top:0;display:grid;place-items:center;padding:6px;border:0;border-radius:50%;font:inherit;font-size:12px;line-height:1.25;text-align:center;color:var(--text);cursor:pointer;
+.am-map{position:relative;height:360px;margin-top:8px;border-radius:12px;background:var(--inner);overflow:hidden;touch-action:pan-y}
+.am-b{position:absolute;left:0;top:0;display:grid;place-items:center;padding:8px;border:0;border-radius:50%;font:inherit;font-size:12px;line-height:1.25;text-align:center;color:var(--text);cursor:pointer;
   background:color-mix(in srgb,var(--text) 7%,var(--glass));box-shadow:inset 0 0 0 1px var(--inner-edge);transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .2s}
 .am-b > span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
 .am-b.is-pj{background:var(--acc-soft);box-shadow:inset 0 0 0 1px var(--acc-ring)}
@@ -24,13 +24,14 @@
 .am-b:hover,.am-b:focus-visible{z-index:3;transform:scale(1.08)}
 .am-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .am-b{grid-template-rows:1fr auto;align-content:center}
-.am-lv{display:flex;gap:2px;justify-content:center;margin-top:2px}
+.am-lv{display:flex;gap:4px;justify-content:center;margin-top:4px}
 .am-lv i{width:5px;height:5px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--text-muted)}
 .am-lv i.on{background:var(--text);box-shadow:none}
 .am-lv.is-none{opacity:.5}
 .am-tag{display:block;font-size:12px;font-style:normal;font-weight:700;line-height:16px;white-space:nowrap;color:var(--acc);font-variant-numeric:tabular-nums}
 .am-b.is-near > span{-webkit-line-clamp:2}
-.am-b.is-near{grid-template-rows:auto auto auto;align-content:center;gap:2px}
+.am-b.is-sm > span{-webkit-line-clamp:2}
+.am-b.is-near{grid-template-rows:auto auto auto;align-content:center;gap:4px}
 .am-fl{position:absolute;left:0;top:0;animation:am-float var(--d,7s) ease-in-out var(--dl,0s) infinite alternate}
 @keyframes am-float{from{translate:0 -3px}to{translate:0 3px}}
 .am-core{position:absolute;display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:var(--glass);box-shadow:var(--sh-1,0 1px 2px rgba(0,0,0,.08));pointer-events:none;z-index:2}
@@ -65,12 +66,12 @@
 .am-spark .hi{fill:color-mix(in srgb,var(--red,#C92A2A) 7%,transparent)}
 .am-spark .dt{fill:var(--acc);stroke:var(--glass);stroke-width:2}
 .am-spark .dt.is-now{r:5}
-.am-spark text{font-size:11px;fill:var(--text-muted);font-family:inherit}
+.am-spark text{font-size:12px;fill:var(--text-muted);font-family:inherit}
 .am-spark .pt{cursor:default}
 .am-spark .pt:hover .dt{r:6}
 /* 書いた人の印（Claude・Duet・Muse・あなた） */
 .ai-av{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;font-size:12px;font-weight:700;color:#fff;background:var(--text-muted)}
-.ai-av.sm{width:24px;height:24px;font-size:12px;margin-left:-6px;box-shadow:0 0 0 2px var(--glass)}
+.ai-av.sm{width:24px;height:24px;font-size:12px;margin-left:-8px;box-shadow:0 0 0 2px var(--glass)}
 .ai-av.sm:first-child{margin-left:0}
 .ai-av[data-who="claude"]{background:#7048E8}
 .ai-av[data-who="duet"]{background:#1098AD}
@@ -106,7 +107,7 @@
   .ai-msg{grid-template-columns:24px minmax(0,1fr);column-gap:8px}
   .ai-msg > .ai-av{width:24px;height:24px}
   .ai-you{margin-left:24px}
-  .am-map{height:300px}
+  .am-map{height:340px}
   .am-spark{min-height:120px}
 }
 @media (prefers-reduced-motion:reduce){.am-fl{animation:none}.am-b{transition:none}}
@@ -220,7 +221,7 @@ html.gn-rm .am-fl{animation:none}
     var sorted = now.slice().sort(function (a, b) { return weight(b) - weight(a) || (a.category === '案件' ? -1 : 1); });
     var MAX = W < 480 ? 14 : 22, shown = sorted.slice(0, MAX), scale = Math.max(.82, Math.min(1, W / 640));
     var wMax = sorted.length ? weight(sorted[0]) : 1;
-    var nodes = shown.map(function (t) { var w = weight(t); return { t: t, u: w / wMax * 4, r: Math.round((14 + 15 * Math.sqrt(w)) * scale) }; });
+    var nodes = shown.map(function (t) { var w = weight(t); return { t: t, u: w / wMax * 4, r: Math.round((24 + 14 * Math.sqrt(w)) * scale) }; });
     layout(nodes, W, H, R0);
     nodes.forEach(function (n, i) {
       var t = n.t, pj = t.category === '案件', lv = pj ? (GN.lvOf(t) || 0) : 0;
@@ -229,7 +230,7 @@ html.gn-rm .am-fl{animation:none}
       b.className = 'am-b' + (pj ? ' is-pj' : '') + (t.priority === '高' ? ' is-hi' : '') + (pj && t.progress === '取り掛かり中' ? ' is-doing' : '') + (pj && t.progress === '手待ち中' ? ' is-wait' : '');
       b.style.width = b.style.height = (n.r * 2) + 'px'; b.style.left = (n.x - n.r) + 'px'; b.style.top = (n.y - n.r) + 'px';
       b.dataset.tip = 'task'; b.dataset.tipId = t.id; b.dataset.tid = t.id;
-      b.innerHTML = '<span></span>'; b.firstChild.textContent = n.r >= 30 ? t.text : t.text.slice(0, 6);
+      b.innerHTML = '<span></span>'; b.firstChild.textContent = t.text; if (n.r < 34) b.classList.add('is-sm');
       if (pj) { var dots = document.createElement('i'); dots.className = 'am-lv' + (lv ? '' : ' is-none'); dots.setAttribute('aria-hidden', 'true'); for (var q = 1; q <= 5; q++) { var dd = document.createElement('i'); if (q <= (lv || 0)) dd.className = 'on'; dots.appendChild(dd); } b.appendChild(dots); }
       var wd = workIn(t);
       if (wd !== null && wd <= 7) { b.classList.add('is-near'); var tg = document.createElement('em'); tg.className = 'am-tag'; tg.textContent = wd < 0 ? '工事 過ぎ' : wd === 0 ? '工事 今日' : wd === 1 ? '工事 明日' : '工事 ' + wd + '日後'; b.insertBefore(tg, b.firstChild); }

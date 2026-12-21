@@ -2,7 +2,8 @@
 const ROOT = require('path').resolve(__dirname, '../..');
 const { chromium } = require('playwright'); const fs = require('fs');
 const log = []; const ok = (c, m) => log.push((c ? 'OK ' : 'FAIL ') + m);
-const T = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), Y = new Date(Date.now() - 2 * 86400e3).toISOString().slice(0, 10);
+const ld = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); /* この機械の時計の日付 */
+const T = ld(new Date()), Y = ld(new Date(Date.now() - 2 * 86400e3));
 const mk = (id, extra) => Object.assign({ id, date: T, slot: '朝', author: 'Claude', kind: '見落とし', title: '見本 ' + id, body: '見本の本文です。', source: 'まとめ', dedup_key: id, status: '確認済み', created_at: T + 'T08:00:00', updated_at: T + 'T08:00:00' }, extra);
 function seed() { const d = JSON.parse(fs.readFileSync(__dirname + '/sample.json', 'utf8')); d.links = [];
   d.ai = [

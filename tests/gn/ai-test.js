@@ -4,9 +4,11 @@ const { makeGas } = require('./gas-mock');
 const audit = fs.readFileSync(__dirname + '/../audit.js', 'utf8');
 const PAGE = 'file://' + ROOT + '/index.html', EXEC = 'https://script.google.com/macros/s/TEST123/exec';
 const log = []; const ok = (c, m) => log.push((c ? 'OK   ' : 'FAIL ') + m);
-const T = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-const Y = new Date(Date.now() + 9 * 3600e3 - 86400e3).toISOString().slice(0, 10);
-const now = T + 'T07:50:00';
+/* 見本の日付は、ブラウザと同じこの機械の時計の「今日」で作る（日本時間で作ると、夜中にずれて落ちる） */
+const ld = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const T = ld(new Date());
+const Y = ld(new Date(Date.now() - 86400e3));
+const now = T + 'T00:00:00'; // 今日のいちばん早い時刻（夜中に流しても未来の時刻にならないように）
 (async () => {
   const b = await chromium.launch();
   const gas = makeGas('' + ROOT + '/apps-script/Code.gs'); gas.ctx.setup();

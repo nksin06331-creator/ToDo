@@ -3,8 +3,9 @@ const { chromium } = require('playwright');
 const { makeGas } = require('../gn/gas-mock');
 const PAGE = 'file://' + ROOT + '/index.html', EXEC = 'https://script.google.com/macros/s/TEST123/exec';
 const log = []; const ok = (c, m) => log.push((c ? 'OK   ' : 'FAIL ') + m);
-const J = d => new Date(Date.now() + 9 * 3600e3 - d * 86400e3).toISOString().slice(0, 10);
-const T = J(0), now = T + 'T07:50:00'; const shots = process.argv[2] === 'shots';
+const ld = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); /* この機械の時計の日付 */
+const J = d => ld(new Date(Date.now() - d * 86400e3));
+const T = J(0), now = T + 'T00:00:00'; /* 今日のいちばん早い時刻 */ const shots = process.argv[2] === 'shots';
 // AIメモ：提案を直して追加・見送る、AIへの返事、古い確認済みを畳む
 (async () => {
   const b = await chromium.launch();

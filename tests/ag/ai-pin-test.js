@@ -3,7 +3,8 @@ const ROOT = require('path').resolve(__dirname, '../..');
 const { chromium } = require('playwright'); const fs = require('fs');
 const log = []; const ok = (c, m) => log.push((c ? 'OK ' : 'FAIL ') + m);
 const SHOT = process.argv[2] === 'shots';
-const T = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), Y = new Date(Date.now() + 9 * 3600e3 - 86400e3).toISOString().slice(0, 10);
+const ld = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); /* この機械の時計の日付（日本時間で作ると夜中にずれる） */
+const T = ld(new Date()), Y = ld(new Date(Date.now() - 86400e3));
 const HEAD = ['抱えていることが多めです。', '[数字] 抱えていること 12件', '[数字] 期限が2日以内 2件 悪', '[進捗] 頭の負荷 6/10', '[グラフ:棒] 分野ごと', '仕事 8件', '生活 3件', 'その他 1件',
   '## 忘れていそう', '- 見本の装置：取り掛かり前のまま 30 日', '[詳細] 抱えていること一覧', '- 仕事：見本の回路修正', '- 生活：見本の手続き'].join('\n');
 const DAN = ['明日は期限が 2 件です。', '[手順] 今日の残り', '1. 見本の確認', '2. 見本の書類', '', '[手順] 明日', '1. 見本のバックアップ', '2. 見本の作業', '', '[数字] 今週の完了 5件', '[数字] 残りのタスク 4件'].join('\n');

@@ -3,9 +3,10 @@ const { chromium } = require('playwright'); const fs = require('fs');
 const { makeGas } = require('../gn/gas-mock');
 const PAGE = 'file://' + ROOT + '/index.html', EXEC = 'https://script.google.com/macros/s/TEST123/exec';
 const log = []; const ok = (c, m) => log.push((c ? 'OK   ' : 'FAIL ') + m);
-const T = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), now = T + 'T07:50:00'; const shots = process.argv[2] === 'shots';
+const ld = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); /* この機械の時計の日付（日本時間で作ると夜中にずれる） */
+const T = ld(new Date()), now = T + 'T00:00:00'; const shots = process.argv[2] === 'shots';
 const IMG = fs.readFileSync(__dirname + '/ph-small.txt', 'utf8').trim();
-const far = new Date(Date.now() + 9 * 3600e3 + 3 * 86400e3).toISOString().slice(0, 10);
+const far = ld(new Date(Date.now() + 3 * 86400e3));
 // AIメモ：グラフ・進捗・数字・期限・手順・注意・流れ図・詳細・写真
 const BODY = [
   '今週のまとめです。',

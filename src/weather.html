@@ -235,7 +235,7 @@ html[data-theme="dark"] .wx-sky.is-on{opacity:.9}
 
   build();
   load(false);
-  setInterval(function () { if (!document.hidden) load(false); }, 5 * 60000);
+  GNClock.every(5 * 60000, function () { load(false); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(false); });
   window.GNWeather = { reload: function () { load(true); }, kind: kind, label: label };
 })();
