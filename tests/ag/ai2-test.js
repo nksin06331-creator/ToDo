@@ -41,7 +41,7 @@ const now = T + 'T00:00:00'; /* 今日のいちばん早い時刻（夜中に流
     const nT = await p.evaluate(() => GN.tasks().length), nE = await p.evaluate(() => GN.events ? GN.events().length : GN.calItems().length);
     await it1.locator('.rich-prop').first().locator('.pa').click(); await p.waitForTimeout(500);
     const t = await p.evaluate(() => GN.tasks().slice(-1)[0]);
-    ok((await p.evaluate(() => GN.tasks().length)) === nT + 1 && t.text === '見本センサーの点検' && t.priority === '高' && /10:00/.test(t.scheduled_at), P + 'task added ' + JSON.stringify([t.text, t.priority, t.scheduled_at]));
+    ok((await p.evaluate(() => GN.tasks().length)) === nT + 1 && t.text === '見本センサーの点検' && t.priority === '高' && !!t.due && !t.scheduled_at, P + 'task added (due only) ' + JSON.stringify([t.text, t.priority, t.scheduled_at]));
     ok((await it1.locator('.rich-prop').first().textContent()).includes('追加済み') && await it1.evaluate(e => e.classList.contains('is-open')), P + 'marked added, stays open');
     await it1.locator('.rich-prop').nth(1).locator('.pa').click(); await p.waitForTimeout(500);
     const ev = await p.evaluate(() => GN.calItems().filter(i => i.title === '見本の打合せ').map(i => i.date + ' ' + i.time));

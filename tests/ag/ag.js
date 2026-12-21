@@ -4,8 +4,9 @@ const log = []; const ok = (c, m) => log.push((c ? 'OK   ' : 'FAIL ') + m);
 const pad = n => String(n).padStart(2, '0'); const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 const SHOT = process.argv[2] === 'shots';
 function seed() { const d = JSON.parse(fs.readFileSync(__dirname + '/sample.json', 'utf8')); let k = 0;
-  d.tasks = d.tasks.map(t => { if (t.category === 'タスク') { k++; Object.assign(t, { due: k === 1 ? day(-2) : k <= 3 ? day(1) : '', scheduled_at: k === 1 ? day(0) + ' 10:00' : k === 2 ? day(0) + ' 10:15' : k === 4 ? day(0) + ' 15:30' : '', done: false }); } else Object.assign(t, { scheduled_at: '' }); return t; });
-  d.calendar_events = [{ id: 'e1', title: '見本：打ち合わせ', start_at: day(0) + ' 13:00', details: '見本：会議室A' }];
+  d.tasks = d.tasks.map(t => { if (t.category === 'タスク') { k++; Object.assign(t, { due: k === 1 ? day(-2) : k <= 3 ? day(1) : '', scheduled_at: '', done: false }); } else Object.assign(t, { scheduled_at: '' }); return t; });
+  /* タスクは期日だけになったので、時間軸の重なりは予定で作る */
+  d.calendar_events = [{ id: 'e1', title: '見本：打ち合わせ', start_at: day(0) + ' 13:00', details: '見本：会議室A' }, { id: 'e2', title: '見本：朝の確認', start_at: day(0) + ' 10:00', details: '' }, { id: 'e3', title: '見本：電話', start_at: day(0) + ' 10:15', details: '' }, { id: 'e4', title: '見本：片付け', start_at: day(0) + ' 15:30', details: '' }];
   d.links = []; d.ai = [];
   return JSON.stringify(d); }
 (async () => { const b = await chromium.launch(); const errs = [];

@@ -1,4 +1,4 @@
-/* ドラッグで日時を決める：日付の上で少し止めると時刻の受け皿が出て、そこに落とすと予定の日時が入るか */
+/* ドラッグで期日を決める（2026-12-22〜）：タスクは期日だけなので、日付の上で止めても時刻のマス目は出ず、落とした日が期日になる */
 const ROOT = require('path').resolve(__dirname, '../..');
 const { chromium } = require('playwright'); const fs = require('fs');
 const log = []; const ok = (c, m) => log.push((c ? 'OK ' : 'FAIL ') + m);
@@ -21,51 +21,21 @@ async function hoverOn(p, sel, fx, wait) {
   await p.addInitScript(([k, v]) => { if (!sessionStorage.getItem('s')) { localStorage.setItem(k, v); localStorage.setItem('gyomu-note.v2hint', '1'); sessionStorage.setItem('s', '1'); } }, ['gyomu-note.v1', seed()]);
   await p.goto('file://' + ROOT + '/index.html#tasks'); await p.waitForTimeout(1200);
   const tom = day(1), sel = '.dd-dock button[data-k="' + tom + '"]';
-  /* 1. 明日の上で止める → 受け皿 → 9:30 に落とす */
+  /* 1. 明日の上で止めても時刻のマス目は出ない → 落とすと期日が明日 */
   let tid = await grab(p);
   await hoverOn(p, sel, .5, 900);
-  ok(await p.$eval('.dd-time', e => !e.hidden), 'popup shows after dwell');
+  ok(await p.$eval('.dd-time', e => e.hidden), 'no time grid for tasks');
   if (SHOT) await p.screenshot({ path: __dirname + '/shots/dd-time-1280.png' });
-  await hoverOn(p, '.dd-time .tg button[data-h="9"]', .8, 300);
-  ok(await p.$eval('.dd-time .tg button[data-h="9"]', e => e.textContent) === '9:30', 'right half shows :30');
   await p.mouse.up(); await p.waitForTimeout(500);
   let t = await p.evaluate(id => GN.find(id), tid);
-  ok(t.scheduled_at === tom + ' 09:30', 'scheduled_at set ' + t.scheduled_at);
-  ok(/予定を.*9:30/.test(await p.$eval('.u435', e => e.textContent).catch(() => '')), 'toast');
-  ok(await p.$eval('.dd-time', e => e.hidden) && await p.$eval('.dd-dock', e => e.hidden), 'popup and dock hidden');
-  /* 2. 左半分で :00 */
-  await p.goto('file://' + ROOT + '/index.html#tasks'); await p.waitForTimeout(900);
-  tid = await grab(p); await hoverOn(p, sel, .5, 900); await hoverOn(p, '.dd-time .tg button[data-h="14"]', .2, 300);
+  ok(t.due === tom && !t.scheduled_at, 'drop sets due ' + JSON.stringify([t.due, t.scheduled_at]));
+  /* 2. 来週月曜にすぐ落としても期日 */
+  tid = await grab(p);
+  const k2 = await p.$$eval('.dd-dock button[data-k]', a => a.map(x => x.dataset.k).filter(Boolean)).then(a => a[a.length - 1]);
+  await hoverOn(p, '.dd-dock button[data-k="' + k2 + '"]', .5, 100);
   await p.mouse.up(); await p.waitForTimeout(500);
   t = await p.evaluate(id => GN.find(id), tid);
-  ok(t.scheduled_at === tom + ' 14:00', 'left half :00 ' + t.scheduled_at);
-  /* 3. 時間なし */
-  await p.goto('file://' + ROOT + '/index.html#tasks'); await p.waitForTimeout(900);
-  tid = await grab(p); await hoverOn(p, sel, .5, 900); await hoverOn(p, '.dd-time [data-notime]', .5, 200);
-  await p.mouse.up(); await p.waitForTimeout(500);
-  t = await p.evaluate(id => GN.find(id), tid);
-  ok(t.scheduled_at === tom, 'no time ' + t.scheduled_at);
-  /* 4. この日を期限に */
-  await p.goto('file://' + ROOT + '/index.html#tasks'); await p.waitForTimeout(900);
-  tid = await grab(p); const before = await p.evaluate(id => GN.find(id).scheduled_at, tid);
-  await hoverOn(p, sel, .5, 900); await hoverOn(p, '.dd-time [data-due]', .5, 200);
-  await p.mouse.up(); await p.waitForTimeout(500);
-  t = await p.evaluate(id => GN.find(id), tid);
-  ok(t.due === tom && t.scheduled_at === before, 'due button ' + t.due);
-  /* 5. 止めずにすぐ落とすと、前と同じで期限になる */
-  await p.goto('file://' + ROOT + '/index.html#tasks'); await p.waitForTimeout(900);
-  tid = await grab(p); const s2 = await p.evaluate(id => GN.find(id).scheduled_at, tid);
-  const tb = await (await p.$(sel)).boundingBox(); await p.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2, { steps: 8 }); await p.waitForTimeout(100);
-  ok(await p.$eval('.dd-time', e => e.hidden), 'no popup without dwell');
-  await p.mouse.up(); await p.waitForTimeout(500);
-  t = await p.evaluate(id => GN.find(id), tid);
-  ok(t.due === tom && t.scheduled_at === s2, 'quick drop sets due like before');
-  /* 6. 受け皿を出したあと、何もない所へ離れると閉じる */
-  await p.goto('file://' + ROOT + '/index.html#tasks'); await p.waitForTimeout(900);
-  await grab(p); await hoverOn(p, sel, .5, 900);
-  await p.mouse.move(640, 700, { steps: 10 }); for (let i = 0; i < 8; i++) { await p.mouse.move(640 + (i % 2), 700); await p.waitForTimeout(100); }
-  ok(await p.$eval('.dd-time', e => e.hidden), 'popup closes when leaving');
-  await p.mouse.up(); await p.waitForTimeout(300);
-  ok(errs.length === 0, 'errors none ' + errs.join('|'));
+  ok(t.due === k2 && !t.scheduled_at, 'quick drop sets due ' + JSON.stringify([t.due, k2]));
+  ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(log.join('\n'));
 })();

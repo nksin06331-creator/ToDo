@@ -68,10 +68,10 @@ const ok = (c, m) => log.push((c ? 'OK   ' : 'FAIL ') + m);
   await q.locator('#todayList .u014-main', { hasText: '会議資料' }).click(); await q.waitForTimeout(600);
   await q.screenshot({ path: OUT + 'panel-task-1280.png' });
   await q.selectOption('.u273-pg [data-k="priority"]', '高');
-  await q.evaluate(([s, v]) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, ['.u273-pg [data-k="sd"]', '2026-12-15']); await q.evaluate(([s, v]) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, ['.u273-pg [data-k="st"]', '09:30']); await q.waitForTimeout(200);
+  await q.evaluate(([s, v]) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, ['.u273-pg [data-k="due"]', '2026-12-15']); /* タスクは期日だけ（予定日の欄は無い） */
   await q.fill('.u273-pg [data-k="memo"]', 'jk テスト'); 
   await q.waitForTimeout(800); dd = await d2(); let t2 = dd.tasks.find(t => t.id === 't2');
-  ok(t2.priority === '高' && t2.scheduled_at === '2026-12-15 09:30' && t2.memo === 'jk テスト', 'panel edit task: ' + t2.priority + ' ' + t2.scheduled_at);
+  ok(t2.priority === '高' && t2.due === '2026-12-15' && !t2.scheduled_at && t2.memo === 'jk テスト', 'panel edit task: ' + t2.priority + ' ' + t2.due);
   ok(await q.locator('.u273.is-open').count() === 1, 'panel still open after typing jk');
   await q.keyboard.press('Escape'); await q.waitForTimeout(500);
   // projects: drag p2 to 完了 column

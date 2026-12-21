@@ -240,7 +240,9 @@ html.v2-touch{overscroll-behavior-y:contain}
   function moveTo(t, day) { var s = GN.splitSchedule(t.scheduled_at || ''); return day + (s.time ? ' ' + s.time : ''); }
   function todayOpen() {
     var td = ymd(new Date());
-    return GN.tasks().filter(function (t) { return !t.done && ((t.due && t.due.slice(0, 10) <= td) || (t.scheduled_at && t.scheduled_at.slice(0, 10) <= td)); }).length;
+    /* 案件（希望納期は守られない前提）は数えない。今日までが期日のタスクと、今日の予定（業務ノートで足したもの）が全部済んだら演出 */
+    return GN.tasks().filter(function (t) { return !t.done && t.category !== '案件' && t.due && t.due.slice(0, 10) <= td; }).length
+      + (GN.data().calendar_events || []).filter(function (e) { return !e.done && e.start_at && e.start_at.slice(0, 10) === td; }).length;
   }
 
   /* ---------- 行 ---------- */
@@ -271,19 +273,19 @@ html.v2-touch{overscroll-behavior-y:contain}
       if (done && open0 > 0 && todayOpen() === 0) celebrate();
     });
   }
-  ['toggleTask', 'updateTask', 'removeTask', 'addTask', 'arrangeProjects'].forEach(function (name) {
+  ['toggleTask', 'updateTask', 'removeTask', 'addTask', 'arrangeProjects', 'updateEvent'].forEach(function (name) {
     var f = GN[name];
     if (typeof f !== 'function') return;
     GN[name] = function () {
       if (depth) return f.apply(GN, arguments);
       depth++;
-      var before = rects(), open0 = todayOpen();
+      var before = rects(), open0 = todayOpen(), markDone = (name === 'toggleTask' && arguments[1] === true) || ((name === 'updateTask' || name === 'updateEvent') && !!arguments[1] && arguments[1].done === true);
       try {
         remember(name === 'updateTask' ? 'u:' + arguments[0] : '');
         return f.apply(GN, arguments);
       } finally {
         depth--;
-        after(before, open0, name === 'toggleTask' && arguments[1] === true);
+        after(before, open0, markDone);
       }
     };
   });

@@ -53,7 +53,7 @@ const T = J(0), now = T + 'T00:00:00'; /* 今日のいちばん早い時刻 */ c
     if (shots) { await pr0.scrollIntoViewIfNeeded(); await p.screenshot({ path: __dirname + '/shots/ai3-edit-' + w + '.png' }); }
     await pr0.locator('.pa').click(); await p.waitForTimeout(500);
     const t = await p.evaluate(() => GN.tasks().slice(-1)[0]);
-    ok(t.text === '見本の点検（直した）' && t.priority === '低' && t.scheduled_at === d2 + ' 10:00', P + 'edited task added ' + JSON.stringify([t.text, t.priority, t.scheduled_at, d0]));
+    ok(t.text === '見本の点検（直した）' && t.priority === '低' && t.due === d2 && !t.scheduled_at, P + 'edited task added (due only) ' + JSON.stringify([t.text, t.priority, t.scheduled_at, d0]));
     ok(await pr0.evaluate(e => e.classList.contains('is-done')) && (await pr0.textContent()).includes('追加済み'), P + 'marked added');
     // 9 見送る
     const pr1 = it1.locator('.rich-prop').nth(1);

@@ -38,7 +38,7 @@ const task = (p, id) => p.evaluate(id => GN.find(id), id);
     ok((await task(p, kf)).priority === '低', 'Ctrl+Shift+Z redoes');
     const cur = await p.$eval('li.v2-kf', l => l.dataset.tid);
     await p.keyboard.press('t'); await p.waitForTimeout(300);
-    ok((await task(p, cur)).scheduled_at.startsWith(TM), 't moves to tomorrow ' + (await task(p, cur)).scheduled_at);
+    ok((await task(p, cur)).due === TM.slice(0, 10), 't moves to tomorrow ' + (await task(p, cur)).due);
     await p.screenshot({ path: __dirname + '/shots/v2-kb-1280.png' });
     // selection
     await p.evaluate(() => { document.activeElement.blur(); });
@@ -51,7 +51,7 @@ const task = (p, id) => p.evaluate(id => GN.find(id), id);
     const selIds = await p.$$eval('li.v2-sel', l => l.map(x => x.dataset.tid));
     await p.click('#v2Dock [data-a="week"]'); await p.waitForTimeout(400);
     const wk = await Promise.all(selIds.map(id => task(p, id)));
-    ok(wk.every(t => t.scheduled_at.slice(0, 10) > T), 'dock week moves all ' + wk.map(t => t.scheduled_at).join(','));
+    ok(wk.every(t => t.category === '案件' ? t.scheduled_at.slice(0, 10) > T : t.due > T), 'dock week moves all ' + wk.map(t => t.due).join(','));
     await p.keyboard.press('Escape'); await p.waitForTimeout(500);
     ok(!(await p.isVisible('#v2Dock')), 'Esc clears selection');
     // context menu
@@ -85,9 +85,9 @@ const task = (p, id) => p.evaluate(id => GN.find(id), id);
     // celebrate: complete all today tasks
     await p.click('.u417 a[href="#today"]'); await p.waitForTimeout(600);
     ok(await p.isVisible('#v-today'), 'nav with view transition works');
-    await p.evaluate(T => { const ts = GN.tasks().filter(t => !t.done).slice(0, 2); ts.forEach(t => GN.updateTask(t.id, { scheduled_at: T + ' 09:00' })); }, T);
+    await p.evaluate(T => { GN.data().calendar_events.filter(e => (e.start_at || '').slice(0, 10) === T).forEach(e => { e.done = true; }); const ts = GN.tasks().filter(t => !t.done && t.category !== '案件').slice(0, 2); ts.forEach(t => GN.updateTask(t.id, { due: T })); }, T);
     await p.waitForTimeout(300);
-    const open = await p.evaluate(() => GN.tasks().filter(t => !t.done && t.scheduled_at && t.scheduled_at.slice(0, 10) <= new Date().toLocaleDateString('sv')).map(t => t.id));
+    const open = await p.evaluate(() => GN.tasks().filter(t => !t.done && t.category !== '案件' && t.due && t.due <= new Date().toLocaleDateString('sv')).map(t => t.id));
     await p.evaluate(ids => GNV2.act('done', ids.slice(0, -1)), open); await p.waitForTimeout(300);
     ok(!(await p.isVisible('#v2Win')), 'no celebration before last ' + JSON.stringify(open) + ' vis ' + JSON.stringify(await p.$$eval('#v-today li[data-tid]', l => l.map(x => x.dataset.tid))));
     await p.evaluate(id => { const li = [...document.querySelectorAll('li[data-tid]')].find(l => l.dataset.tid === id && l.offsetParent); li.querySelector('.u014-in').click(); }, open[open.length - 1]);
@@ -111,7 +111,7 @@ const task = (p, id) => p.evaluate(id => GN.find(id), id);
     await p.waitForTimeout(400);
     ({ id, bb } = await rowBox(0));
     await touch(steps(12).map(k => [bb.x + bb.width - 30 - k * 22, bb.y + bb.height / 2])); await p.waitForTimeout(500);
-    ok((await task(p, id)).scheduled_at.startsWith(TM), w + ' swipe left moves to tomorrow');
+    ok((await task(p, id)).due === TM.slice(0, 10), w + ' swipe left moves to tomorrow');
     ({ id, bb } = await rowBox(1));
     await touch(steps(3).map(k => [bb.x + 60 + k * 3, bb.y + bb.height / 2]), 15); 
     ok((await task(p, id)).done === false, w + ' small move does nothing');

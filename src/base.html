@@ -340,6 +340,17 @@ a.btn{text-decoration:none}
 .cal-it .tt{flex:1;min-width:0;overflow-wrap:anywhere}
 .cal-it .kd{flex:none;padding:0 8px;border-radius:999px;background:var(--inner);font-size:12px;color:var(--text-sub)}
 .cal-it.is-done .tt{color:var(--text-muted);text-decoration:line-through}
+.cal-row{display:flex;align-items:stretch;gap:8px;margin-bottom:4px}
+.cal-row .cal-it{margin-bottom:0;flex:1;min-width:0}
+.cal-ck{flex:none;display:grid;place-items:center;width:44px;min-height:44px;padding:0;border:1px solid var(--inner-edge);border-radius:12px;background:var(--glass);color:transparent;cursor:pointer;transition:background-color .15s,color .15s,border-color .15s}
+.cal-ck svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .3s}
+.cal-ck:hover{color:var(--text-muted)}
+.cal-ck:hover svg{stroke-dashoffset:0}
+.cal-row.is-done .cal-ck{background:var(--ux-mint);border-color:transparent;color:var(--ux-page)}
+.cal-row.is-done .cal-ck svg{stroke-dashoffset:0}
+.cal-row.is-pop .cal-ck{animation:cal-ck-pop .45s var(--ux-spring,cubic-bezier(.34,1.45,.64,1))}
+@keyframes cal-ck-pop{0%{transform:scale(.7)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.cal-row.is-pop .cal-ck{animation:none}.cal-ck svg{transition:none}}
 @media (max-width:1199px){.cal{grid-template-columns:1fr}}
 @media (min-width:768px){.cal-d .gcs,.cal-glist{display:none}}
 @media (max-width:767px){
@@ -2224,8 +2235,7 @@ html.gn-rm .u273-pn,html.gn-rm .u273-pg,html.gn-rm .u273-ov{transition:none}
             kv(['ラインコード', '<input class="u273-in" data-k="line_code" maxlength="40">'], ['機番', '<input class="u273-in" data-k="machine_number" maxlength="40">']) +
             kv(['依頼No.', '<input class="u273-in" data-k="request_no" maxlength="40">'], ['受付番号', '<input class="u273-in" data-k="accept_no" maxlength="40">'])
           : kv(['優先度', '<select class="u273-in" data-k="priority"></select>'], ['状態', '<select class="u273-in" data-k="done"></select>'])) +
-      kv([pj ? '工事予定日' : '予定日', '<input type="date" class="u273-in" data-k="sd">'], [pj ? '工事の時間（空欄可）' : '予定の時間（空欄可）', '<input type="time" class="u273-in" data-k="st">']) +
-      quick('sd', true) +
+      (pj ? kv(['工事予定日', '<input type="date" class="u273-in" data-k="sd">'], ['工事の時間（空欄可）', '<input type="time" class="u273-in" data-k="st">']) + quick('sd', true) : '') +
       field('期限', '<input type="date" class="u273-in" data-k="due">') + quick('due', true) +
       '<p class="u273-due"></p>' +
       (pj ? '' : field('案件', '<select class="u273-in" data-k="project_id"></select>')) +
@@ -2234,7 +2244,7 @@ html.gn-rm .u273-pn,html.gn-rm .u273-pg,html.gn-rm .u273-ov{transition:none}
       '<div class="ph-box"></div>' +
       '<div class="u273-foot"><small></small><button type="button" class="u273-del">' + TRASH + '削除</button></div>';
     var q = function (k) { return d.querySelector('[data-k="' + k + '"]'); }, dl = d.querySelector('.u273-due');
-    q('text').value = t.text; q('due').value = t.due; q('memo').value = t.memo || ''; q('sd').value = sch.date; q('st').value = sch.time;
+    q('text').value = t.text; q('due').value = t.due; q('memo').value = t.memo || ''; if (q('sd')) { q('sd').value = sch.date; q('st').value = sch.time; }
     opts(q('priority'), ['高', '中', '低'], t.priority);
     if (pj) {
       opts(q('progress'), GN.PROGRESS, t.progress);
@@ -2263,7 +2273,7 @@ html.gn-rm .u273-pn,html.gn-rm .u273-pg,html.gn-rm .u273-ov{transition:none}
     q('priority').addEventListener('change', function () { GN.updateTask(id, { priority: q('priority').value }); });
     q('due').addEventListener('change', function () { GN.updateTask(id, { due: q('due').value }); dueLine(dl, GN.find(id)); });
     function sched() { if (!q('sd').value && q('st').value) return; GN.updateTask(id, { scheduled_at: q('sd').value ? q('sd').value + (q('st').value ? ' ' + q('st').value : '') : '' }); }
-    q('sd').addEventListener('change', sched); q('st').addEventListener('change', sched);
+    if (q('sd')) { q('sd').addEventListener('change', sched); q('st').addEventListener('change', sched); }
     d.querySelector('.u273-del').addEventListener('click', function () { document.dispatchEvent(new CustomEvent('gn:ask-delete', { detail: { kind: 'task', id: id } })); });
     wireQuick(d);
     if (pj) {
@@ -2290,10 +2300,12 @@ html.gn-rm .u273-pn,html.gn-rm .u273-pg,html.gn-rm .u273-ov{transition:none}
     d.innerHTML = '<span class="u273-kind">予定</span>' +
       field('タイトル', '<input class="u273-in title" data-k="title" maxlength="200" placeholder="予定の名前">') +
       kv(['日付', '<input type="date" class="u273-in" data-k="sd">'], ['時間（空欄可）', '<input type="time" class="u273-in" data-k="st">']) + quick('sd', false) +
+      field('状態', '<select class="u273-in" data-k="evdone"><option value="">未完了</option><option value="1">完了</option></select>') +
       field('詳細', '<textarea class="u273-in" data-k="details" placeholder="場所や持ち物など"></textarea>') +
       '<div class="u273-foot"><small>自動で保存</small><button type="button" class="u273-del">' + TRASH + '削除</button></div>';
     var q = function (k) { return d.querySelector('[data-k="' + k + '"]'); };
-    q('title').value = ev.title; q('details').value = ev.details; q('sd').value = sch.date; q('st').value = sch.time;
+    q('title').value = ev.title; q('details').value = ev.details; q('sd').value = sch.date; q('st').value = sch.time; q('evdone').value = ev.done ? '1' : '';
+    q('evdone').addEventListener('change', function () { GN.updateEvent(id, { done: this.value === '1', updated_at: GN.nowIso() }); });
     GNLazy(q('title'), function () { GN.updateEvent(id, { title: q('title').value }); });
     GNLazy(q('details'), function () { GN.updateEvent(id, { details: q('details').value }); });
     function sched() { if (!q('sd').value) return; GN.updateEvent(id, { start_at: q('sd').value + (q('st').value ? ' ' + q('st').value : '') }); }
@@ -3209,8 +3221,8 @@ window.GNParse = (function () {
     function md(s) { var p = s.split(' ')[0].split('-'), d = new Date(+p[0], p[1] - 1, +p[2]); return (+p[1]) + '/' + (+p[2]) + '（' + WD[d.getDay()] + '）' + (s.indexOf(' ') > 0 ? s.split(' ')[1] : ''); }
     var a = [];
     if (r.category === '案件') a.push('案件');
-    if (r.scheduled_at) a.push('予定 ' + md(r.scheduled_at));
-    if (r.due) a.push('期限 ' + md(r.due));
+    if (r.scheduled_at && r.category === '案件') a.push('工事 ' + md(r.scheduled_at));
+    if (r.due) a.push('期限 ' + md(r.due)); else if (r.scheduled_at && r.category !== '案件') a.push('期限 ' + md(r.scheduled_at.slice(0, 10))); /* タスクは期日だけ */
     if (r.priority !== '中') a.push('優先度 ' + r.priority);
     return a;
   }
@@ -3244,6 +3256,8 @@ var GN = (function () {
   function days(due) { return due ? Math.round((parse(due) - today0()) / 86400000) : null; }
   function newId() { return (Date.now().toString(16) + Math.random().toString(16).slice(2)).slice(0, 12); }
   function isDate(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || ''); }
+  /* タスクは期日だけで管理する（予定日は案件の工事予定日だけ）。予定日が入っていたら期日に移す */
+  function dueOnly(t) { if (t && t.category !== '案件' && t.scheduled_at) { if (!isDate(t.due)) t.due = String(t.scheduled_at).slice(0, 10); t.scheduled_at = ''; return true; } return false; }
   function normSched(s) { s = String(s || '').trim().replace('T', ' '); var m = s.match(/^(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}))?/); return m ? m[1] + (m[2] ? ' ' + m[2] : '') : ''; }
   function emit(n, d) { document.dispatchEvent(new CustomEvent(n, { detail: d || {} })); }
   function blank() {
@@ -3264,6 +3278,7 @@ var GN = (function () {
       t.id = String(t.id || newId()); t.text = String(t.text || '');
       t.scheduled_at = normSched(t.scheduled_at); t.due = isDate(t.due) ? t.due : '';
       if ('_why' in t) { delete t._why; t.updated_at = nowIso(); } /* 以前の取り込みで残った内部用の印を片付ける */
+      if (dueOnly(t)) t.updated_at = nowIso();
       t.priority = PRIS.indexOf(t.priority) >= 0 ? t.priority : '中';
       t.done = !!t.done; t.created_at = String(t.created_at || nowIso()); t.completed_at = String(t.completed_at || '');
       t.memo = String(t.memo || '');
@@ -3488,14 +3503,16 @@ var GN = (function () {
       data = d; commit(); return true;
     },
     tick: tick,
+    dueOnly: dueOnly,
     addTask: function (cat, p) {
       var t = Object.assign({ id: newId(), text: '', category: cat, priority: '中', scheduled_at: '', due: '', done: false, memo: '', created_at: nowIso(), completed_at: '' }, p || {});
       if (cat === '案件') { t.line_code = t.line_code || ''; t.machine_number = t.machine_number || ''; t.request_no = t.request_no || ''; t.progress = t.progress || '取り掛かり前'; t.order = api.projects().length; }
-      data.tasks.push(t); commit(); return t;
+      dueOnly(t); data.tasks.push(t); commit(); return t;
     },
     updateTask: function (id, patch) {
       var t = find(id); if (!t) return;
       if ('done' in patch) { setDone(t, patch.done); delete patch.done; }
+      if (t.category !== '案件' && patch.scheduled_at) { if (!('due' in patch)) patch.due = String(patch.scheduled_at).slice(0, 10); patch.scheduled_at = ''; } /* タスクは期日だけ */
       if ('progress' in patch) { setProgress(t, patch.progress); delete patch.progress; }
       Object.assign(t, patch); commit();
     },
@@ -3578,7 +3595,7 @@ var GN = (function () {
         if (t.scheduled_at) { sd = t.scheduled_at.slice(0, 10); items.push({ kind: 'task', id: t.id, date: sd, time: t.scheduled_at.slice(11, 16), title: t.text, category: t.category, relation: '', done: t.done }); }
         if (t.due && t.due !== sd) items.push({ kind: 'task', id: t.id, date: t.due, time: '', title: t.text, category: t.category, relation: '期限', done: t.done });
       });
-      data.calendar_events.forEach(function (e) { if (!e.start_at) return; items.push({ kind: 'event', id: e.id, date: e.start_at.slice(0, 10), time: e.start_at.slice(11, 16), title: e.title, category: '予定', relation: '', done: false }); });
+      data.calendar_events.forEach(function (e) { if (!e.start_at) return; items.push({ kind: 'event', id: e.id, date: e.start_at.slice(0, 10), time: e.start_at.slice(11, 16), title: e.title, category: '予定', relation: '', done: !!e.done }); });
       return items.sort(function (a, b) {
         if (a.date !== b.date) return a.date < b.date ? -1 : 1;
         var ta = a.time || '99:99', tb = b.time || '99:99';
@@ -4469,7 +4486,18 @@ var GNPhoto = (function () {
       b.addEventListener('click', function () {
         if (it.kind === 'gcal') { window.open('https://calendar.google.com/calendar/r/day/' + it.date.replace(/-/g, '/'), '_blank', 'noopener'); return; }
         if (it.kind === 'event') open('event', it.id, list.filter(function (x) { return x.kind === 'event'; }).map(function (x) { return x.id; })); else open('task', it.id, taskIds()); });
-      box.appendChild(b);
+      /* 業務ノートで足した予定とタスクには、その場で済ませる丸を付ける（案件・Google の予定は除く） */
+      if (it.kind === 'event' || (it.kind === 'task' && it.category !== '案件')) {
+        var row = document.createElement('div'); row.className = 'cal-row' + (it.done ? ' is-done' : '');
+        var ck = document.createElement('button'); ck.type = 'button'; ck.className = 'cal-ck'; ck.setAttribute('aria-pressed', it.done ? 'true' : 'false');
+        ck.setAttribute('aria-label', (it.title || '（無題）') + (it.done ? 'を未完了に戻す' : 'を完了にする'));
+        ck.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
+        ck.addEventListener('click', function () {
+          var on = !it.done; if (on) { row.classList.add('is-pop'); }
+          if (it.kind === 'event') GN.updateEvent(it.id, { done: on, updated_at: GN.nowIso() }); else GN.toggleTask(it.id, on);
+        });
+        row.appendChild(ck); row.appendChild(b); box.appendChild(row);
+      } else box.appendChild(b);
     });
     if (!list.length) { var e = document.createElement('p'); e.className = 'empty-s'; e.textContent = 'この日の予定はありません'; box.appendChild(e); }
     /* PC：選んだ日の次から 7 日分を、名前を切らずに一覧で出す（月のマスでは 1 行に詰めるため） */
@@ -5759,7 +5787,7 @@ html:not(.gn-rm) .aw.is-in{animation:aw-fade .24s var(--ux-ease)}html:not(.gn-rm
     var add = function (k, label, html, wide) { var l = el('label', wide ? 'is-wide' : ''); l.appendChild(document.createTextNode(label)); l.insertAdjacentHTML('beforeend', html); var c = l.lastChild; c.dataset.k = k; c.addEventListener('input', function () { c.dataset.touched = '1'; show(); }); set.appendChild(l); fields[k] = c; };
     if (type === '予定') { add('date', '日付', '<input type="date">'); add('time', '時刻', '<input type="time" data-gp-empty="終日">'); add('details', '詳細（場所など）', '<input type="text" maxlength="200">', true); }
     else {
-      add('sdate', type === '案件' ? '工事予定日' : '予定日', '<input type="date">'); add('stime', type === '案件' ? '工事の時刻' : '予定の時刻', '<input type="time">'); add('due', '期限', '<input type="date">');
+      if (type === '案件') { add('sdate', '工事予定日', '<input type="date">'); add('stime', '工事の時刻', '<input type="time">'); } add('due', type === '案件' ? '希望納期' : '期限', '<input type="date">');
       add('priority', '優先度', '<select><option>高</option><option selected>中</option><option>低</option></select>');
       if (type === '案件') { var lw = el('div', 'is-wide aw-lv'); lw.innerHTML = '<span>見積もりレベル（難しさ）</span><div class="gn-lvp" role="radiogroup" aria-label="見積もりレベル"></div>'; set.appendChild(lw); var lp = lw.querySelector('.gn-lvp'); lp.dataset.k = 'level'; lp.value = ''; GNLevelPick(lp, 0, function (v) { lp.value = v ? String(v) : ''; show(); }); fields.level = lp; }
       if (type === '案件') { add('line_code', 'ライン', '<input type="text" maxlength="40">'); add('machine_number', '機番', '<input type="text" maxlength="40">'); add('request_no', '依頼No.', '<input type="text" maxlength="40">'); }
@@ -5773,7 +5801,7 @@ html:not(.gn-rm) .aw.is-in{animation:aw-fade .24s var(--ux-ease)}html:not(.gn-rm
     var sd = (r.scheduled_at || '').slice(0, 10), st = (r.scheduled_at || '').slice(11, 16);
     if (type === '予定') { fill('date', sd || r.due || preset.date || GN.ymd(new Date())); fill('time', st || preset.time || ''); }
     else {
-      fill('sdate', sd || (preset.time ? preset.date : '')); fill('stime', st || preset.time || ''); fill('due', r.due || (!preset.time ? preset.date : '') || '');
+      fill('sdate', sd || (preset.time ? preset.date : '')); fill('stime', st || preset.time || ''); fill('due', r.due || (type !== '案件' ? sd || preset.date : (!preset.time ? preset.date : '')) || '');
       fill('priority', r.priority);
       ['line_code', 'machine_number', 'request_no'].forEach(function (k) { fill(k, p.codes[k]); });
     }
@@ -6226,6 +6254,7 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
     t.classList.add('is-drop');
     if (t.dataset.h) { slotTime(t, e); return; }
     if (t.dataset.tk) return;
+    var dgt = GN.find(dragId); if (dgt && dgt.category !== '案件') return; /* タスクは期日だけ：時刻のマス目は出さず、落とした日が期日になる */
     if (t.dataset.k && t.dataset.k !== tpDay && dwellOn !== t) { clearDwell(); dwellOn = t; dwell = setTimeout(function () { if (dragId && over === t) showTime(t); }, 550); }
   });
   document.addEventListener('drop', function (e) {

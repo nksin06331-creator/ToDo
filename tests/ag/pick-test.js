@@ -49,7 +49,7 @@ const log=[]; const ok=(c,m)=>log.push((c?'OK   ':'FAIL ')+m);
   // panel date
   await p.evaluate(() => location.hash = 'tasks'); await p.waitForTimeout(600);
   await p.click('#v-tasks .u014-row[data-tid] .u014-main'); await p.waitForTimeout(800);
-  ok(await p.$$eval('.u273 .gp-btn', a => a.length) >= 3, W + 'panel uses picker buttons');
+  ok(await p.$$eval('.u273 .gp-btn', a => a.length) >= 1, W + 'panel uses picker buttons');
   const due = await p.$('.u273 label:has([data-k="due"]) .gp-btn'); await due.click(); await p.waitForTimeout(400);
   await p.click('#gpBox .gp-qk button:has-text("明日")'); await p.waitForTimeout(400);
   const tid = await p.$eval('.u273', e => e.querySelector('[data-k="due"]') && document.querySelector('#v-tasks .u014-row[data-tid]').dataset.tid);
