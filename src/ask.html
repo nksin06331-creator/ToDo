@@ -1,0 +1,121 @@
+<!-- AIへのお願い（2026-12-21）：本人が AI（Claude・Claude Duet・Muse・だれでも）に頼みごとを書き、
+     AI が定期的に見て実行し、結果を返す欄。データは「AIメモ」シートの 種類＝お願い の行に入る（Code.gs の貼り替えは要らない）。
+     宛先・期限・AI の答えは「その他」列の JSON（to・due・answer・answered_by・answered_at・reply・reply_at）に入る。
+     状態：未着手 → 対応中 → 済み／できない／確認待ち（AI が質問を返したとき）。本人が取り消すと「取り消し」。 -->
+<style>
+.ask{margin:0 0 24px;padding:16px;border-radius:16px;background:var(--glass);box-shadow:var(--sh-1,0 1px 2px rgba(0,0,0,.08))}
+.ask-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.ask-h h3{margin:0;font-size:16px;font-weight:700}
+.ask-h small{font-size:12px;color:var(--text-muted)}
+.ask-f{display:grid;grid-template-columns:1fr;gap:8px}
+.ask-to{display:flex;flex-wrap:wrap;gap:8px}
+.ask-to button{min-height:44px;padding:0 12px;border:0;border-radius:999px;background:var(--inner);color:var(--text-sub);font:inherit;font-size:14px;cursor:pointer;transition:background-color .15s,color .15s}
+.ask-to button[aria-pressed="true"]{background:var(--acc,var(--ux-accent));color:#fff}
+.ask-f textarea{width:100%;min-height:72px;padding:8px 12px;border:1px solid var(--inner-edge,var(--ux-line));border-radius:8px;background:var(--glass);color:var(--text);font:inherit;font-size:14px;line-height:1.6;resize:vertical}
+.ask-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ask-row label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-sub)}
+.ask-row input[type="date"]{min-height:44px;padding:0 8px;border:1px solid var(--inner-edge,var(--ux-line));border-radius:8px;background:var(--glass);color:var(--text);font:inherit;font-size:14px}
+.ask-go{margin-left:auto;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--acc,var(--ux-accent));color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.ask-go:disabled{opacity:.5;cursor:default}
+.ask-note{margin:0;font-size:12px;color:var(--text-muted)}
+.ask-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.ask-it{padding:12px;border-radius:12px;background:var(--inner)}
+.ask-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:var(--text-sub)}
+.ask-st{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;background:var(--glass);color:var(--text-sub);box-shadow:inset 0 0 0 1px var(--inner-edge,var(--ux-line))}
+.ask-st[data-s="対応中"]{color:var(--acc,var(--ux-accent));box-shadow:inset 0 0 0 1px currentColor}
+.ask-st[data-s="確認待ち"]{background:var(--acc,var(--ux-accent));color:#fff;box-shadow:none}
+.ask-st[data-s="済み"]{color:var(--text)}
+.ask-st[data-s="できない"],.ask-st[data-s="取り消し"]{color:var(--text-muted)}
+.ask-body{margin:8px 0 0;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.ask-ans{margin:8px 0 0;padding:8px 12px;border-radius:8px;background:var(--glass)}
+.ask-ans > small{display:block;margin-bottom:4px;font-size:12px;color:var(--text-sub)}
+.ask-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ask-acts button{min-height:44px;padding:0 12px;border:0;border-radius:999px;background:var(--glass);color:var(--text-sub);font:inherit;font-size:12px;cursor:pointer}
+.ask-acts button:hover{color:var(--text)}
+.ask-rep{display:flex;gap:8px;margin-top:8px}
+.ask-rep input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--inner-edge,var(--ux-line));border-radius:8px;background:var(--glass);color:var(--text);font:inherit;font-size:14px}
+.ask-rep button{min-height:44px;padding:0 12px;border:0;border-radius:999px;background:var(--acc,var(--ux-accent));color:#fff;font:inherit;font-size:12px;cursor:pointer}
+.ask-more{margin-top:8px;min-height:44px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--text-sub);font:inherit;font-size:12px;cursor:pointer}
+.ask-more:hover{background:var(--inner)}
+@media (max-width:767px){.ask{padding:12px}.ask-go{margin-left:0;width:100%}}
+</style>
+<script>
+(function () {
+  var sec = document.getElementById('v-ai'); if (!sec || !window.GN || !GN.asks) return;
+  var TO = ['だれでも', 'Claude', 'Claude Duet', 'Muse'];
+  var OPEN = ['未着手', '対応中', '確認待ち'];
+  var to = localStorage.getItem('gyomu-note.ask-to') || 'だれでも'; if (TO.indexOf(to) < 0) to = 'だれでも';
+  var showDone = false, hold = 0;
+  var box = document.createElement('section'); box.className = 'ask'; box.setAttribute('aria-label', 'AIへのお願い');
+  box.innerHTML = '<div class="ask-h"><h3>AIへのお願い</h3><small>頼んだ AI が定期的に見て、実行して結果をここに返します</small></div>' +
+    '<form class="ask-f" autocomplete="off"><div class="ask-to" role="group" aria-label="だれに頼むか"></div>' +
+    '<textarea maxlength="2000" aria-label="頼みたいこと" placeholder="例：12/28 14時から「年末の買い出し」をキキララのカレンダーに入れて"></textarea>' +
+    '<div class="ask-row"><label>いつまでに<input type="date" aria-label="いつまでに（空欄なら急ぎでない）"></label><button class="ask-go" type="submit">頼む</button></div>' +
+    '<p class="ask-note">送る、払う、消す、売り買いするような取り返しのつかないことは、AI が実行する前に確認を返します。</p></form>' +
+    '<ul class="ask-list"></ul>';
+  sec.insertBefore(box, sec.firstChild);
+  var tb = box.querySelector('.ask-to'), ta = box.querySelector('textarea'), due = box.querySelector('input[type="date"]'), go = box.querySelector('.ask-go'), list = box.querySelector('.ask-list');
+  TO.forEach(function (n) { var b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.to = n; tb.appendChild(b); });
+  function paintTo() { tb.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.to === to)); }); }
+  tb.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; to = b.dataset.to; localStorage.setItem('gyomu-note.ask-to', to); paintTo(); });
+  function sync() { go.disabled = !ta.value.trim(); }
+  ta.addEventListener('input', sync);
+  ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); box.querySelector('form').requestSubmit(); } });
+  box.querySelector('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = ta.value.trim(); if (!text) return;
+    var first = text.split('\n')[0];
+    var a = GN.addAi({ title: first.length > 40 ? first.slice(0, 39) + '…' : first, body: text, to: to, due: due.value || '' });
+    ta.value = ''; due.value = ''; sync();
+    GN.emit('gn:toast', { msg: (to === 'だれでも' ? 'AI' : to) + 'にお願いしました。次に見たときに実行します', undo: function () { GN.updateAi(a.id, { deleted: true, updated_at: GN.nowIso() }); } });
+  });
+  function md(v) { var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/); return m ? (+m[2]) + '/' + (+m[3]) + (m[4] ? ' ' + (+m[4]) + ':' + m[5] : '') : ''; }
+  function set(a, p) { hold = Date.now() + 500; p.updated_at = GN.nowIso(); GN.updateAi(a.id, p); }
+  function item(a) {
+    var li = document.createElement('li'); li.className = 'ask-it'; li.dataset.aid = a.id;
+    var st = a.status || '未着手';
+    li.innerHTML = '<div class="ask-top"><span class="ask-st"></span><span class="w"></span><span class="d"></span></div><p class="ask-body"></p>';
+    var s = li.querySelector('.ask-st'); s.textContent = st; s.dataset.s = st;
+    li.querySelector('.w').textContent = 'あて先：' + (a.to || 'だれでも') + (a.claimed_by && a.to === 'だれでも' ? '（' + a.claimed_by + '）' : '');
+    li.querySelector('.d').textContent = md(a.created_at) + ' に依頼' + (a.due ? '・' + md(a.due) + ' まで' : '');
+    li.querySelector('.ask-body').textContent = a.body || a.title || '';
+    if (a.answer) {
+      var an = document.createElement('div'); an.className = 'ask-ans';
+      var h = document.createElement('small'); h.textContent = (a.answered_by || 'AI') + 'から' + (a.answered_at ? '（' + md(a.answered_at) + '）' : ''); an.appendChild(h);
+      var r = document.createElement('div'); r.className = 'rich'; an.appendChild(r);
+      try { r.innerHTML = GNRich.render(String(a.answer), { id: a.id }); } catch (e) { r.textContent = String(a.answer); }
+      li.appendChild(an);
+    }
+    if (a.reply) { var yr = document.createElement('p'); yr.className = 'ask-body'; yr.textContent = 'あなた：' + a.reply; li.appendChild(yr); }
+    if (st === '確認待ち') {
+      var f = document.createElement('form'); f.className = 'ask-rep'; f.innerHTML = '<input maxlength="500" aria-label="AIへの答え" placeholder="答えを書く（例：それでお願い）"><button type="submit">答える</button>';
+      f.addEventListener('submit', function (e) { e.preventDefault(); var v = f.querySelector('input').value.trim(); if (!v) return; set(a, { reply: v, reply_at: GN.nowIso(), status: '未着手' }); GN.emit('gn:toast', { msg: '答えを送りました。次に AI が見たときに続けます' }); });
+      li.appendChild(f);
+    }
+    var acts = document.createElement('div'); acts.className = 'ask-acts';
+    var btn = function (t, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.addEventListener('click', fn); acts.appendChild(b); };
+    if (st === '未着手' || st === '確認待ち') btn('取り消す', function () { var prev = a.status; set(a, { status: '取り消し' }); GN.emit('gn:toast', { msg: 'お願いを取り消しました', undo: function () { set(a, { status: prev }); } }); });
+    if (st === 'できない' || st === '済み' || st === '取り消し') btn('もう一度頼む', function () { set(a, { status: '未着手', reply: '', reply_at: '' }); GN.emit('gn:toast', { msg: 'もう一度お願いしました' }); });
+    if (st === '済み' || st === 'できない' || st === '取り消し') btn('一覧から消す', function () { set(a, { deleted: true }); GN.emit('gn:toast', { msg: '消しました', undo: function () { set(a, { deleted: false }); } }); });
+    if (acts.children.length) li.appendChild(acts);
+    return li;
+  }
+  function render() {
+    if (Date.now() < hold) { setTimeout(render, 520); return; }
+    var all = GN.asks().filter(function (a) { return !a.deleted; }).sort(function (x, y) { return String(x.created_at) < String(y.created_at) ? 1 : -1; });
+    var open = all.filter(function (a) { return OPEN.indexOf(a.status || '未着手') >= 0; });
+    var done = all.filter(function (a) { return OPEN.indexOf(a.status || '未着手') < 0; });
+    /* 確認待ちを先に */
+    open.sort(function (x, y) { return (y.status === '確認待ち') - (x.status === '確認待ち'); });
+    list.innerHTML = '';
+    open.forEach(function (a) { list.appendChild(item(a)); });
+    var shown = showDone ? done : done.slice(0, 3);
+    shown.forEach(function (a) { list.appendChild(item(a)); });
+    if (done.length > 3) { var m = document.createElement('button'); m.type = 'button'; m.className = 'ask-more'; m.textContent = showDone ? '済んだものを畳む' : '済んだものをすべて見る（' + done.length + '件）'; m.addEventListener('click', function () { showDone = !showDone; render(); }); list.appendChild(m); }
+    list.hidden = !list.children.length;
+  }
+  paintTo(); sync(); render();
+  document.addEventListener('gn:change', function () { requestAnimationFrame(render); });
+  window.GNAsk = { render: render };
+})();
+</script>

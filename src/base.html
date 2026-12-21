@@ -11,7 +11,7 @@ html[data-theme="dark"]{color-scheme:dark;--k0:#EDEDED;--k1:#D9D9D9;--k2:#C4C4C4
   --scene:#0E0E0E;--ux-page:#0E0E0E;--ux-accent-soft:rgba(255,255,255,.08);--ux-shadow:rgba(0,0,0,.5);--ux-shadow-strong:rgba(0,0,0,.7)}
 /* 予定の色分け（本人が選んだ淡い色）は、黒い画面では暗く沈めて白い文字を読めるようにする */
 html[data-theme="dark"] [class*="src-"]{--cbg-d:color-mix(in srgb,var(--cbg) 16%,#1C1C1C)}
-html[data-theme="dark"] .cal-d .ch,html[data-theme="dark"] .cal-it[class*="src-"]{background:var(--cbg-d)}
+html[data-theme="dark"] .cal-d .ch,html[data-theme="dark"] .cal-it[class*="src-"],html[data-theme="dark"] .cal-d .gc,html[data-theme="dark"] .cal-gr{background:var(--cbg-d)}
 </style>
 <script>
 /* 夜用の黒い画面：読み込みの最初に決めて、白い画面が一瞬出ないようにする。auto＝19:00〜翌7:00 は黒 */
@@ -339,12 +339,22 @@ a.btn{text-decoration:none}
 .cal-it .kd{flex:none;padding:0 8px;border-radius:999px;background:var(--inner);font-size:12px;color:var(--text-sub)}
 .cal-it.is-done .tt{color:var(--text-muted);text-decoration:line-through}
 @media (max-width:1199px){.cal{grid-template-columns:1fr}}
+@media (min-width:768px){.cal-d .gcs,.cal-glist{display:none}}
 @media (max-width:767px){
   .cal>.main{padding:0;border:0;background:none}
   .cal-grid{gap:0}
   .cal-d{min-height:52px;align-items:center;border-color:transparent;background:none}
   .cal-d .ch,.cal-d .mr{display:none}
   .cal-d .dots{display:flex;gap:4px}
+  .cal-d{justify-content:flex-start}
+  .cal-d .gcs{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0}
+  .cal-d .gc{display:block;min-width:0;padding:0 4px;border-radius:4px;background:var(--cbg);box-shadow:inset 2px 0 0 var(--cbd);font-size:12px;line-height:16px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:clip}
+  .cal-d .gm{font-size:12px;line-height:16px;color:var(--text-sub)}
+  .cal-glist{display:flex;flex-direction:column;gap:4px;margin:12px 0 0}
+  .cal-glist h3{margin:0 0 4px;font-size:14px;font-weight:700}
+  .cal-gr{display:grid;grid-template-columns:72px 44px 1fr;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--cln,var(--inner-edge));border-radius:12px;background:var(--cbg);box-shadow:inset 4px 0 0 var(--cbd);text-align:left;font:inherit;color:var(--text);cursor:pointer}
+  .cal-gr .d,.cal-gr .tm{font-size:12px;color:var(--text-sub);font-variant-numeric:tabular-nums}
+  .cal-gr .tt{min-width:0;font-weight:500;overflow-wrap:anywhere}
   .cal-bar h2{font-size:16px;margin:0 4px;white-space:nowrap}
   .cal-bar .count{display:none}
   .cal-bar .btn{margin-left:auto}
@@ -3528,7 +3538,10 @@ var GN = (function () {
     findLink: function (id) { return data.links.filter(function (l) { return l.id === id; })[0]; },
     addLink: function (p) { var l = Object.assign({ id: newId(), title: '', url: '', group: '', order: data.links.length, created_at: nowIso() }, p); data.links.push(l); commit(); return l; },
     updateLink: function (id, p) { var l = api.findLink(id); if (l) { Object.assign(l, p); commit(); } },
-    ai: function () { return data.ai.slice(); },
+    /* AIメモ。種類「お願い」の行は本人から AI への頼みごとなので、メモの一覧には出さず asks() で扱う（2026-12-21） */
+    ai: function () { return data.ai.filter(function (a) { return a.kind !== 'お願い'; }); },
+    asks: function () { return data.ai.filter(function (a) { return a.kind === 'お願い'; }); },
+    addAi: function (o) { var a = Object.assign({ id: newId(), date: ymd(new Date()), slot: '', author: '本人', kind: 'お願い', title: '', body: '', source: '業務ノート', dedup_key: '', status: '未着手', created_at: nowIso(), updated_at: nowIso() }, o); if (!a.dedup_key) a.dedup_key = a.id; data.ai.push(a); commit(); return a; },
     updateAi: function (id, p) { data.ai.forEach(function (a) { if (a.id === id) Object.assign(a, p); }); commit(); },
     removeLink: function (id) { data.links = data.links.filter(function (l) { return l.id !== id; }); commit(); },
     /* カレンダーに並べるもの：タスク・案件の予定日、予定日と違う期限、予定（デスクトップ版と同じ） */
@@ -4373,12 +4386,35 @@ var GNPhoto = (function () {
         var tm = it.time || (it.relation === '期限' ? (it.category === '案件' ? '希望' : '期限') : ''); if (tm) { var tq = document.createElement('span'); tq.className = 'tm'; tq.textContent = tm; c.appendChild(tq); } c.appendChild(document.createTextNode(it.title || '無題')); b.appendChild(c);
       });
       if (its.length > 5) { var mr = document.createElement('span'); mr.className = 'mr'; mr.textContent = 'ほか' + (its.length - 4) + '件'; b.appendChild(mr); }
-      if (its.length) { var dots = document.createElement('span'); dots.className = 'dots'; for (var j = 0; j < Math.min(3, its.length); j++) { var dt = document.createElement('i'); dt.className = srcOf(its[j]); dots.appendChild(dt); } b.appendChild(dots); }
+      /* スマホ：Google カレンダーの予定は名前ごと強調して出し、業務（タスク・案件・予定）は点だけにして、日を押すまで中身を出さない */
+      var gcs = its.filter(function (x) { return x.kind === 'gcal'; }), wks = its.filter(function (x) { return x.kind !== 'gcal'; });
+      if (gcs.length) { var gw = document.createElement('span'); gw.className = 'gcs'; gcs.slice(0, 2).forEach(function (it) { var gc = document.createElement('span'); gc.className = 'gc src-gcal'; gc.textContent = it.title || '（無題）'; gw.appendChild(gc); }); if (gcs.length > 2) { var gm = document.createElement('span'); gm.className = 'gm'; gm.textContent = '+' + (gcs.length - 2); gw.appendChild(gm); } b.appendChild(gw); }
+      if (wks.length) { var dots = document.createElement('span'); dots.className = 'dots'; for (var j = 0; j < Math.min(3, wks.length); j++) { var dt = document.createElement('i'); dt.className = srcOf(wks[j]); dots.appendChild(dt); } b.appendChild(dots); }
       var ld = GN.dayLoad(its);
       if (ld.v) { var lb = document.createElement('span'); lb.className = 'ld is-' + ld.lv + (k < todayK ? ' is-past' : ''); lb.style.setProperty('--ld', ld.pct + '%'); lb.setAttribute('aria-hidden', 'true'); b.appendChild(lb);
         b.setAttribute('aria-label', b.getAttribute('aria-label') + '、量は' + ld.word); }
       b.addEventListener('click', function () { calSel = this.dataset.k; if (+calSel.slice(5, 7) - 1 !== calMonth.getMonth()) { calMonth = new Date(+calSel.slice(0, 4), +calSel.slice(5, 7) - 1, 1); } renderCal(); });
       g.appendChild(b);
+    }
+    /* スマホ：この月の Google カレンダーの予定を、日を選ばなくても一覧で読めるようにする（今月は今日から先だけ） */
+    var gl = document.getElementById('calGList');
+    if (!gl) { gl = document.createElement('div'); gl.id = 'calGList'; gl.className = 'cal-glist'; g.parentNode.insertBefore(gl, g.nextSibling); }
+    gl.innerHTML = '';
+    var gfrom = pre === todayK.slice(0, 7) ? todayK : pre + '-01';
+    var gits = items.filter(function (it) { return it.kind === 'gcal' && it.date.indexOf(pre) === 0 && it.date >= gfrom; }).sort(function (a, c) { return (a.date + (a.time || '')) < (c.date + (c.time || '')) ? -1 : 1; });
+    if (gits.length) {
+      var gh = document.createElement('h3'); gh.textContent = 'Google カレンダーの予定（' + (m + 1) + '月' + (gfrom === todayK ? '・今日から' : '') + '）'; gl.appendChild(gh);
+      gits.forEach(function (it) {
+        var r = document.createElement('button'); r.type = 'button'; r.className = 'cal-gr src-gcal';
+        r.innerHTML = '<span class="d"></span><span class="tm"></span><span class="tt"></span>';
+        var gd = new Date(+it.date.slice(0, 4), +it.date.slice(5, 7) - 1, +it.date.slice(8, 10));
+        r.querySelector('.d').textContent = (gd.getMonth() + 1) + '/' + gd.getDate() + '（' + GN.WD[gd.getDay()] + '）';
+        r.querySelector('.tm').textContent = it.time || '終日';
+        r.querySelector('.tt').textContent = (it.title || '（無題）') + (it.cal ? '' : '');
+        r.dataset.tip = 'gcal'; r.dataset.tipCal = it.cal || '';
+        var k3 = it.date; r.addEventListener('click', function () { calSel = k3; renderCal(); var t = document.getElementById('calSelTitle'); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+        gl.appendChild(r);
+      });
     }
     var sd = new Date(+calSel.slice(0, 4), +calSel.slice(5, 7) - 1, +calSel.slice(8, 10));
     $('calSelTitle').textContent = (sd.getMonth() + 1) + '月' + sd.getDate() + '日（' + GN.WD[sd.getDay()] + '）';
@@ -4966,7 +5002,7 @@ var GNPhoto = (function () {
     else if (view === 'notes') txt = 'ノート ' + d.notes.length + '件';
     else if (view === 'history') { var wk = GN.ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7)); txt = '今週の完了 ' + d.tasks.filter(function (t) { return t.done && (t.completed_at || '').slice(0, 10) >= wk; }).length + '件'; }
     else if (view === 'links') txt = 'リンク ' + (d.links || []).length + '件';
-    else if (view === 'ai') txt = '未確認 ' + d.ai.filter(function (a) { return a.kind !== 'AIの作業' && a.status === '未確認'; }).length + '件・AIの作業 ' + d.ai.filter(function (a) { return a.kind === 'AIの作業' && a.status !== '完了'; }).length + '件';
+    else if (view === 'ai') txt = '未確認 ' + GN.ai().filter(function (a) { return a.kind !== 'AIの作業' && a.status === '未確認'; }).length + '件・AIの作業 ' + d.ai.filter(function (a) { return a.kind === 'AIの作業' && a.status !== '完了'; }).length + '件';
     else if (view === 'project') { var pp = GN.find(window.GNProjectId) || {}; txt = (pp.progress || '') + (pp.due ? '・期限 ' + GN.dateText(pp.due) : ''); }
     else if (view === 'data') txt = GNSheet.info().on ? 'スプレッドシートと同期中' : 'このブラウザだけに保存中';
     $('todayText').textContent = txt;

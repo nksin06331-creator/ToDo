@@ -37,6 +37,8 @@ const now = T + 'T00:00:00'; // 今日のいちばん早い時刻（夜中に流
     ok(await p.locator('#aiList .ai-it').count() === 3, w + ' list shows 3 (not work)');
     ok((await p.locator('#aiList .ai-slot').count()) && (await p.locator('#aiList .ai-slot').first().textContent()) === '朝イチ', w + ' slot label ' + (await p.textContent('#aiList')).slice(0, 200) + JSON.stringify(await p.evaluate(() => GN.ai().map(a => [a.date, a.slot, a.kind]))));
     await p.screenshot({ path: __dirname + '/shots/ai-' + w + '.png', fullPage: true });
+    await p.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter(x => { const t = x.effect && x.effect.getTiming && x.effect.getTiming(); return t && t.iterations !== Infinity; }).map(x => x.finished.catch(() => {}))), new Promise(r => setTimeout(r, 2000))])); await p.waitForTimeout(200);
+    await p.evaluate(() => document.querySelectorAll('.u435').forEach(e => e.remove())); /* 消えていく途中の通知は測らない */
     const a = JSON.parse(await p.evaluate(audit));
     ok(!a.horizontalOverflow && !a.spacingOffGrid.length && !a.smallTapTargets.length && !a.clippedText.length, w + ' audit ' + JSON.stringify([a.spacingOffGrid, a.smallTapTargets, a.clippedText]));
     if (w === 1280) {
