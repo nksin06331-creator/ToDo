@@ -1,0 +1,40 @@
+/* AIメモのライブ（データとつながる中身）と動き（中身はすべて見本） */
+const ROOT = require('path').resolve(__dirname, '../..');
+const { chromium } = require('playwright'); const fs = require('fs');
+const log = []; const ok = (c, m) => log.push((c ? 'OK ' : 'FAIL ') + m);
+const seed = JSON.parse(fs.readFileSync(__dirname + '/sample.json', 'utf8'));
+const ld = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const shots = process.argv[2] === 'shots';
+(async () => { const b = await chromium.launch(); const errs = [];
+  for (const w of [1280, 390]) {
+    const P = w + ' ';
+    const s = JSON.parse(JSON.stringify(seed));
+    s.tasks.forEach(t => { if (t.category !== '案件') t.done = true; });
+    s.tasks.push({ id: 'lv1', text: '見本：資料をまとめる', category: 'タスク', priority: '中', scheduled_at: '', due: ld(1), done: false, memo: '', created_at: ld(-1) + 'T09:00:00', completed_at: '' });
+    s.tasks.push({ id: 'lv2', text: '見本：部品を発注する', category: 'タスク', priority: '高', scheduled_at: '', due: ld(2), done: false, memo: '', created_at: ld(-1) + 'T09:00:00', completed_at: '' });
+    s.ai = [{ id: 'ml1', date: ld(0), slot: '朝', author: 'Claude', kind: '下準備', title: '見本：期日が近いタスクがあります', body: '**明日までに 1 件、あさってまでに 1 件**\n[ライブ] 期日 3日以内\n[対象] 見本：部品を発注する', source: 'まとめ', dedup_key: 'x', status: '未確認', created_at: ld(0) + 'T08:00:00', updated_at: ld(0) + 'T08:00:00' }];
+    const ctx = await b.newContext({ viewport: { width: w, height: 900 } }); const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
+    await p.addInitScript(v => { if (!sessionStorage.getItem('s')) { localStorage.setItem('gyomu-note.v1', v); localStorage.setItem('gyomu-note.v2hint', '1'); sessionStorage.setItem('s', '1'); } }, JSON.stringify(s));
+    await p.goto('file://' + ROOT + '/index.html#ai'); await p.waitForTimeout(1500);
+    const it = '#aiList [data-aid="ml1"]';
+    ok(await p.$eval(it, e => e.classList.contains('is-arrive')), P + 'new memo arrives with a bounce');
+    await p.click(it + ' .ai-row'); await p.waitForTimeout(700);
+    const lv = await p.$eval(it + ' .rich-live', e => ({ n: e.querySelector('.lh b').textContent, rows: [...e.querySelectorAll('.rich-lr b')].map(x => x.textContent), live: !!e.querySelector('.lv') }));
+    ok(lv.n === '2' && lv.rows.includes('見本：資料をまとめる') && lv.rows.includes('見本：部品を発注する') && lv.live, P + 'live list filled from data ' + JSON.stringify(lv));
+    ok(await p.$eval(it + ' .rich-tg .rich-lr b', e => e.textContent) === '見本：部品を発注する', P + 'target row found by name');
+    if (shots) await p.screenshot({ path: '/tmp/claude-0/s/673097029226/scratchpad/shots/ailive-' + w + '.png', fullPage: false });
+    await p.click(it + ' .rich-live .rich-lr[data-id="lv1"] .lr-ck'); await p.waitForTimeout(800);
+    ok(await p.evaluate(() => GN.find('lv1').done), P + 'check in memo completes the task');
+    ok(await p.$eval(it + ' .rich-live .lh b', e => e.textContent === '1'), P + 'live count drops to 1');
+    ok(await p.$eval(it + ' .rich-tg .rich-lr', e => !e.classList.contains('is-done')), P + 'other target untouched');
+    await p.click(it + ' .rich-tg .lr-ck'); await p.waitForTimeout(800);
+    ok(await p.evaluate(() => GN.find('lv2').done) && await p.$eval(it + ' .rich-live', e => e.classList.contains('is-zero')), P + 'target check completes, live becomes empty');
+    await p.click(it + ' .ai-ok'); await p.waitForTimeout(700);
+    ok(await p.$eval(it, e => !e.classList.contains('is-open')), P + 'confirm folds the memo');
+    await p.reload(); await p.waitForTimeout(1500);
+    ok(await p.$eval(it, e => !e.classList.contains('is-arrive')), P + 'seen memo does not bounce again');
+    await ctx.close();
+  }
+  ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
+  await b.close(); console.log(log.join('\n'));
+})();

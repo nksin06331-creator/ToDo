@@ -2775,6 +2775,43 @@ html.gn-rm .u435-pb{display:none}
 .rich-pg.is-full i::before{background:var(--grn,#2B8A3E)}
 @keyframes rg-bar{from{width:0}}
 /* 数字のカード：広い画面では枚数に合わせて横いっぱいまで広げる（1 枚 300px まで）。携帯では 2 列 */
+.rich-live{padding:12px 16px;border-radius:12px;background:var(--inner);box-shadow:inset 4px 0 0 var(--text-muted)}
+.rich-live.is-bad{box-shadow:inset 4px 0 0 var(--ux-danger,#C92A2A)}
+.rich-live.is-good{box-shadow:inset 4px 0 0 var(--grn,#2B8A3E)}
+.rich-live .lh{display:flex;align-items:baseline;gap:4px;margin-bottom:4px}
+.rich-live .lh span{flex:1;min-width:0;font-size:14px;font-weight:500;color:var(--text-sub)}
+.rich-live .lh b{font-size:24px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;display:inline-block}
+.rich-live .lh b.is-bump{animation:rl-bump .5s var(--ux-spring,cubic-bezier(.34,1.45,.64,1))}
+.rich-live .lh small{font-size:12px;color:var(--text-sub)}
+.rich-live .lv{flex:none;white-space:nowrap;margin-left:8px;padding:0 8px;border-radius:999px;font-style:normal;font-size:12px;line-height:20px;color:var(--text-sub);box-shadow:inset 0 0 0 1px var(--inner-edge)}
+.rich-live .lv::before{content:"";display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:var(--grn,#2B8A3E);vertical-align:middle;animation:rl-dot 2s ease-in-out infinite}
+.rich-live .lz,.rich-live .lm,.rich-tgs .lz{margin:4px 0 0;font-size:12px;color:var(--text-muted)}
+.rich-tgs{display:flex;flex-direction:column;gap:4px}
+.rich-lr{display:flex;align-items:center;gap:8px;min-height:44px}
+.rich-lr+.rich-lr{border-top:1px solid var(--inner-edge)}
+.rich-tgs .rich-lr{padding:0 8px;border-radius:12px;background:var(--inner)}
+.rich-tgs .rich-lr+.rich-lr{border-top:0}
+.lr-ck{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-left:-8px;padding:0;border:0;background:none;color:transparent;cursor:pointer}
+.lr-ck svg{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--text-muted);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:background-color .2s,box-shadow .2s}
+.lr-ck:hover{color:var(--text-muted)}
+.rich-lr.is-done .lr-ck{color:#fff}
+.rich-lr.is-done .lr-ck svg{background:var(--grn,#2B8A3E);box-shadow:none}
+.rich-lr.is-pop .lr-ck svg{animation:rl-bump .45s var(--ux-spring,cubic-bezier(.34,1.45,.64,1))}
+.lr-pj{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--glass);font-size:12px;font-weight:700;color:var(--text-sub)}
+.lr-t{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.lr-t b{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr-t small{flex:none;font-size:12px;color:var(--text-sub);font-variant-numeric:tabular-nums}
+.rich-lr.is-over .lr-t small{color:var(--ux-danger,#C92A2A);font-weight:700}
+.rich-lr.is-done .lr-t b{color:var(--text-muted);text-decoration:line-through}
+@keyframes rl-bump{0%{transform:scale(.6)}100%{transform:none}}
+@keyframes rl-dot{0%,100%{opacity:1}50%{opacity:.3}}
+.ai-it.is-arrive{animation:ai-arrive .7s var(--ux-spring,cubic-bezier(.34,1.45,.64,1)) var(--ad,0s) both}
+@keyframes ai-arrive{0%{opacity:0;transform:translateY(16px) scale(.96)}100%{opacity:1;transform:none}}
+.ai-it.is-new{animation:ai-unread 2.4s ease-in-out infinite}
+.ai-it.is-new.is-arrive{animation:ai-arrive .7s var(--ux-spring,cubic-bezier(.34,1.45,.64,1)) var(--ad,0s) both,ai-unread 2.4s ease-in-out 1s infinite}
+@keyframes ai-unread{0%,100%{border-left-color:var(--text)}50%{border-left-color:var(--text-muted)}}
+html.gn-rm .ai-it.is-arrive,html.gn-rm .ai-it.is-new,html.gn-rm .rich-live .lv::before,html.gn-rm .rich-live .lh b.is-bump,html.gn-rm .rich-lr.is-pop .lr-ck svg{animation:none}
+@media (prefers-reduced-motion:reduce){.ai-it.is-arrive,.ai-it.is-new,.rich-live .lv::before,.rich-live .lh b.is-bump,.rich-lr.is-pop .lr-ck svg{animation:none}}
 .rich-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;max-width:calc(var(--n,1) * 300px + (var(--n,1) - 1) * 8px)}
 .rich-num.is-bad::before{background:var(--red,#C92A2A)}.rich-num.is-bad b{color:var(--red,#C92A2A)}
 .rich-num.is-good::before{background:#2F9E44}
@@ -2876,7 +2913,7 @@ window.GNRich = (function () {
     return '<a class="rich-card" href="' + esc(u) + '" target="_blank" rel="noopener"><i aria-hidden="true">' + esc(k[0]) + '</i><span><b>' + esc(label || k[1]) + '</b><small>' + esc(label ? k[1] + '・' + short(u) : short(u)) + '</small></span></a>';
   }
   function cells(line) { return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); }); }
-  var MARK = /^\[(グラフ(?::[^\]]*)?|進捗|数字|期限|手順|詳細|写真)\]/;
+  var MARK = /^\[(グラフ(?::[^\]]*)?|進捗|数字|期限|手順|詳細|写真|ライブ|対象)\]/;
   var IMG = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
   function num(v) { return Number(String(v).replace(/,/g, '')); }
   function fmt(v) { return (Math.round(v * 100) / 100).toLocaleString('ja-JP'); }
@@ -2925,13 +2962,61 @@ window.GNRich = (function () {
     el.textContent = '0';
     (function f(now) { var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = (to * e).toFixed(dec).replace(/\B(?=(\d{3})+(?!\d))/g, ','); if (k < 1) requestAnimationFrame(f); else el.textContent = to.toLocaleString('ja-JP', { minimumFractionDigits: dec, maximumFractionDigits: dec }); })(t0);
   }
+  /* ---------- ライブ（アプリのデータとつながる中身） ---------- */
+  function nrm(x) { return String(x || '').normalize('NFKC').toLowerCase().replace(/[\s　「」『』（）()・、。,.:：]/g, ''); }
+  function findItem(q) {
+    var all = GN.tasks().concat(GN.projects()), byId = all.filter(function (t) { return t.id === q; })[0]; if (byId) return byId;
+    var k = nrm(q), best = null; if (!k) return null;
+    all.forEach(function (t) { var n = nrm(t.text); if (!n) return; var sc = n === k ? 3 : (n.indexOf(k) >= 0 || k.indexOf(n) >= 0) ? 2 : 0; if (sc && (!best || sc > best.sc || (sc === best.sc && !t.done && best.t.done))) best = { t: t, sc: sc }; });
+    return best && best.t;
+  }
+  function daysTo(d) { if (!d) return null; var a = new Date(d.slice(0, 10) + 'T00:00:00'), n = new Date(); n.setHours(0, 0, 0, 0); return Math.round((a - n) / 86400000); }
+  function liveQuery(q) {
+    var m, td = GN.ymd(new Date()), tk = GN.tasks().filter(function (t) { return t.category !== '案件'; }), pj = GN.projects();
+    if (/^期限切れ/.test(q)) return { label: '期限切れのタスク', unit: '件', items: tk.filter(GN.isOver), bad: true };
+    if (/^今日/.test(q)) return { label: '今日までのタスク', unit: '件', items: tk.filter(function (t) { return !t.done && t.due && t.due <= td; }) };
+    if ((m = q.match(/^期日\s*(\d+)?/))) { var n = +(m[1] || 3); return { label: '期日が ' + n + ' 日以内のタスク', unit: '件', items: tk.filter(function (t) { var d = daysTo(t.due); return !t.done && d != null && d >= 0 && d <= n; }) }; }
+    if ((m = q.match(/^工事\s*(\d+)?/))) { var n2 = +(m[1] || 7); return { label: '工事が ' + n2 + ' 日以内の案件', unit: '件', items: pj.filter(function (t) { var d = daysTo(t.scheduled_at); return t.progress !== '完了' && d != null && d >= 0 && d <= n2; }) }; }
+    if (/^手待ち/.test(q)) return { label: '手待ち中の案件', unit: '件', items: pj.filter(function (t) { return t.progress === '手待ち中'; }) };
+    if (/^済んだ/.test(q)) return { label: '今日済んだタスク', unit: '件', items: tk.filter(function (t) { return t.done && String(t.completed_at || '').slice(0, 10) === td; }), good: true };
+    if ((m = q.match(/^案件\s*(.*)$/))) { var kw = nrm(m[1]); return { label: kw ? '「' + m[1].trim() + '」の案件' : '進行中の案件', unit: '件', items: pj.filter(function (t) { return t.progress !== '完了' && (!kw || nrm([t.text, t.line_code, t.machine_number, t.request_no].join(' ')).indexOf(kw) >= 0); }) }; }
+    return null;
+  }
+  function rowHtml(t) {
+    var pj = t.category === '案件', d = pj ? daysTo(t.scheduled_at) : daysTo(t.due);
+    var when = pj ? (t.scheduled_at ? '工事 ' + (d === 0 ? '今日' : d === 1 ? '明日' : d < 0 ? (-d) + '日過ぎ' : 'あと' + d + '日') : (t.progress || '')) : (t.due ? (d < 0 ? (-d) + '日過ぎ' : d === 0 ? '今日まで' : d === 1 ? '明日まで' : 'あと' + d + '日') : '期日なし');
+    return '<div class="rich-lr' + (t.done || t.progress === '完了' ? ' is-done' : '') + (!pj && d != null && d < 0 && !t.done ? ' is-over' : '') + '" data-id="' + esc(t.id) + '">' +
+      (pj ? '<span class="lr-pj" aria-hidden="true">案</span>' : '<button type="button" class="lr-ck" aria-pressed="' + (t.done ? 'true' : 'false') + '" aria-label="' + esc((t.text || '無題') + (t.done ? 'を未完了に戻す' : 'を完了にする')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg></button>') +
+      '<button type="button" class="lr-t"><b>' + esc(t.text || '（無題）') + '</b><small>' + esc(when) + '</small></button></div>';
+  }
+  function live(root) {
+    (root || document).querySelectorAll('.rich-live[data-q]').forEach(function (el) {
+      var r = liveQuery(el.dataset.q); if (!r) { el.innerHTML = '<p>' + esc(el.dataset.q) + '</p>'; return; }
+      var n = r.items.length, prev = el.dataset.n;
+      el.className = 'rich-live' + (r.bad && n ? ' is-bad' : '') + (r.good && n ? ' is-good' : '') + (!n ? ' is-zero' : '');
+      el.innerHTML = '<div class="lh"><span>' + esc(r.label) + '</span><b data-to="' + n + '">' + n + '</b><small>' + r.unit + '</small><i class="lv" aria-hidden="true">ライブ</i></div>' +
+        (n ? r.items.slice(0, 6).map(rowHtml).join('') + (n > 6 ? '<p class="lm">ほか ' + (n - 6) + ' 件</p>' : '') : '<p class="lz">' + (r.bad ? 'ありません' : 'いまは ありません') + '</p>');
+      if (prev != null && +prev !== n) { var b = el.querySelector('.lh b'); b.classList.remove('is-bump'); void b.offsetWidth; b.classList.add('is-bump'); }
+      el.dataset.n = n;
+    });
+    (root || document).querySelectorAll('.rich-tg[data-q]').forEach(function (el) {
+      var t = findItem(el.dataset.q); el.innerHTML = t ? rowHtml(t) : '<p class="lz">「' + esc(el.dataset.q) + '」は見つかりません</p>';
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var ck = e.target.closest('.rich-lr .lr-ck'), op = e.target.closest('.rich-lr .lr-t');
+    if (ck) { e.stopPropagation(); var row = ck.closest('.rich-lr'), t = GN.find(row.dataset.id); if (!t) return; row.classList.add('is-pop'); GN.toggleTask(t.id, !t.done); return; }
+    if (op) { e.stopPropagation(); var r2 = op.closest('.rich-lr'), t2 = GN.find(r2.dataset.id); if (t2) document.dispatchEvent(new CustomEvent('gn:open', { detail: { kind: 'task', id: t2.id } })); }
+  }, true);
+  document.addEventListener('gn:change', function () { live(document); });
   function animate(root) {
+    live(root);
     tick(root);
     var rm = document.documentElement.classList.contains('gn-rm');
     /* 中身の塊を上から順に出す */
     var k = 0;
     [].forEach.call(root.children, function (c) { if (c.classList.contains('ft')) return; c.classList.add('rich-in'); c.style.setProperty('--d', (k++ * 0.06).toFixed(2) + 's'); });
-    root.querySelectorAll('.rich-num b[data-to], .rich-gr .v b[data-to]').forEach(function (b) { countUp(b, rm); });
+    root.querySelectorAll('.rich-num b[data-to], .rich-gr .v b[data-to], .rich-live .lh b[data-to]').forEach(function (b) { countUp(b, rm); });
     /* 棒にマウスを載せると、その棒を浮かせて、ほかを薄くする */
     root.querySelectorAll('.rich-gr .plot').forEach(function (pl) {
       var bars = pl.querySelectorAll('.bar, .dt'), vs = pl.querySelectorAll('.v');
@@ -2988,6 +3073,12 @@ window.GNRich = (function () {
         html.push('<div class="rich-pg' + (pct >= 100 ? ' is-full' : '') + '" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '" aria-label="' + esc(m[1]) + '"><b>' + inline(m[1]) + '</b><span>' + (m[4] != null ? Math.round(pct) + '%' : esc(m[2] + ' / ' + m[3]) + '（' + Math.round(pct) + '%）') + '</span><i style="--w:' + pct.toFixed(1) + '%"></i></div>');
         i++; continue;
       }
+      /* ライブ：[ライブ] 期日 3日以内 ／ 期限切れ ／ 今日 ／ 工事 7日以内 ／ 手待ち ／ 案件 キーワード ／ 済んだ。中身はアプリが今のデータで埋め、変わるたびに入れ替わる */
+      m = t.match(/^\[ライブ\]\s*(.+)$/);
+      if (m) { html.push('<div class="rich-live" data-q="' + esc(m[1].trim()) + '"></div>'); i++; continue; }
+      /* 対象：[対象] タスクや案件の名前（または id）。その場で完了にできる 1 行になる */
+      m = t.match(/^[-・*]?\s*\[対象\]\s*(.+)$/);
+      if (m) { var tg = []; while (i < lines.length) { var mm = lines[i].trim().match(/^[-・*]?\s*\[対象\]\s*(.+)$/); if (!mm) break; tg.push('<div class="rich-tg" data-q="' + esc(mm[1].trim()) + '"></div>'); i++; } html.push('<div class="rich-tgs">' + tg.join('') + '</div>'); continue; }
       /* 数字のカード（続けて書くと横に並ぶ）：[数字] 名前 3件 前日比 -2 良 */
       if (/^\[数字\]/.test(t)) {
         var cs = [];
@@ -3078,9 +3169,9 @@ window.GNRich = (function () {
         html.push('<ul class="rich-chk">' + items.join('') + '</ul>'); continue;
       }
       /* 箇条書き・番号 */
-      if (/^([-・*]|\d+[.)．])\s*/.test(t) && !/^\d+[.)．]\d/.test(t)) {
+      if (/^([-・*]|\d+[.)．])\s*/.test(t) && !/^\d+[.)．]\d/.test(t) && !/^\*\*/.test(t)) { /* 行の頭の **太字** は箇条書きではない */
         var ol = /^\d/.test(t), li = [];
-        while (i < lines.length) { var x = lines[i].trim(); if (!x || !(ol ? /^\d+[.)．]\s*/ : /^[-・*]\s*/).test(x) || /^[-*]\s*\[/.test(x)) break; li.push('<li>' + inline(x.replace(ol ? /^\d+[.)．]\s*/ : /^[-・*]\s*/, '')) + '</li>'); i++; }
+        while (i < lines.length) { var x = lines[i].trim(); if (!x || !(ol ? /^\d+[.)．]\s*/ : /^[-・*]\s*/).test(x) || /^[-*]\s*\[/.test(x) || /^\*\*/.test(x)) break; li.push('<li>' + inline(x.replace(ol ? /^\d+[.)．]\s*/ : /^[-・*]\s*/, '')) + '</li>'); i++; }
         html.push(ol ? '<ol>' + li.join('') + '</ol>' : '<ul>' + li.join('') + '</ul>'); continue;
       }
       /* URL だけの行（「名前 URL」も）→ カード */
@@ -3089,7 +3180,7 @@ window.GNRich = (function () {
       URLRE.lastIndex = 0;
       /* ふつうの段落（続く行はまとめる） */
       var para = [];
-      while (i < lines.length && lines[i].trim() && !/^(\||#{1,4}\s|[-・*]\s*|\d+[.)．]\s|>|\[(グラフ|進捗|数字|期限|手順|詳細|写真|タスク|予定|案件)[\]:])/.test(lines[i].trim()) && !/^\s*https?:\/\//.test(lines[i]) && !/→/.test(lines[i])) { para.push(inline(lines[i].trim())); i++; }
+      while (i < lines.length && lines[i].trim() && (para.length === 0 || !/^(\||#{1,4}\s|[-・](?!\*)\s*|\*(?!\*)\s*|\d+[.)．]\s|>|\[(グラフ|進捗|数字|期限|手順|詳細|写真|タスク|予定|案件|ライブ|対象)[\]:])/.test(lines[i].trim())) && !/^\s*https?:\/\//.test(lines[i]) && !/→/.test(lines[i])) { para.push(inline(lines[i].trim())); i++; }
       if (!para.length) { para.push(inline(t)); i++; }
       html.push('<p>' + para.join('<br>') + '</p>');
     }
@@ -3107,7 +3198,7 @@ window.GNRich = (function () {
     links -= (s.match(/\[写真\][^\n]*https:\/\//g) || []).length + (s.match(/^\s*https:\/\/\S+\.(png|jpe?g|webp|gif)\s*$/gmi) || []).length;
     return { text: first, props: props, tables: tables, links: Math.max(0, links), checks: chks, graphs: graphs, photos: photos };
   }
-  return { render: render, summary: summary, esc: esc, animate: animate, plain: plain, tick: tick };
+  return { render: render, summary: summary, esc: esc, animate: animate, plain: plain, tick: tick, live: live };
 })();
 </script>
 
@@ -4677,9 +4768,13 @@ var GNPhoto = (function () {
     });
     return best;
   }
+  var aiSeen = (function () { try { return JSON.parse(localStorage.getItem('gyomu-note.ai-seen') || '{}'); } catch (e) { return {}; } })(), aiSeenDirty = false, aiArriveN = 0;
+  function aiSeenSave() { if (!aiSeenDirty) return; aiSeenDirty = false; aiArriveN = 0; var ks = Object.keys(aiSeen); if (ks.length > 600) ks.slice(0, ks.length - 600).forEach(function (k) { delete aiSeen[k]; }); try { localStorage.setItem('gyomu-note.ai-seen', JSON.stringify(aiSeen)); } catch (e) {} }
   function aiItem(a) {
     var isWork = a.kind === 'AIの作業', isNew = !isWork && a.status === '未確認';
     var it = document.createElement('div'); it.className = 'ai-it' + (isNew ? ' is-new' : '') + (aiExp[a.id] ? ' is-open' : ''); it.dataset.aid = a.id;
+    /* 初めて見るメモは、吹き出しが弾むように届く（見たものは覚えておく） */
+    if (!aiSeen[a.id]) { it.classList.add('is-arrive'); it.style.setProperty('--ad', (Math.min(aiArriveN++, 6) * 0.08).toFixed(2) + 's'); aiSeen[a.id] = 1; aiSeenDirty = true; }
     var sm = GNRich.summary(a.body), chips = [];
     if (sm.props) chips.push('提案 ' + sm.props); if (sm.graphs) chips.push('グラフ'); if (sm.photos) chips.push('写真 ' + sm.photos); if (sm.tables) chips.push('表'); if (sm.links) chips.push('リンク ' + sm.links); if (sm.checks) chips.push('チェック ' + sm.checks);
     it.innerHTML = '<button type="button" class="ai-row" aria-expanded="' + (aiExp[a.id] ? 'true' : 'false') + '"><span class="kd"></span><span class="ai-tt"><b class="ti"></b><small class="sm"></small></span><span class="ai-ch"></span><svg class="ai-cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
@@ -4799,6 +4894,8 @@ var GNPhoto = (function () {
         b.classList.toggle('is-on', on); it.classList.toggle('is-new', !on); lab2(on);
         var rm = document.documentElement.classList.contains('gn-rm');
         if (on && !rm) { b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); }
+        /* 確認したら、開いていた中身をしゅっと畳む */
+        if (on && it.classList.contains('is-open')) { aiExp[a.id] = false; it.classList.remove('is-open'); var rw = it.querySelector('.ai-row'); if (rw) rw.setAttribute('aria-expanded', 'false'); }
         if (on && aiF === 'new') {
           /* 「未確認」で見ているときは、確認したものを縮めて消す */
           if (rm) { it.remove(); } else {
@@ -4899,6 +4996,7 @@ var GNPhoto = (function () {
   var PIN_KINDS = ['頭の中', '段取り'];
   function aiSort(a, b) { return a.date !== b.date ? (a.date < b.date ? 1 : -1) : (SLOT[b.slot] || 0) - (SLOT[a.slot] || 0) || (a.created_at < b.created_at ? -1 : 1); }
   function renderAi() {
+    setTimeout(aiSeenSave, 0);
     var all = GN.ai(), box = $('aiList');
     var tabsEl = document.querySelector('#v-ai .ai-tabs'); if (tabsEl) tabsEl.hidden = !all.length;
     var counts = function () { GN.emit('gn:aicounts', { all: all.filter(function (a) { return a.kind !== 'AIの作業'; }).length, 'new': all.filter(function (a) { return a.kind !== 'AIの作業' && a.status === '未確認'; }).length, work: all.filter(function (a) { return a.kind === 'AIの作業' && aiOpen(a); }).length }); };
