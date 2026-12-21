@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="gn-build" content="093857584247">
+<meta name="gn-build" content="adb1ae14b29c">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>業務ノート</title>
 <style>/* THEME-PALETTE */
@@ -357,6 +357,8 @@ a.btn{text-decoration:none}
 .ai-re-s b{font-weight:500;color:var(--text)}
 .ai-re-s button{height:32px;padding:0 8px;border:0;border-radius:8px;background:none;color:var(--text-muted);font:inherit;font-size:12px;cursor:pointer}
 .ai-re-s button:hover{background:var(--inner);color:var(--text)}
+.ai-re-r{margin:4px 0 0;font-size:12px;color:var(--text-muted)}
+.ai-it .ai-rep.is-read{color:var(--text);box-shadow:inset 0 0 0 1px var(--ux-line-2)}
 .ai-it .ai-rep{flex:none;padding:0 8px;border-radius:999px;font-size:12px;line-height:24px;background:var(--inner);color:var(--text-sub)}
 .ai-past{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:24px;padding:0 12px;border:1px dashed var(--inner-edge);border-radius:12px;background:none;color:var(--text-sub);font:inherit;font-size:14px;cursor:pointer}
 .ai-past:hover{background:var(--inner);color:var(--text)}
@@ -4461,7 +4463,17 @@ var GNPhoto = (function () {
   /* 返事を残す（メモごとに 1 つ。同期で「その他」列に入り、次に書く AI が読む） */
   function aiStamp() { var d = new Date(); return GN.ymd(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function aiCurReply(a) { return 'reply' in a ? (a.reply || '') : (aiLocal(a.id).reply || ''); }
-  function aiSetReply(a, r) { a.reply = r; var loc = aiLocal(a.id); loc.reply = r; aiSaveLocal(a.id, loc); GN.updateAi(a.id, { reply: r, reply_at: r ? aiStamp() : '' }); }
+  /* 返事を読んだ AI：その他の列の reply_read = { 'Claude': '2026-12-21T08:20', … }。返事より後に読んだものだけ数える */
+  function aiReadBy(a) {
+    var rr = a.reply_read, at = String(a.reply_at || '');
+    if (!rr || typeof rr !== 'object' || !aiCurReply(a)) return [];
+    return Object.keys(rr).filter(function (k) { return String(rr[k] || '') >= at; }).map(function (k) { return { who: k, at: String(rr[k]) }; });
+  }
+  function aiRepTag(a) {
+    var rd = aiReadBy(a);
+    return rd.length ? '既読：' + rd.map(function (x) { return x.who.replace(/^Claude /, ''); }).join('、') : '返事済み';
+  }
+  function aiSetReply(a, r) { a.reply = r; var loc = aiLocal(a.id); loc.reply = r; aiSaveLocal(a.id, loc); a.reply_at = r ? aiStamp() : ''; GN.updateAi(a.id, { reply: r, reply_at: a.reply_at }); }
   /* メモの文の中に名前が出てくる、まだ済んでいないタスク・案件を探す（いちばん長い名前を選ぶ） */
   function aiNorm(x) { return String(x || '').normalize('NFKC').toLowerCase().replace(/[\s　「」『』（）()・、。,.:：]/g, ''); }
   function aiFindTask(text) {
@@ -4481,7 +4493,7 @@ var GNPhoto = (function () {
     if (sm.props) chips.push('提案 ' + sm.props); if (sm.graphs) chips.push('グラフ'); if (sm.photos) chips.push('写真 ' + sm.photos); if (sm.tables) chips.push('表'); if (sm.links) chips.push('リンク ' + sm.links); if (sm.checks) chips.push('チェック ' + sm.checks);
     it.innerHTML = '<button type="button" class="ai-row" aria-expanded="' + (aiExp[a.id] ? 'true' : 'false') + '"><span class="kd"></span><span class="ai-tt"><b class="ti"></b><small class="sm"></small></span><span class="ai-ch"></span><svg class="ai-cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
       '<div class="ai-body"><div><div class="rich"></div><div class="ft"></div></div></div>';
-    if ('reply' in a ? a.reply : aiLocal(a.id).reply) { var rp = document.createElement('span'); rp.className = 'ai-rep'; rp.textContent = '返事済み'; it.querySelector('.ai-ch').after(rp); }
+    if ('reply' in a ? a.reply : aiLocal(a.id).reply) { var rp = document.createElement('span'); rp.className = 'ai-rep' + (aiReadBy(a).length ? ' is-read' : ''); rp.textContent = aiRepTag(a); it.querySelector('.ai-ch').after(rp); }
     it.querySelector('.kd').textContent = a.kind || 'メモ';
     it.querySelector('.ti').textContent = a.title || '（見出しなし）';
     var smEl = it.querySelector('.sm'); if (sm.text && sm.text !== a.title) smEl.textContent = sm.text; else smEl.remove();
@@ -4662,7 +4674,7 @@ var GNPhoto = (function () {
   var REPLY_Q = ['役に立った', '不要だった', 'もっと短く', 'もっとくわしく'];
   function aiReply(a, it) {
     var w = document.createElement('div'); w.className = 'ai-re';
-    w.innerHTML = '<span class="ai-re-h">AIへの返事（次に書く AI が読みます）</span><div class="ai-re-q"></div><form class="ai-re-f"><input type="text" maxlength="200" placeholder="例：明日に回して、毎朝これを出して"><button type="submit">送る</button></form><p class="ai-re-s" hidden><span>返事：<b></b></span><button type="button">消す</button></p>';
+    w.innerHTML = '<span class="ai-re-h">AIへの返事（次に書く AI が読みます）</span><div class="ai-re-q"></div><form class="ai-re-f"><input type="text" maxlength="200" placeholder="例：明日に回して、毎朝これを出して"><button type="submit">送る</button></form><p class="ai-re-s" hidden><span>返事：<b></b></span><button type="button">消す</button></p><p class="ai-re-r" hidden></p>';
     var q = w.querySelector('.ai-re-q'), inp = w.querySelector('input'), st = w.querySelector('.ai-re-s');
     REPLY_Q.forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t; q.appendChild(b); });
     function cur() { return 'reply' in a ? (a.reply || '') : (aiLocal(a.id).reply || ''); }
@@ -4670,15 +4682,20 @@ var GNPhoto = (function () {
       var r = cur();
       q.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(r === b.textContent)); });
       st.hidden = !r; st.querySelector('b').textContent = r;
+      var rd = w.querySelector('.ai-re-r'), rl = aiReadBy(a);
+      rd.hidden = !rl.length;
+      rd.textContent = rl.length ? '読んだ AI：' + rl.map(function (x) { var m = x.at.match(/(\d+)-(\d+)T(\d+):(\d+)/); return x.who + (m ? '（' + (+m[1]) + '/' + (+m[2]) + ' ' + (+m[3]) + ':' + m[4] + '）' : ''); }).join('、') : '';
       var tag = it.querySelector('.ai-rep');
-      if (r && !tag) { tag = document.createElement('span'); tag.className = 'ai-rep'; tag.textContent = '返事済み'; it.querySelector('.ai-ch').after(tag); }
+      if (r && !tag) { tag = document.createElement('span'); tag.className = 'ai-rep'; it.querySelector('.ai-ch').after(tag); }
+      if (tag) { tag.textContent = aiRepTag(a); tag.classList.toggle('is-read', !!rl.length); }
       if (!r && tag) tag.remove();
       var host = it.closest('.ai-msg'); if (host) aiYou(host, a);
     }
     function save(r) {
       aiHoldT = Date.now() + 600;
       var prev = cur(); a.reply = r; var loc = aiLocal(a.id); loc.reply = r; aiSaveLocal(a.id, loc);
-      GN.updateAi(a.id, { reply: r, reply_at: r ? (function (d) { return GN.ymd(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); })(new Date()) : '' });
+      a.reply_at = r ? (function (d) { return GN.ymd(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0'); })(new Date()) : '';
+      GN.updateAi(a.id, { reply: r, reply_at: a.reply_at });
       show();
       GN.emit('gn:toast', { msg: r ? 'AIへの返事を残しました' : '返事を消しました', undo: function () { aiHoldT = Date.now() + 600; a.reply = prev; var l2 = aiLocal(a.id); l2.reply = prev; aiSaveLocal(a.id, l2); GN.updateAi(a.id, { reply: prev }); show(); } });
     }
