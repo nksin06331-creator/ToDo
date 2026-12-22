@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="gn-build" content="274606c149c3">
+<meta name="gn-build" content="ef1ac3df8e64">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>業務ノート</title>
 <style>/* THEME-PALETTE */
@@ -9189,15 +9189,22 @@ window.GNLink = (function () {
     [['  [vite] hmr update /src/motion.html', 'dim']]
   ];
   var termQ = [];
+  var pauseUntil = 0;
+  function rest(min, max) { pauseUntil = Date.now() + min + Math.random() * (max - min); }
   function step() {
-    if (!cur) return;
+    if (!cur || Date.now() < pauseUntil) return;
+    /* ときどき手を止める：考える（数秒）・ひと息つく（十数秒） */
+    if (curPos > 0 && curPos < curText.length && Math.random() < 0.006) { rest(800, 2500); return; }
     if (curPos < curText.length) {
       var n = 1 + Math.floor(Math.random() * 3);
       /* ときどき打ち間違えて消す */
       if (Math.random() < 0.015 && curPos > 3) { curPos -= 2; }
       curPos = Math.min(curText.length, curPos + n); paintCur(); return;
     }
-    if (Math.random() < 0.35) return; /* 行の終わりで少し考える */
+    var r = Math.random();
+    if (r < 0.02) { rest(10000, 20000); return; }      /* ひと息つく */
+    if (r < 0.10) { rest(2000, 6000); return; }        /* 考える */
+    if (r < 0.40) return;                              /* 行の終わりで少し間をあける */
     addLine(src[pos++ % src.length]);
     if (++sinceSwitch > 60 + Math.floor(Math.random() * 40)) { sinceSwitch = 0; file++; pickTree(); pos = Math.floor(Math.random() * Math.max(1, src.length - 200)); }
   }
