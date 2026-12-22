@@ -580,6 +580,7 @@ html.gn-rm .u417-sb,html.gn-rm .u417-pl,html.gn-rm .u417-lb,html.gn-rm .u417-tg 
       <li><a class="u417-it" href="#ai" data-v="ai"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v8.5H9.5L6 16v-3H4z"/><path d="M7.5 8.5h5M7.5 11h3"/></svg><span class="u417-lb">AIメモ</span></a></li>
       <li><a class="u417-it" href="#links" data-v="links"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1"/><path d="M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1"/></svg><span class="u417-lb">リンク集</span></a></li>
       <li><a class="u417-it" href="#history" data-v="history"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M4 3.5V6h2.5M10 7v3.5l2 1.5"/></svg><span class="u417-lb">完了履歴</span></a></li>
+      <li><a class="u417-it" href="#work" data-v="work"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="10" rx="2"/><path d="M7 17h6M10 14v3M6 11l2.5-2.5 2 2L14 7"/></svg><span class="u417-lb">作業中の画面</span></a></li>
       <li><a class="u417-it" href="#data" data-v="data"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v9M6.5 9 10 12.5 13.5 9M4 16h12"/></svg><span class="u417-lb">保存と読み込み</span></a></li>
     </ul>
     <button class="u417-tg" type="button" aria-expanded="true" aria-label="メニューを畳む"><span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg></span></button>
@@ -681,7 +682,7 @@ html.gn-rm .u046-pal{animation:none}html.gn-rm .u046-hl{transition:none}
     link: '<path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1 1"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1-1"/>',
     act: '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>'
   };
-  var VIEWS = [['today', '今日'], ['tasks', 'タスク'], ['projects', '案件'], ['calendar', 'カレンダー'], ['notes', 'ノート'], ['ai', 'AIメモ'], ['links', 'リンク集'], ['history', '完了履歴'], ['data', '保存と読み込み']];
+  var VIEWS = [['today', '今日'], ['tasks', 'タスク'], ['projects', '案件'], ['calendar', 'カレンダー'], ['notes', 'ノート'], ['ai', 'AIメモ'], ['links', 'リンク集'], ['history', '完了履歴'], ['work', '作業中の画面'], ['data', '保存と読み込み']];
   var NEWS = [['タスク', 'task'], ['案件', 'project'], ['予定', 'event'], ['ノート', 'note'], ['リンク', 'link']];
   var opts = [], items = [], act = 0, back = null;
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -797,6 +798,7 @@ html.gn-rm .u046-pal{animation:none}html.gn-rm .u046-hl{transition:none}
     <li><a href="#ai" data-v="ai">AIメモ</a></li>
     <li><a href="#history" data-v="history">完了履歴</a></li>
     <li><a href="#links" data-v="links">リンク集</a></li>
+    <li><a href="#work" data-v="work">作業中の画面</a></li>
     <li><a href="#data" data-v="data">保存と読み込み</a></li>
   </ul>
 </nav>
@@ -1649,6 +1651,8 @@ html.gn-rm .u044-pm,html.gn-rm .u044-pm::before,html.gn-rm .u044-pm::after,html.
     <p class="ai-lead">上の「頭の中の地図」で抱えていることの量と忘れていそうなことを、「今日の段取り」でやる順番を見られます。その下は、見落としの指摘と作業の下準備です。読んだら「確認した」を押してください。</p>
     <div id="aiList"></div>
   </section>
+
+  <section id="v-work" data-title="作業中の画面" hidden><div id="workBox"></div></section>
 
   <section id="v-links" data-title="リンク集" hidden>
     <form class="main link-form" id="linkForm">
@@ -4205,7 +4209,7 @@ var GNPhoto = (function () {
 
 /* ===== 各画面の描画とつなぎ：自作 ===== */
 (function () {
-  var VIEWS = ['today', 'tasks', 'projects', 'project', 'calendar', 'notes', 'ai', 'links', 'history', 'data'];
+  var VIEWS = ['today', 'tasks', 'projects', 'project', 'calendar', 'notes', 'ai', 'links', 'history', 'work', 'data'];
   var view = 'today', taskFilter = 'all', taskQ = '';
   var $ = function (id) { return document.getElementById(id); };
   var acts = $('viewActs');
