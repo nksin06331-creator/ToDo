@@ -193,7 +193,7 @@
     '</div>';
   var vt = $('v-today'); if (vt) vt.insertBefore(stat, vt.firstChild);
   function counts() {
-    var now = new Date(), td = ymd(now), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7)); var ms = ymd(mon);
+    var now = gnBizNow(), td = ymd(now), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7)); var ms = ymd(mon);
     var tasks = GN.tasks(), days = [];
     for (var i = 6; i >= 0; i--) { var d = new Date(now); d.setDate(now.getDate() - i); days.push(ymd(d)); }
     var per = days.map(function (dd) { return GN.data().tasks.filter(function (t) { return t.done && (t.completed_at || '').slice(0, 10) === dd; }).length; });
@@ -231,7 +231,7 @@
   GNClock.every(10000, function () { paintClock(false); });
   /* 今日の状況の箱にマウスを載せると、中身の一覧を出す（元の版の吹き出し GNTip を使う） */
   if (window.GNTip) GNTip.add('stat', function (el) {
-    var now = new Date(), td = ymd(now), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7)); var ms = ymd(mon), k = el.dataset.k, list, lab;
+    var now = gnBizNow(), td = ymd(now), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7)); var ms = ymd(mon), k = el.dataset.k, list, lab;
     var sd = function (v) { return v ? +v.slice(5, 7) + '/' + +v.slice(8, 10) : ''; };
     if (k === 'today') { list = GN.tasks().filter(function (t) { return !t.done && ((t.due && t.due.slice(0, 10) <= td) || (t.scheduled_at && t.scheduled_at.slice(0, 10) <= td)); }); lab = function (t) { return t.due && t.due < td ? sd(t.due) + '超過' : t.scheduled_at ? (t.scheduled_at.slice(11, 16) || '今日') : '今日'; }; }
     else if (k === 'over') { list = GN.data().tasks.filter(GN.isOver); lab = function (t) { return sd(t.due); }; }

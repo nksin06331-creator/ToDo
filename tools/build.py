@@ -13,7 +13,7 @@ import hashlib, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd = lambda *p: open(os.path.join(ROOT, *p), encoding='utf-8').read()
-base, layer, motion, soft, weather, intake, aimind = rd('src', 'base.html'), rd('src', 'layer.html'), rd('src', 'motion.html'), rd('src', 'soft.html'), rd('src', 'weather.html'), rd('src', 'intake.html'), rd('src', 'aimind.html') + '\n' + rd('src', 'link.html') + '\n' + rd('src', 'ask.html')
+base, layer, motion, soft, weather, intake, aimind = rd('src', 'base.html'), rd('src', 'layer.html'), rd('src', 'motion.html'), rd('src', 'soft.html'), rd('src', 'weather.html'), rd('src', 'intake.html'), rd('src', 'aimind.html') + '\n' + rd('src', 'link.html') + '\n' + rd('src', 'ask.html') + '\n' + rd('src', 'shift.html')
 NOTE = '<!DOCTYPE html>\n<!-- このファイルは tools/build.py で作っています。直接は直さず、src/ の中を直してください。 -->'
 if '</body>' not in base:
     raise SystemExit('</body> が見つかりません')

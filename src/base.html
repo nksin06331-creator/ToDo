@@ -27,6 +27,19 @@ html[data-theme="dark"] .cal-d .ch,html[data-theme="dark"] .cal-it[class*="src-"
   setInterval(function () { run(false); }, 5000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') run(false); });
 })();
+/* 夜勤と昼勤の区別：夜勤週は、切り替え時刻（既定 8:30）までを前の日の勤務として数える */
+(function () {
+  var KEY = 'gyomu-note.shift';
+  function conf() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {} return { on: !!c.on, base: /^\d{4}-\d{2}-\d{2}$/.test(c.base || '') ? c.base : '2026-12-14', baseNight: !!c.baseNight, cut: /^\d{1,2}:\d{2}$/.test(c.cut || '') ? c.cut : '08:30' }; }
+  function monday(d) { var m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; }
+  function isNight(d, c) { c = c || conf(); var b = monday(new Date(c.base + 'T00:00:00')), w = Math.round((monday(d) - b) / 604800000); return (((w % 2) + 2) % 2 === 1) !== c.baseNight; }
+  function cutMin(c) { var p = c.cut.split(':'); return +p[0] * 60 + +p[1]; }
+  function shifted(n) { var c = conf(); if (!c.on) return false; n = n || new Date(); if (n.getHours() * 60 + n.getMinutes() >= cutMin(c)) return false; return isNight(new Date(n.getTime() - 86400000), c); }
+  function now() { var n = new Date(); return shifted(n) ? new Date(n.getTime() - 86400000) : n; }
+  window.gnBizNow = now;
+  window.GNShift = { conf: conf, isNight: function (d) { return isNight(d || new Date()); }, shifted: function () { return shifted(); }, now: now,
+    set: function (o) { var c = Object.assign(conf(), o || {}); try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} document.dispatchEvent(new CustomEvent('gn:shift')); } };
+})();
 (function () {
   function pick() {
     var m = 'auto'; try { m = localStorage.getItem('gyomu-note.theme') || 'auto'; } catch (e) {}
@@ -2204,7 +2217,7 @@ html.gn-rm .u273-pn,html.gn-rm .u273-pg,html.gn-rm .u273-ov{transition:none}
   function wireQuick(d) {
     Array.prototype.forEach.call(d.querySelectorAll('.u273-qk button'), function (b) {
       b.addEventListener('click', function () {
-        var inp = d.querySelector('[data-k="' + b.parentNode.dataset.for + '"]'), v = b.dataset.d, t = new Date();
+        var inp = d.querySelector('[data-k="' + b.parentNode.dataset.for + '"]'), v = b.dataset.d, t = gnBizNow();
         if (v === '') inp.value = '';
         else { if (v === 'mon') t.setDate(t.getDate() + ((8 - t.getDay()) % 7 || 7)); else t.setDate(t.getDate() + +v); inp.value = GN.ymd(t); }
         if (v === '' && inp.dataset.k === 'sd') { var st = d.querySelector('[data-k="st"]'); if (st) st.value = ''; }
@@ -2970,9 +2983,9 @@ window.GNRich = (function () {
     all.forEach(function (t) { var n = nrm(t.text); if (!n) return; var sc = n === k ? 3 : (n.indexOf(k) >= 0 || k.indexOf(n) >= 0) ? 2 : 0; if (sc && (!best || sc > best.sc || (sc === best.sc && !t.done && best.t.done))) best = { t: t, sc: sc }; });
     return best && best.t;
   }
-  function daysTo(d) { if (!d) return null; var a = new Date(d.slice(0, 10) + 'T00:00:00'), n = new Date(); n.setHours(0, 0, 0, 0); return Math.round((a - n) / 86400000); }
+  function daysTo(d) { if (!d) return null; var a = new Date(d.slice(0, 10) + 'T00:00:00'), n = gnBizNow(); n.setHours(0, 0, 0, 0); return Math.round((a - n) / 86400000); }
   function liveQuery(q) {
-    var m, td = GN.ymd(new Date()), tk = GN.tasks().filter(function (t) { return t.category !== '案件'; }), pj = GN.projects();
+    var m, td = GN.ymd(gnBizNow()), tk = GN.tasks().filter(function (t) { return t.category !== '案件'; }), pj = GN.projects();
     if (/^期限切れ/.test(q)) return { label: '期限切れのタスク', unit: '件', items: tk.filter(GN.isOver), bad: true };
     if (/^今日/.test(q)) return { label: '今日までのタスク', unit: '件', items: tk.filter(function (t) { return !t.done && t.due && t.due <= td; }) };
     if ((m = q.match(/^期日\s*(\d+)?/))) { var n = +(m[1] || 3); return { label: '期日が ' + n + ' 日以内のタスク', unit: '件', items: tk.filter(function (t) { var d = daysTo(t.due); return !t.done && d != null && d >= 0 && d <= n; }) }; }
@@ -3227,7 +3240,7 @@ window.GNParse = (function () {
 
   function parse(input, opt) {
     opt = opt || {};
-    var now = opt.now ? new Date(opt.now) : new Date(); now.setSeconds(0, 0);
+    var now = opt.now ? new Date(opt.now) : gnBizNow(); now.setSeconds(0, 0);
     var t0 = new Date(now); t0.setHours(0, 0, 0, 0);
     var s = ' ' + norm(input) + ' ', out = { category: 'タスク', priority: '中' }, date = null, time = '', isDue = false;
     function cut(re, fn) {
@@ -3343,7 +3356,7 @@ var GN = (function () {
   /* 「更新」などの時刻は、端末の時間帯にかかわらず日本時間で付ける（AI やスプレッドシートの時刻と比べるため） */
   function nowIso() { var d = new Date(Date.now() + 9 * 3600000); return d.toISOString().slice(0, 19); }
   function parse(s) { var p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
-  function today0() { var t = new Date(); t.setHours(0, 0, 0, 0); return t; }
+  function today0() { var t = gnBizNow(); t.setHours(0, 0, 0, 0); return t; }
   function days(due) { return due ? Math.round((parse(due) - today0()) / 86400000) : null; }
   function newId() { return (Date.now().toString(16) + Math.random().toString(16).slice(2)).slice(0, 12); }
   function isDate(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || ''); }
@@ -4234,7 +4247,7 @@ var GNPhoto = (function () {
     over.innerHTML = '<span class="big"><span class="n"></span><small>件</small></span><span class="lbl"><span class="bdg"><svg viewBox="0 0 24 24" aria-hidden="true">' + (nOver ? '<path d="M12 6v7M12 18h.01"/>' : '<path d="m6 12.5 4 4 8-9"/>') + '</svg></span><span>' + (nOver ? '期限切れ' : '期限切れなし') + '</span></span>';
     over.querySelector('.n').textContent = nOver;
     $('bandLater').innerHTML = '<b></b><span>15日以降</span>'; $('bandLater').querySelector('b').textContent = nLater + '件';
-    var days = $('bandDays'), base = new Date(), summary = [];
+    var days = $('bandDays'), base = gnBizNow(), summary = [];
     base.setHours(0, 0, 0, 0); days.innerHTML = '';
     for (var i = 0; i <= 14; i++) {
       var d = new Date(base); d.setDate(base.getDate() + i);
@@ -4313,7 +4326,7 @@ var GNPhoto = (function () {
   /* 今日から 7 日間の予定（Google カレンダーと業務ノートの予定） */
   function upcoming() {
     var box = $('upList'); box.innerHTML = '';
-    var t0 = new Date(); t0.setHours(0, 0, 0, 0); var from = GN.ymd(t0), e = new Date(t0); e.setDate(e.getDate() + 6); var to = GN.ymd(e);
+    var t0 = gnBizNow(); t0.setHours(0, 0, 0, 0); var from = GN.ymd(t0), e = new Date(t0); e.setDate(e.getDate() + 6); var to = GN.ymd(e);
     var all = GN.calItems().filter(function (it) { return (it.kind === 'gcal' || it.kind === 'event') && it.date >= from && it.date <= to; });
     var list = all.slice(0, matchMedia('(max-width:767px)').matches ? 5 : 10), last = '';
     list.forEach(function (it) {
@@ -4362,7 +4375,7 @@ var GNPhoto = (function () {
   var HINT = '例：明日10時 センサー確認 高／金曜まで 発注書／案件 コンベア調整';
   function wireQuick(form, inp, pv) {
     var today = form.dataset.default === 'today', mic = form.querySelector('.qa-mic');
-    function read() { return GNParse.parse(inp.value, { defaultDue: today ? GN.ymd(new Date()) : '' }); }
+    function read() { return GNParse.parse(inp.value, { defaultDue: today ? GN.ymd(gnBizNow()) : '' }); }
     function show() {
       pv.innerHTML = '';
       pv.classList.toggle('is-hint', !inp.value.trim());
@@ -4423,8 +4436,8 @@ var GNPhoto = (function () {
   $('taskQ').addEventListener('input', function (e) { taskQ = e.target.value.trim().toLowerCase(); renderTasks(); });
 
   /* --- カレンダー --- */
-  var calMonth = new Date(); calMonth.setDate(1); calMonth.setHours(0, 0, 0, 0);
-  var calSel = GN.ymd(new Date());
+  var calMonth = gnBizNow(); calMonth.setDate(1); calMonth.setHours(0, 0, 0, 0);
+  var calSel = GN.ymd(gnBizNow());
   /* --- 色分け（このブラウザに保存。はじめは Google カレンダーが緑、業務ノートのものは白） --- */
   var CKEY = 'gyomu-note.colors';
   var PALETTE = [
@@ -4507,7 +4520,7 @@ var GNPhoto = (function () {
     $('calCount').textContent = items.filter(function (it) { return it.date.indexOf(pre) === 0; }).length + '件';
     var start = new Date(y, m, 1), lead = (start.getDay() + 6) % 7, cells = Math.ceil((lead + new Date(y, m + 1, 0).getDate()) / 7) * 7; start.setDate(1 - lead);
     var g = $('calGrid'); g.innerHTML = '';
-    var todayK = GN.ymd(new Date());
+    var todayK = GN.ymd(gnBizNow());
     for (var i = 0; i < cells; i++) {
       var d = new Date(start); d.setDate(start.getDate() + i);
       var k = GN.ymd(d), its = byDate[k] || [];
@@ -4613,7 +4626,7 @@ var GNPhoto = (function () {
   }
   $('calPrev').addEventListener('click', function () { calMonth.setMonth(calMonth.getMonth() - 1); renderCal(); });
   $('calNext').addEventListener('click', function () { calMonth.setMonth(calMonth.getMonth() + 1); renderCal(); });
-  $('calToday').addEventListener('click', function () { calMonth = new Date(); calMonth.setDate(1); calMonth.setHours(0, 0, 0, 0); calSel = GN.ymd(new Date()); renderCal(); });
+  $('calToday').addEventListener('click', function () { calMonth = gnBizNow(); calMonth.setDate(1); calMonth.setHours(0, 0, 0, 0); calSel = GN.ymd(gnBizNow()); renderCal(); });
   $('calAdd').addEventListener('click', function () { GNAdd.open({ type: '予定', date: calSel }); });
   /* カレンダーの日をダブルクリックで、その日の予定を追加 */
   /* 日をダブルクリックで、その日の予定を追加（1回目のクリックでマスが描き直されても効くよう、時間と日付で判定） */
@@ -4869,7 +4882,7 @@ var GNPhoto = (function () {
       var snap = GN.snapshot();
       aiHoldT = Date.now() + 600;
       if (kind === '予定') {
-        var sd = x.date || GN.ymd(new Date());
+        var sd = x.date || GN.ymd(gnBizNow());
         var ev = GN.addEvent(sd); GN.updateEvent(ev.id, { title: x.text, start_at: sd + (x.time ? ' ' + x.time : '') });
       } else GN.addTask(kind === '案件' ? '案件' : x.category, { text: x.text, priority: x.priority, scheduled_at: x.time && x.date ? x.date + ' ' + x.time : '', due: x.time ? '' : x.date });
       var loc = aiLocal(a.id); delete loc.done[key]; aiSaveLocal(a.id, loc);
@@ -5020,7 +5033,7 @@ var GNPhoto = (function () {
       var pw = document.createElement('div'); pw.className = 'ai-pins';
       pins.forEach(function (a) { if (!(a.id in aiExp)) aiExp[a.id] = true; pw.appendChild(aiItem(a)); }); box.appendChild(pw);
     }
-    var today0 = GN.ymd(new Date());
+    var today0 = GN.ymd(gnBizNow());
     var list = all.filter(function (a) { var sz = aiLocal(a.id).snooze; return a.kind !== 'AIの作業' && pins.indexOf(a) < 0 && (aiF !== 'new' || a.status === '未確認') && !(sz && sz > today0 && a.status === '未確認'); }).sort(aiSort);
     if (!list.length) { if (pins.length) return; box.innerHTML = '<p class="empty-s">' + (aiF === 'new' ? '未確認のメモはありません' : 'まだ AI からのメモはありません。朝と仕事終わりに、AI がスプレッドシートの「AIメモ」シートに書き込むと、ここに出ます') + '</p>'; return; }
     /* 確認済みで 7 日より前のものは「過去」に畳む（「すべて」のときだけ） */
@@ -5059,7 +5072,7 @@ var GNPhoto = (function () {
   }
   function aiDaysInto(box, list, limit, more) {
     var dates = []; list.forEach(function (a) { if (dates.indexOf(a.date) < 0) dates.push(a.date); });
-    var shown = dates.slice(0, limit), today = GN.ymd(new Date());
+    var shown = dates.slice(0, limit), today = GN.ymd(gnBizNow());
     shown.forEach(function (dt) {
       var sec = document.createElement('div'); sec.className = 'ai-day';
       var h = document.createElement('div'); h.className = 'grp-h'; h.innerHTML = '<span></span><b></b>';
@@ -5079,7 +5092,7 @@ var GNPhoto = (function () {
   }
   /* 今日の画面：今日の未確認のメモを 4 件まで */
   function aiToday() {
-    var box = $('aiToday'), today = GN.ymd(new Date());
+    var box = $('aiToday'), today = GN.ymd(gnBizNow());
     var list = GN.ai().filter(function (a) { return a.kind !== 'AIの作業' && a.status === '未確認' && a.date === today; }).sort(function (a, b) { var pa = PIN_KINDS.indexOf(a.kind), pb = PIN_KINDS.indexOf(b.kind); pa = pa < 0 ? 9 : pa; pb = pb < 0 ? 9 : pb; return pa - pb || aiSort(a, b); });
     box.innerHTML = ''; box.className = list.length ? '' : 'is-none';
     if (!list.length) return;
@@ -5131,7 +5144,7 @@ var GNPhoto = (function () {
     $('histCount').textContent = (histQ ? list.length + ' / ' : '') + all.length + '件。チェックを外すと元に戻ります';
     var ul = $('histList'); ul.innerHTML = '';
     var ids = function () { return list.map(function (t) { return t.id; }); };
-    var now = new Date(), d0 = function (n) { return GN.ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n)); };
+    var now = gnBizNow(), d0 = function (n) { return GN.ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n)); };
     var mon = (now.getDay() + 6) % 7, T = d0(0), Y = d0(1), W = d0(mon), LW = d0(mon + 7);
     var grp = function (t) { var k = (t.completed_at || '').slice(0, 10); return !k ? '日付なし' : k >= T ? '今日' : k >= Y ? '昨日' : k >= W ? '今週' : k >= LW ? '先週' : k.slice(0, 4) + '年' + +k.slice(5, 7) + '月'; };
     var gc = {}, last = ''; list.forEach(function (t) { var g = grp(t); gc[g] = (gc[g] || 0) + 1; });
@@ -5148,10 +5161,10 @@ var GNPhoto = (function () {
     GN.emit('gn:badges', { tasks: GN.data().tasks.filter(GN.isOver).length, projects: 0 });
   }
   function headSummary() {
-    var d = GN.data(), open0 = d.tasks.filter(function (t) { return !t.done; }), now = new Date(), txt = '';
+    var d = GN.data(), open0 = d.tasks.filter(function (t) { return !t.done; }), now = gnBizNow(), txt = '';
     var tk = open0.filter(function (t) { return t.category !== '案件'; }), pj = open0.filter(function (t) { return t.category === '案件'; });
     var over = function (l) { return l.filter(GN.isOver).length; };
-    if (view === 'today') txt = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日（' + GN.WD[now.getDay()] + '）';
+    if (view === 'today') txt = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日（' + GN.WD[now.getDay()] + '）' + (GNShift.shifted() ? '・夜勤中（' + GNShift.conf().cut.replace(/^0/, '') + ' まで）' : '');
     else if (view === 'tasks') txt = '未完了 ' + tk.length + '件' + (over(tk) ? '・期限切れ ' + over(tk) + '件' : '');
     else if (view === 'projects') txt = '進行中 ' + pj.filter(function (t) { return t.progress === '取り掛かり中'; }).length + '件・手待ち ' + pj.filter(function (t) { return t.progress === '手待ち中'; }).length + '件';
     else if (view === 'calendar') { var k = GN.ymd(now); txt = '今日の予定 ' + GN.calItems().filter(function (it) { return it.date === k; }).length + '件'; }
@@ -5183,7 +5196,7 @@ var GNPhoto = (function () {
     var k = e.detail.kind;
     if (k === 'task') GNAdd.open({ type: 'タスク' });
     else if (k === 'project') GNAdd.open({ type: '案件' });
-    else if (k === 'event') GNAdd.open({ type: '予定', date: GN.ymd(new Date()) });
+    else if (k === 'event') GNAdd.open({ type: '予定', date: GN.ymd(gnBizNow()) });
     else if (k === 'note') { location.hash = 'notes'; setTimeout(function () { newNote('text'); }, 0); }
     else if (k === 'link') { location.hash = 'links'; setTimeout(function () { linkForm(null); $('linkTitle').focus(); }, 0); }
   });
@@ -5598,7 +5611,7 @@ html:not(.gn-rm) .gp-d.is-sel{animation:gp-pick .4s var(--ux-spring)}
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
   var ymd = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
   var parse = function (k) { return new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)); };
-  var add = function (n) { var d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+  var add = function (n) { var d = gnBizNow(); d.setDate(d.getDate() + n); return ymd(d); };
   var CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>';
   var CLK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
   var DESC = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
@@ -5670,9 +5683,9 @@ html:not(.gn-rm) .gp-d.is-sel{animation:gp-pick .4s var(--ux-spring)}
   }
   function step(s) { var d = new Date(view.y, view.m + s, 1); view = { y: d.getFullYear(), m: d.getMonth() }; buildMonth(s); }
   function dateUI() {
-    var v = DESC.get.call(cur.inp), base = v ? parse(v) : new Date(), opt = cur.inp.dataset.gpOptional !== 'no';
+    var v = DESC.get.call(cur.inp), base = v ? parse(v) : gnBizNow(), opt = cur.inp.dataset.gpOptional !== 'no';
     view = { y: base.getFullYear(), m: base.getMonth() }; grid = null;
-    var mon = new Date(); mon.setDate(mon.getDate() + ((8 - mon.getDay()) % 7 || 7));
+    var mon = gnBizNow(); mon.setDate(mon.getDate() + ((8 - mon.getDay()) % 7 || 7));
     var Q = [['今日', add(0)], ['明日', add(1)], ['あさって', add(2)], ['来週月曜', ymd(mon)]];
     if (opt) Q.push(['なし', '']);
     box.innerHTML = '<div class="gp-qk" role="group" aria-label="すぐ選ぶ"></div><div class="gp-top"><div class="gp-m" aria-live="polite"></div><div class="gp-nav"><button type="button" data-step="-1" aria-label="前の月"><svg viewBox="0 0 16 16"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg></button><button type="button" data-step="1" aria-label="次の月"><svg viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5"/></svg></button></div></div><div class="gp-wk" aria-hidden="true"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div><div class="gp-view"></div>';
@@ -5897,7 +5910,7 @@ html:not(.gn-rm) .aw.is-in{animation:aw-fade .24s var(--ux-ease)}html:not(.gn-rm
     var p = parse(), r = p.r;
     if (!manual && p.guess !== type) { setType(p.guess, false); return; }
     var sd = (r.scheduled_at || '').slice(0, 10), st = (r.scheduled_at || '').slice(11, 16);
-    if (type === '予定') { fill('date', sd || r.due || preset.date || GN.ymd(new Date())); fill('time', st || preset.time || ''); }
+    if (type === '予定') { fill('date', sd || r.due || preset.date || GN.ymd(gnBizNow())); fill('time', st || preset.time || ''); }
     else {
       fill('sdate', sd || (preset.time ? preset.date : '')); fill('stime', st || preset.time || ''); fill('due', r.due || (type !== '案件' ? sd || preset.date : (!preset.time ? preset.date : '')) || '');
       fill('priority', r.priority);
@@ -6280,7 +6293,7 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
   var dock = el('div', 'dd-dock'); dock.hidden = true; dock.setAttribute('aria-hidden', 'true'); document.body.appendChild(dock);
   var dragId = null;
   function dockDays() {
-    var t = new Date(), out = [], WD = GN.WD;
+    var t = gnBizNow(), out = [], WD = GN.WD;
     for (var i = 0; i < 7; i++) { var d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i); out.push([GN.ymd(d), i === 0 ? '今日' : i === 1 ? '明日' : (d.getMonth() + 1) + '/' + d.getDate(), WD[d.getDay()]]); }
     var mon = new Date(t.getFullYear(), t.getMonth(), t.getDate() + ((8 - t.getDay()) % 7 || 7) + 0);
     if (mon.getDay() !== 1) mon.setDate(mon.getDate() + ((8 - mon.getDay()) % 7));
@@ -6459,8 +6472,8 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
   var lastOpen = null;
   document.addEventListener('gn:open', function (e) { if (e.detail && e.detail.kind === 'task') lastOpen = e.detail.id; });
   document.addEventListener('gn:close-panel', function () { lastOpen = null; });
-  function nextMon() { var t = new Date(), d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + ((8 - t.getDay()) % 7 || 7)); return GN.ymd(d); }
-  function addDays(n) { var t = new Date(); return GN.ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + n)); }
+  function nextMon() { var t = gnBizNow(), d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + ((8 - t.getDay()) % 7 || 7)); return GN.ymd(d); }
+  function addDays(n) { var t = gnBizNow(); return GN.ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + n)); }
   window.GNFindExtra = function (q, m, back) {
     var out = [], id = null;
     var b = back && back.closest ? back.closest('[data-tid], .u255-cd[data-id]') : null;

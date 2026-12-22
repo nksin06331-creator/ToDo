@@ -235,11 +235,11 @@ html.v2-touch{overscroll-behavior-y:contain}
   /* ---------- 日付 ---------- */
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  function addDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return ymd(d); }
-  function nextMonday() { var d = new Date(), w = d.getDay(); return addDays(w === 1 ? 7 : (8 - w) % 7 || 7); }
+  function addDays(n) { var d = gnBizNow(); d.setDate(d.getDate() + n); return ymd(d); }
+  function nextMonday() { var d = gnBizNow(), w = d.getDay(); return addDays(w === 1 ? 7 : (8 - w) % 7 || 7); }
   function moveTo(t, day) { var s = GN.splitSchedule(t.scheduled_at || ''); return day + (s.time ? ' ' + s.time : ''); }
   function todayOpen() {
-    var td = ymd(new Date());
+    var td = ymd(gnBizNow());
     /* 案件（希望納期は守られない前提）は数えない。今日までが期日のタスクと、今日の予定（業務ノートで足したもの）が全部済んだら演出 */
     return GN.tasks().filter(function (t) { return !t.done && t.category !== '案件' && t.due && t.due.slice(0, 10) <= td; }).length
       + (GN.data().calendar_events || []).filter(function (e) { return !e.done && e.start_at && e.start_at.slice(0, 10) === td; }).length;

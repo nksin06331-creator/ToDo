@@ -151,7 +151,7 @@ html.gn-rm .am-fl{animation:none}
   function lvl(t) { return t.category === '案件' ? (GN.lvOf ? GN.lvOf(t) : 0) || 3 : 1; }
   function workIn(t, day) {
     if (t.category !== '案件' || !t.scheduled_at || t.progress === '完了') return null;
-    var a = new Date(t.scheduled_at.slice(0, 10) + 'T00:00:00'), n = day ? new Date(day + 'T00:00:00') : new Date(); n.setHours(0, 0, 0, 0);
+    var a = new Date(t.scheduled_at.slice(0, 10) + 'T00:00:00'), n = day ? new Date(day + 'T00:00:00') : gnBizNow(); n.setHours(0, 0, 0, 0);
     return isNaN(a) ? null : Math.round((a - n) / 86400000);
   }
   function near(t, day) { var d = workIn(t, day); return d === null ? 1 : d <= 0 ? 1.6 : d <= 3 ? 1.4 : d <= 7 ? 1.2 : d <= 14 ? 1.1 : 1; }
@@ -179,7 +179,7 @@ html.gn-rm .am-fl{animation:none}
 
   var lastSig = '';
   function render() {
-    var today = GN.ymd(new Date()), all = GN.tasks().concat(GN.projects()), now = items();
+    var today = GN.ymd(gnBizNow()), all = GN.tasks().concat(GN.projects()), now = items();
     var L = loadOf(now, today);
     var sig = JSON.stringify([today, now.map(function (t) { return [t.id, t.text, t.due, t.priority, t.progress, t.level, t.scheduled_at]; }), all.length, GN.ai().filter(function (a) { return a.status === '未確認'; }).map(function (a) { return a.id; }), box.clientWidth]);
     if (sig === lastSig) return; lastSig = sig;

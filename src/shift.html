@@ -1,0 +1,50 @@
+<style>
+  .sh-set{display:flex;flex-direction:column;gap:12px;margin-top:24px}
+  .sh-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .sh-row label{font-size:14px;color:var(--ux-ink-2)}
+  .sh-row select,.sh-row input[type="time"]{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--ux-line-2);background:var(--ux-surface);color:var(--ux-ink);font:inherit;font-size:14px}
+  .sh-now{margin:0;font-size:14px;color:var(--ux-ink-2)}
+  .sh-now b{color:var(--ux-ink);font-weight:700}
+  .sh-opts[hidden]{display:none}
+</style>
+<script>
+/* 設定：夜勤と昼勤を区別する。夜勤週は切り替え時刻までを前の日の勤務として数える（GNShift は base.html） */
+(function () {
+  var box = document.getElementById('viewBox'); if (!box || !window.GNShift) return;
+  var set = document.createElement('div'); set.className = 'sh-set';
+  set.innerHTML =
+    '<div class="vset" style="margin-top:0"><span class="vl">夜勤と昼勤</span>' +
+      '<div class="ux u039"><div class="u039-tabs" role="tablist" aria-label="夜勤と昼勤の区別">' +
+        '<span class="u039-pill" aria-hidden="true"></span>' +
+        '<button class="u039-tab" type="button" role="tab" aria-selected="false" data-f="on">区別する</button>' +
+        '<button class="u039-tab" type="button" role="tab" aria-selected="true" data-f="off">区別しない</button>' +
+      '</div></div></div>' +
+    '<div class="sh-opts" id="shOpts">' +
+      '<div class="sh-row"><label for="shWeek">今週は</label><select id="shWeek"><option value="day">昼勤週</option><option value="night">夜勤週</option></select>' +
+        '<label for="shCut">夜勤の終わり</label><input id="shCut" type="time" step="300"></div>' +
+      '<p class="sh-now" id="shNow"></p>' +
+    '</div>' +
+    '<p class="vnote">区別すると、夜勤週は夜勤の終わりの時刻までを前の日として数えます。例：22 日の夜勤中は、23 日の 8:30 まで「今日」は 22 日のままで、23 日が期限のタスクは「明日」と出ます。昼勤週と夜勤週は 1 週間ずつ交代する前提です。</p>';
+  box.appendChild(set);
+  var pill = GNPill(set.querySelector('.u039'), 'gn:set-shift', 'gn:none');
+  function monday(d) { var m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return GN.ymd(m); }
+  function paint() {
+    var c = GNShift.conf(), n = new Date();
+    pill.select(c.on ? 'on' : 'off');
+    document.getElementById('shOpts').hidden = !c.on;
+    document.getElementById('shWeek').value = GNShift.isNight(n) ? 'night' : 'day';
+    document.getElementById('shCut').value = c.cut.length === 4 ? '0' + c.cut : c.cut;
+    var b = GNShift.now(), t = GNShift.shifted() ? '今は <b>' + (b.getMonth() + 1) + '/' + b.getDate() + ' の夜勤中</b> として数えています（' + c.cut.replace(/^0/, '') + ' まで）。' :
+      '今週は <b>' + (GNShift.isNight(n) ? '夜勤週' : '昼勤週') + '</b> です。';
+    document.getElementById('shNow').innerHTML = t;
+  }
+  function refresh() { paint(); GN.emit('gn:change'); }
+  document.addEventListener('gn:set-shift', function (e) { var f = e.detail && e.detail.key; if (f !== 'on' && f !== 'off' || GNShift.conf().on === (f === 'on')) return; GNShift.set({ on: f === 'on' }); refresh(); });
+  document.getElementById('shWeek').addEventListener('change', function () { var night = this.value === 'night'; GNShift.set({ base: monday(new Date()), baseNight: night }); refresh(); });
+  document.getElementById('shCut').addEventListener('change', function () { if (/^\d{2}:\d{2}$/.test(this.value)) { GNShift.set({ cut: this.value }); refresh(); } });
+  /* 切り替え時刻をまたいだら描き直す */
+  var lastDay = GN.ymd(GNShift.now());
+  GNClock.every(30000, function () { var k = GN.ymd(GNShift.now()); if (k !== lastDay) { lastDay = k; paint(); GN.emit('gn:change'); } });
+  paint();
+})();
+</script>
