@@ -1,4 +1,4 @@
-/* 2026-12-22：作業中の画面。開いている間だけ動き、止めると定期処理も止まる（中身はすべて見本） */
+/* 2026-12-22：作業中の画面（エディタ風）。開いている間だけ動き、止めると定期処理も止まる */
 const ROOT = require('path').resolve(__dirname, '../..');
 const { chromium } = require('playwright'); const fs = require('fs');
 const log = []; const ok = (c, m) => log.push((c ? 'OK ' : 'FAIL ') + m);
@@ -8,28 +8,29 @@ const SHOT = process.argv[2] === 'shots';
   for (const w of [1280, 390]) {
     const P = w + ' ';
     const p = await b.newPage({ viewport: { width: w, height: 900 } }); p.on('pageerror', e => errs.push(e.message));
-    await p.addInitScript(v => { if (!sessionStorage.getItem('s')) { localStorage.setItem('gyomu-note.v1', v); localStorage.setItem('gyomu-note.v2hint', '1'); localStorage.removeItem('gyomu-note.work-anim'); sessionStorage.setItem('s', '1'); } }, JSON.stringify(seed));
+    await p.addInitScript(v => { if (!sessionStorage.getItem('s')) { localStorage.setItem('gyomu-note.v1', v); localStorage.setItem('gyomu-note.v2hint', '1'); sessionStorage.setItem('s', '1'); } }, JSON.stringify(seed));
     await p.goto('file://' + ROOT + '/index.html#today'); await p.waitForTimeout(1200);
+    await p.evaluate(() => localStorage.removeItem('gyomu-note.work-anim'));
     ok(await p.evaluate(() => GNWork.timers() === 0), P + 'no timers while on another view');
     await p.goto('file://' + ROOT + '/index.html#work'); await p.waitForTimeout(1200);
-    ok(await p.isVisible('#v-work') && await p.isVisible('#wkFocus .wk-f-t'), P + 'work view shows a focused item');
+    ok(await p.isVisible('#edCode .ed-ln'), P + 'editor shows code lines');
     ok(await p.evaluate(() => GNWork.running()), P + 'animation runs by default');
-    const t0 = await p.textContent('#wkTime'); await p.waitForTimeout(1300);
-    ok((await p.textContent('#wkTime')) !== t0, P + 'clock ticks');
-    const f0 = await p.textContent('#wkFocus .wk-f-t'); await p.waitForTimeout(7600);
-    ok((await p.textContent('#wkFocus .wk-f-t')) !== f0, P + 'moves to the next item');
-    ok(await p.locator('#wkLines li').count() >= 2, P + 'log lines are added');
-    ok(await p.evaluate(() => { const real = GN.data().tasks.filter(t => !t.done).map(t => t.text); return [...document.querySelectorAll('#wkLines .t:not(.is-typing)')].every(e => real.some(x => (e.textContent || '').includes('「' + x + '」'))); }), P + 'log only mentions real items');
+    const t0 = await p.evaluate(() => document.getElementById('edCode').textContent); await p.waitForTimeout(3000);
+    ok((await p.evaluate(() => document.getElementById('edCode').textContent)) !== t0, P + 'code is being typed');
+    ok(await p.evaluate(() => document.querySelectorAll('#edCode .k, #edCode .s, #edCode .f, #edCode .c').length > 0), P + 'syntax colors');
+    await p.waitForTimeout(6000);
+    ok(await p.evaluate(() => document.querySelectorAll('#edTerm > div').length >= 4), P + 'terminal lines appear');
+    ok(await p.evaluate(() => { const c = document.getElementById('edCode'); return c.scrollHeight <= c.clientHeight + 2; }), P + 'code area does not overflow');
     if (SHOT) await p.screenshot({ path: '/tmp/claude-0/s/673097029226/scratchpad/work-' + w + '.png' });
     await p.click('#wkToggle'); await p.waitForTimeout(300);
-    ok(await p.evaluate(() => !GNWork.running() && GNWork.timers() === 1 && localStorage.getItem('gyomu-note.work-anim') === 'off'), P + 'off stops the animation (only the clock)');
-    ok(await p.isVisible('#wkOff'), P + 'off note shown');
-    await p.reload(); await p.waitForTimeout(1000);
+    ok(await p.evaluate(() => !GNWork.running() && GNWork.timers() === 0 && localStorage.getItem('gyomu-note.work-anim') === 'off'), P + 'off stops everything');
+    const f0 = await p.evaluate(() => document.getElementById('edCode').textContent); await p.waitForTimeout(800);
+    ok((await p.evaluate(() => document.getElementById('edCode').textContent)) === f0, P + 'nothing moves while off');
+    await p.reload(); await p.waitForTimeout(1600);
+    if (process.env.DBG) console.log(P, await p.evaluate(() => [localStorage.getItem('gyomu-note.work-anim'), location.hash, GNWork.timers(), document.getElementById('wkToggle').textContent]));
     ok(await p.evaluate(() => !GNWork.running()), P + 'off is remembered');
     await p.click('#wkToggle'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => GNWork.running()), P + 'on again');
-    await p.click('#wkFocus .wk-f-t'); await p.waitForTimeout(500);
-    ok(await p.evaluate(() => !!document.querySelector('.u273-panel.is-open, .u273.is-open, [data-panel].is-open') || location.hash !== '#work' || !!document.querySelector('[aria-modal="true"]:not([hidden])')), P + 'clicking the name opens it');
     await p.goto('file://' + ROOT + '/index.html#tasks'); await p.waitForTimeout(500);
     ok(await p.evaluate(() => GNWork.timers() === 0), P + 'leaving the view stops all timers');
     const ov = await p.evaluate(() => { location.hash = '#work'; return new Promise(r => setTimeout(() => r(document.documentElement.scrollWidth > innerWidth + 1), 600)); });
