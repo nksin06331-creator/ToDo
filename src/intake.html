@@ -172,7 +172,7 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
     var t = GN.addTask('案件', { text: name, priority: f('priority').value, due: f('due').value, line_code: norm(f('line_code').value), machine_number: norm(f('machine_number').value), request_no: norm(f('request_no').value), accept_no: norm(f('accept_no').value), memo: f('memo').value.trim() });
     close();
     GN.emit('gn:toast', { msg: '「' + name + '」を案件に追加しました', undo: function () { GN.restore(s); } });
-    if (location.hash.slice(1) !== 'projects') location.hash = 'projects';
+    if (location.hash.slice(1) !== 'projects') GNGo('projects');
     setTimeout(function () { GN.emit('gn:open', { kind: 'task', id: t.id, ids: [] }); }, 120);
   });
   document.getElementById('irNo').addEventListener('click', close);
@@ -301,7 +301,7 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
     });
     closeList();
     GN.emit('gn:toast', { msg: pick.length + ' 件を案件に追加しました。ラインや機番は、依頼票を開いてもう一度押すと入ります', undo: function () { GN.restore(s); } });
-    if (location.hash.slice(1) !== 'projects') location.hash = 'projects';
+    if (location.hash.slice(1) !== 'projects') GNGo('projects');
   });
 
   /* # の後ろに届いた依頼票の中身を受け取る（受け取ったら # はすぐ消す） */

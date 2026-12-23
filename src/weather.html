@@ -123,7 +123,7 @@ html[data-theme="dark"] .wx-sky.is-on{opacity:.9}
   if (acts) {
     temp = document.createElement('button'); temp.type = 'button'; temp.className = 'wx-temp'; temp.dataset.tip = 'wx';
     topRow.insertBefore(temp, acts);
-    temp.addEventListener('click', function () { location.hash = 'data'; setTimeout(function () { if (set) set.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 350); });
+    temp.addEventListener('click', function () { GNGo('data'); setTimeout(function () { if (set) set.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 350); });
   }
   if (window.GNTip) GNTip.add('wx', function () {
     var c = conf(), w = get(LAST); if (!w || w.temp == null) return '';

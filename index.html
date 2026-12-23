@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="gn-build" content="5c51e370b683">
+<meta name="gn-build" content="dc2fa16b9246">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>業務ノート</title>
 <style>/* THEME-PALETTE */
@@ -28,6 +28,22 @@ html[data-theme="dark"] .cal-d .ch,html[data-theme="dark"] .cal-it[class*="src-"
   window.GNClock = { every: function (ms, fn, bg) { jobs.push({ ms: ms, fn: fn, bg: !!bg, last: Date.now() }); } };
   setInterval(function () { run(false); }, 5000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') run(false); });
+})();
+/* 画面の切り替えは履歴を増やさない：戻るボタンで前の画面に戻らず、アプリの外に戻る */
+(function () {
+  window.GNGo = function (h) {
+    h = String(h == null ? '' : h).replace(/^#/, '');
+    if (location.hash.slice(1) === h) return;
+    try { history.replaceState(history.state, '', location.pathname + location.search + '#' + h); } catch (e) { location.hash = h; return; }
+    var ev; try { ev = new HashChangeEvent('hashchange'); } catch (e) { ev = document.createEvent('Event'); ev.initEvent('hashchange', false, false); }
+    window.dispatchEvent(ev);
+  };
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a || a.target || a.getAttribute('href').length < 2) return;
+    e.preventDefault(); GNGo(a.getAttribute('href'));
+  });
 })();
 /* 夜勤と昼勤の区別：夜勤週は、切り替え時刻（既定 8:30）までを前の日の勤務として数える */
 (function () {
@@ -695,15 +711,15 @@ html.gn-rm .u046-pal{animation:none}html.gn-rm .u046-hl{transition:none}
   }
   function build(q) {
     var out = [], m = function (s) { return !q || String(s || '').toLowerCase().indexOf(q) >= 0; };
-    VIEWS.forEach(function (v) { if (m(v[1]) || m(v[0])) out.push({ g: '画面へ移動', n: v[1], ic: 'go', run: function () { location.hash = v[0]; } }); });
+    VIEWS.forEach(function (v) { if (m(v[1]) || m(v[0])) out.push({ g: '画面へ移動', n: v[1], ic: 'go', run: function () { GNGo(v[0]); } }); });
     NEWS.forEach(function (v) { if (m('新しい' + v[0]) || m(v[0] + 'を作る')) out.push({ g: '新しく作る', n: '新しい' + v[0], ic: 'plus', run: function () { GN.emit('gn:create', { kind: v[1] }); } }); });
     if (q) {
       var d = GN.data(), found = [];
-      d.tasks.forEach(function (t) { if (GN.searchHit(t, q)) found.push({ g: t.done ? '完了したもの' : t.category === '案件' ? '案件' : 'タスク', n: t.text || '（無題）', sub: t.category === '案件' ? (t.request_no ? '依頼No. ' + t.request_no : t.progress) : t.due ? '期限 ' + t.due.slice(5).replace('-', '/') : '', ic: t.category === '案件' ? 'pj' : 'task', run: function () { location.hash = t.done ? 'history' : t.category === '案件' ? 'projects' : 'tasks'; setTimeout(function () { GN.emit('gn:open', { kind: 'task', id: t.id, ids: [t.id] }); }, 50); } }); });
-      d.notes.forEach(function (n) { if (m(n.title) || m(n.body) || n.items.some(function (i) { return m(i.text); })) found.push({ g: 'ノート', n: n.title || '無題のノート', ic: 'note', run: function () { location.hash = 'notes'; setTimeout(function () { GN.emit('gn:pick-note', { id: n.id }); }, 50); } }); });
-      d.calendar_events.forEach(function (e) { if (m(e.title) || m(e.details)) found.push({ g: '予定', n: e.title || '（無題）', sub: e.start_at.slice(5, 10).replace('-', '/'), ic: 'ev', run: function () { location.hash = 'calendar'; setTimeout(function () { GN.emit('gn:open', { kind: 'event', id: e.id, ids: [e.id] }); }, 50); } }); });
-      (d.links || []).forEach(function (l) { if (m(l.title) || m(l.url) || m(l.group)) found.push({ g: 'リンク', n: l.title || l.url, sub: l.group, ic: 'link', run: function () { if (/^https?:\/\//i.test(l.url)) window.open(l.url, '_blank', 'noopener'); else { location.hash = 'links'; } } }); });
-      (d.ai || []).forEach(function (a) { if (m(a.title) || m(a.body) || m(a.kind)) found.push({ g: 'AIメモ', n: a.title || a.body.slice(0, 40) || '（無題）', sub: a.author + '　' + a.date.slice(5).replace('-', '/'), ic: 'note', run: function () { location.hash = 'ai'; } }); });
+      d.tasks.forEach(function (t) { if (GN.searchHit(t, q)) found.push({ g: t.done ? '完了したもの' : t.category === '案件' ? '案件' : 'タスク', n: t.text || '（無題）', sub: t.category === '案件' ? (t.request_no ? '依頼No. ' + t.request_no : t.progress) : t.due ? '期限 ' + t.due.slice(5).replace('-', '/') : '', ic: t.category === '案件' ? 'pj' : 'task', run: function () { GNGo(t.done ? 'history' : t.category === '案件' ? 'projects' : 'tasks'); setTimeout(function () { GN.emit('gn:open', { kind: 'task', id: t.id, ids: [t.id] }); }, 50); } }); });
+      d.notes.forEach(function (n) { if (m(n.title) || m(n.body) || n.items.some(function (i) { return m(i.text); })) found.push({ g: 'ノート', n: n.title || '無題のノート', ic: 'note', run: function () { GNGo('notes'); setTimeout(function () { GN.emit('gn:pick-note', { id: n.id }); }, 50); } }); });
+      d.calendar_events.forEach(function (e) { if (m(e.title) || m(e.details)) found.push({ g: '予定', n: e.title || '（無題）', sub: e.start_at.slice(5, 10).replace('-', '/'), ic: 'ev', run: function () { GNGo('calendar'); setTimeout(function () { GN.emit('gn:open', { kind: 'event', id: e.id, ids: [e.id] }); }, 50); } }); });
+      (d.links || []).forEach(function (l) { if (m(l.title) || m(l.url) || m(l.group)) found.push({ g: 'リンク', n: l.title || l.url, sub: l.group, ic: 'link', run: function () { if (/^https?:\/\//i.test(l.url)) window.open(l.url, '_blank', 'noopener'); else { GNGo('links'); } } }); });
+      (d.ai || []).forEach(function (a) { if (m(a.title) || m(a.body) || m(a.kind)) found.push({ g: 'AIメモ', n: a.title || a.body.slice(0, 40) || '（無題）', sub: a.author + '　' + a.date.slice(5).replace('-', '/'), ic: 'note', run: function () { GNGo('ai'); } }); });
       var order = ['タスク', '案件', 'ノート', '予定', 'AIメモ', 'リンク', '完了したもの'];
       found.sort(function (a, b) { return order.indexOf(a.g) - order.indexOf(b.g); });
       out = found.slice(0, 30).concat(out);
@@ -5196,15 +5212,15 @@ var GNPhoto = (function () {
   }
   document.addEventListener('gn:change', render);
   document.addEventListener('gn:new', function () { GNAdd.open({ type: view === 'projects' ? '案件' : view === 'calendar' ? '予定' : 'タスク', date: view === 'calendar' ? calSel : '' }); });
-  document.addEventListener('gn:create-detail', function (e) { var k = e.detail.kind; if (k === '予定') { location.hash = 'calendar'; setTimeout(newEvent, 0); } else newTask(k); });
+  document.addEventListener('gn:create-detail', function (e) { var k = e.detail.kind; if (k === '予定') { GNGo('calendar'); setTimeout(newEvent, 0); } else newTask(k); });
   /* 全体検索から：新しく作る・ノートを選ぶ */
   document.addEventListener('gn:create', function (e) {
     var k = e.detail.kind;
     if (k === 'task') GNAdd.open({ type: 'タスク' });
     else if (k === 'project') GNAdd.open({ type: '案件' });
     else if (k === 'event') GNAdd.open({ type: '予定', date: GN.ymd(gnBizNow()) });
-    else if (k === 'note') { location.hash = 'notes'; setTimeout(function () { newNote('text'); }, 0); }
-    else if (k === 'link') { location.hash = 'links'; setTimeout(function () { linkForm(null); $('linkTitle').focus(); }, 0); }
+    else if (k === 'note') { GNGo('notes'); setTimeout(function () { newNote('text'); }, 0); }
+    else if (k === 'link') { GNGo('links'); setTimeout(function () { linkForm(null); $('linkTitle').focus(); }, 0); }
   });
   document.addEventListener('gn:pick-note', function (e) { noteSel = e.detail.id; noteEdId = null; renderNotes(); });
   /* キーボード：Ctrl/⌘＋K＝全体検索、N＝この画面で新規、/＝この画面の検索欄（入力中・ダイアログ表示中は使わない） */
@@ -5309,7 +5325,7 @@ var GNPhoto = (function () {
   $('qrClose').addEventListener('click', hideQr);
   document.addEventListener('gn:sync', function (e) { if (!e.detail.on) hideQr(); syncUi(e.detail); });
   window.addEventListener('hashchange', hideQr);
-  $('syncBtn').addEventListener('click', function () { var s = GNSheet.info(); if (s.state === 'choose' || s.state === 'error') location.hash = 'data'; if (s.state !== 'choose') GNSheet.syncNow(); });
+  $('syncBtn').addEventListener('click', function () { var s = GNSheet.info(); if (s.state === 'choose' || s.state === 'error') GNGo('data'); if (s.state !== 'choose') GNSheet.syncNow(); });
   $('sheetForm').addEventListener('submit', function (e) { e.preventDefault(); GNSheet.connect($('sheetUrl').value, $('sheetKey').value).then(function () { if (GNSheet.info().on) $('sheetKey').value = ''; }); });
 
   /* 別のタブで変わったら読み直す */
@@ -6409,7 +6425,7 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
   var ppId = null, clearAdd = false;
   function renderProject() {
     var id = window.GNProjectId, t = GN.find(id);
-    if (!t || t.category !== '案件') { location.hash = 'projects'; return; }
+    if (!t || t.category !== '案件') { GNGo('projects'); return; }
     var first = ppId !== id; ppId = id;
     var head = $('ppHead'); head.innerHTML = '';
     head.appendChild(el('span', 'pp-kind', '案件'));
@@ -6471,7 +6487,7 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
   document.querySelector('.pp-panel').addEventListener('click', function () { if (ppId) GN.emit('gn:open', { kind: 'task', id: ppId, ids: [] }); });
   document.addEventListener('dblclick', function (e) {
     var c = e.target.closest && e.target.closest('.u255-cd[data-id], .pj-it[data-tid]'); if (!c) return;
-    var id = c.dataset.id || c.dataset.tid, t = GN.find(id); if (t && t.category === '案件') location.hash = 'project/' + encodeURIComponent(id);
+    var id = c.dataset.id || c.dataset.tid, t = GN.find(id); if (t && t.category === '案件') GNGo('project/' + encodeURIComponent(id));
   });
 
   /* ===== F：Ctrl＋K で操作 ===== */
@@ -6498,7 +6514,7 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
         ['期限を外す', '', function () { moveTo(t.id, ''); }]
       ];
       if (pj) GN.PROGRESS.forEach(function (p) { if (p !== t.progress) acts.push(['進捗を「' + p + '」にする', '', function () { var s = GN.snapshot(); GN.updateTask(t.id, { progress: p }); toast('進捗を「' + p + '」にしました', s); }]); });
-      if (pj && view() !== 'project') acts.push(['案件のページを開く', '', function () { location.hash = 'project/' + encodeURIComponent(t.id); }]);
+      if (pj && view() !== 'project') acts.push(['案件のページを開く', '', function () { GNGo('project/' + encodeURIComponent(t.id)); }]);
       acts.push(['詳細パネルで開く', '', function () { GN.emit('gn:open', { kind: 'task', id: t.id, ids: [] }); }]);
       acts.forEach(function (a) { if (m(a[0]) || m(t.text)) out.push({ g: g, n: a[0], key: a[1], ic: 'act', run: a[2] }); });
     }
@@ -6508,7 +6524,7 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
       ['画面の色を時間で切り替える（自動）', function () { GNTheme.set('auto'); toast('19 時から朝 7 時まで黒い画面にします'); }],
       [dense ? '表示を標準に戻す' : '表示を詰める', function () { GNSetDensity.select(dense ? 'normal' : 'dense'); }],
       ['文字を大きくする', function () { GNSetZoom.select('lg'); }], ['文字を標準に戻す', function () { GNSetZoom.select('md'); }], ['文字を小さくする', function () { GNSetZoom.select('sm'); }],
-      ['今すぐ同期する', function () { if (GNSheet.info().on) GNSheet.syncNow(); else { location.hash = 'data'; toast('スプレッドシートにまだつないでいません'); } }],
+      ['今すぐ同期する', function () { if (GNSheet.info().on) GNSheet.syncNow(); else { GNGo('data'); toast('スプレッドシートにまだつないでいません'); } }],
       ['期限切れをすべて今日にする', function () {
         var l = GN.data().tasks.filter(GN.isOver);
         if (!l.length) { toast('期限切れはありません'); return; }
@@ -7894,7 +7910,7 @@ html[data-theme="dark"] .wx-sky.is-on{opacity:.9}
   if (acts) {
     temp = document.createElement('button'); temp.type = 'button'; temp.className = 'wx-temp'; temp.dataset.tip = 'wx';
     topRow.insertBefore(temp, acts);
-    temp.addEventListener('click', function () { location.hash = 'data'; setTimeout(function () { if (set) set.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 350); });
+    temp.addEventListener('click', function () { GNGo('data'); setTimeout(function () { if (set) set.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 350); });
   }
   if (window.GNTip) GNTip.add('wx', function () {
     var c = conf(), w = get(LAST); if (!w || w.temp == null) return '';
@@ -8186,7 +8202,7 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
     var t = GN.addTask('案件', { text: name, priority: f('priority').value, due: f('due').value, line_code: norm(f('line_code').value), machine_number: norm(f('machine_number').value), request_no: norm(f('request_no').value), accept_no: norm(f('accept_no').value), memo: f('memo').value.trim() });
     close();
     GN.emit('gn:toast', { msg: '「' + name + '」を案件に追加しました', undo: function () { GN.restore(s); } });
-    if (location.hash.slice(1) !== 'projects') location.hash = 'projects';
+    if (location.hash.slice(1) !== 'projects') GNGo('projects');
     setTimeout(function () { GN.emit('gn:open', { kind: 'task', id: t.id, ids: [] }); }, 120);
   });
   document.getElementById('irNo').addEventListener('click', close);
@@ -8315,7 +8331,7 @@ html:not(.gn-rm) .ir:not([hidden]) .ir-pal{animation:ir-in .32s cubic-bezier(.34
     });
     closeList();
     GN.emit('gn:toast', { msg: pick.length + ' 件を案件に追加しました。ラインや機番は、依頼票を開いてもう一度押すと入ります', undo: function () { GN.restore(s); } });
-    if (location.hash.slice(1) !== 'projects') location.hash = 'projects';
+    if (location.hash.slice(1) !== 'projects') GNGo('projects');
   });
 
   /* # の後ろに届いた依頼票の中身を受け取る（受け取ったら # はすぐ消す） */
