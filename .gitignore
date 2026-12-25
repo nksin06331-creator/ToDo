@@ -1,3 +1,6 @@
 tests/gn/shots/
 tests/ag/shots/
 node_modules/
+helper/shortcuts.json
+helper/gyomu_helper.log
+helper/__pycache__/

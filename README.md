@@ -240,6 +240,25 @@ AI（Claude Duet・Claude・Muse）専用の書き込み場所です。スプレ
 
 作り方：`index.html` と `v2/index.html` は `tools/build.py` が `src/base.html`（画面とデータ）・`src/layer.html`（操作）・`src/motion.html`（見て分かる動き）から作ります。`src/` を直したら `python3 tools/build.py` を実行し直します。
 
+## ショートカット集（PC のプログラムとフォルダー）
+
+業務ノートから、自分の PC に登録したプログラム（Python など）を動かしたり、フォルダーをエクスプローラーで開いたりします。ブラウザだけでは PC のプログラムを動かせないので、PC に小さな手伝い役 `helper/gyomu_helper.pyw` を置いて、業務ノートからはその手伝い役に頼みます。
+
+1. `helper/gyomu_helper.pyw` を PC の好きなフォルダーに保存して、ダブルクリックで動かす（Python の標準の部品だけで動きます）。PC を起動したときに自動で動かすなら、ショートカットを `shell:startup` に入れる
+2. 同じフォルダーにできる `shortcuts.json` を開き、`"key"`（合言葉）を業務ノートの「ショートカット集」の設定に貼って「つなぐ」を押す
+3. `"shortcuts"` に、動かしたいものを書く。書き換えたら業務ノートで「読み直す」を押す
+
+```json
+{"id": "report", "name": "日報の集計", "kind": "python", "path": "C:/work/tools/report.py", "args": [], "cwd": "", "group": "自作プログラム", "memo": "", "hidden": false}
+{"id": "share", "name": "共有フォルダー", "kind": "folder", "path": "\\\\server\\share", "group": "フォルダー"}
+```
+
+- `kind`：`python`（Python で動かす）、`folder`（フォルダーを開く）、`program` / `file`（.exe・.bat・.xlsx などをそのまま開く）
+- `hidden: true` の Python は、黒い窓を出さずに動かす
+- `python` に Python の場所を書くと、その Python で動かす（空なら手伝い役を動かした Python）
+
+安全のための決まり：手伝い役は、この PC の中からの頼み（127.0.0.1）だけを受け付けます。動かすのは `shortcuts.json` に書いたものだけで、業務ノートからは「何番を動かして」としか頼めません。合言葉が違う頼みと、`"origins"` 以外のサイトからの頼みは断ります。`shortcuts.json` と合言葉は PC の中だけに置き、このリポジトリには入れません。手伝い役の無い端末（携帯など）では、前につないだときの一覧を出し、押すとパスをコピーします。
+
 ## データの形式
 
 Claude などの AI がデータを読み書きするときも、この形式を使います。書き換えたファイルは読み込み欄から読み込めます。知らない項目はそのまま残ります。

@@ -1,0 +1,226 @@
+# -*- coding: utf-8 -*-
+"""
+業務ノートの手伝い役（ショートカット集用）
+
+業務ノート（ブラウザ）から頼まれて、自分の PC で次のことをする小さなプログラムです。
+  ・登録した Python のプログラムや、ほかのプログラム・ファイルを開く
+  ・登録したフォルダーをエクスプローラーで開く
+
+安全のための決まり
+  ・受け付けるのは、この PC の中からの頼みだけ（127.0.0.1）。外のネットからは届かない
+  ・動かすのは、設定ファイル shortcuts.json に書いたものだけ。業務ノートからは「何番を動かして」としか頼めない
+  ・合言葉（shortcuts.json の "key"）が合わない頼みは断る
+  ・決めたサイト（"origins"）以外のページからの頼みは断る
+
+使い方は README の「ショートカット集」を見てください。Python の標準の部品だけで動きます（追加のインストールは不要）。
+"""
+import json
+import os
+import secrets
+import subprocess
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+VERSION = 1
+HERE = os.path.dirname(os.path.abspath(__file__))
+CONF = os.environ.get('GYOMU_HELPER_CONF') or os.path.join(HERE, 'shortcuts.json')
+LOG = os.path.join(os.path.dirname(CONF), 'gyomu_helper.log')
+
+SAMPLE = {
+    "key": "",
+    "port": 8765,
+    "origins": ["https://nksin06331-creator.github.io"],
+    "python": "",
+    "shortcuts": [
+        {"id": "docs", "name": "ドキュメント", "kind": "folder", "path": "~/Documents", "group": "フォルダー"},
+        {"id": "hello", "name": "見本：Python のプログラム", "kind": "python", "path": "C:/work/tools/hello.py", "args": [], "cwd": "", "group": "自作プログラム", "memo": "path を自分のプログラムの場所に書き換えて使う"}
+    ]
+}
+
+
+def log(msg):
+    try:
+        with open(LOG, 'a', encoding='utf-8') as f:
+            f.write(time.strftime('%Y-%m-%d %H:%M:%S') + ' ' + msg + '\n')
+    except OSError:
+        pass
+
+
+def load():
+    """設定を読む。無ければ見本を作り、合言葉を新しく作って書き込む"""
+    if not os.path.exists(CONF):
+        c = json.loads(json.dumps(SAMPLE))
+        c['key'] = secrets.token_hex(12)
+        with open(CONF, 'w', encoding='utf-8') as f:
+            json.dump(c, f, ensure_ascii=False, indent=2)
+        return c
+    with open(CONF, encoding='utf-8') as f:
+        c = json.load(f)
+    if not c.get('key'):
+        c['key'] = secrets.token_hex(12)
+        with open(CONF, 'w', encoding='utf-8') as f:
+            json.dump(c, f, ensure_ascii=False, indent=2)
+    return c
+
+
+def expand(p):
+    return os.path.normpath(os.path.expandvars(os.path.expanduser(p))) if p else p
+
+
+def open_path(p):
+    """フォルダーやファイルを、PC の決まったアプリで開く"""
+    if sys.platform.startswith('win'):
+        os.startfile(p)  # noqa: エクスプローラー・関連付けられたアプリで開く
+    elif sys.platform == 'darwin':
+        subprocess.Popen(['open', p])
+    else:
+        subprocess.Popen(['xdg-open', p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def run(sc, c):
+    kind = sc.get('kind', 'file')
+    path = expand(sc.get('path', ''))
+    if kind == 'builtin':
+        if sc.get('id') == '_config':
+            open_path(CONF)
+            return '設定ファイルを開きました'
+        raise ValueError('知らない組み込みのショートカットです')
+    if not path or not os.path.exists(path):
+        raise FileNotFoundError('見つかりません：' + (path or '（path が空）'))
+    if kind == 'folder':
+        if not os.path.isdir(path):
+            raise NotADirectoryError('フォルダーではありません：' + path)
+        open_path(path)
+        return 'フォルダーを開きました'
+    if kind == 'python':
+        py = expand(c.get('python') or '') or sys.executable
+        if py.lower().endswith('pythonw.exe') and not sc.get('hidden'):
+            alt = py[:-len('pythonw.exe')] + 'python.exe'
+            if os.path.exists(alt):
+                py = alt  # 画面に結果を出すプログラムのために、黒い窓ありで動かす
+        args = [py, path] + [str(a) for a in sc.get('args', [])]
+        cwd = expand(sc.get('cwd') or '') or os.path.dirname(path)
+        flags = 0
+        if sys.platform.startswith('win'):
+            flags = subprocess.CREATE_NO_WINDOW if sc.get('hidden') else subprocess.CREATE_NEW_CONSOLE
+        p = subprocess.Popen(args, cwd=cwd, creationflags=flags) if flags else subprocess.Popen(args, cwd=cwd)
+        return 'プログラムを動かしました（番号 %d）' % p.pid
+    # program / file：そのファイルを開く（.exe・.bat・.xlsx など）
+    if sc.get('args'):
+        p = subprocess.Popen([path] + [str(a) for a in sc['args']], cwd=os.path.dirname(path))
+        return '開きました（番号 %d）' % p.pid
+    open_path(path)
+    return '開きました'
+
+
+class H(BaseHTTPRequestHandler):
+    server_version = 'GyomuHelper/%d' % VERSION
+
+    def log_message(self, *a):
+        pass
+
+    def _origin_ok(self, c):
+        o = self.headers.get('Origin')
+        if o is None:
+            return None
+        return o if o in c.get('origins', []) else False
+
+    def _send(self, code, obj, c=None):
+        body = json.dumps(obj, ensure_ascii=False).encode('utf-8')
+        self.send_response(code)
+        o = self._origin_ok(c or {})
+        if o:
+            self.send_header('Access-Control-Allow-Origin', o)
+            self.send_header('Vary', 'Origin')
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        c = load()
+        o = self._origin_ok(c)
+        self.send_response(204 if o else 403)
+        if o:
+            self.send_header('Access-Control-Allow-Origin', o)
+            self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-GN-Key')
+            self.send_header('Access-Control-Allow-Private-Network', 'true')
+            self.send_header('Access-Control-Max-Age', '600')
+            self.send_header('Vary', 'Origin')
+        self.end_headers()
+
+    def _check(self):
+        try:
+            c = load()
+        except Exception as e:  # 設定ファイルの書き間違い
+            self._send(500, {'ok': False, 'error': 'config', 'msg': '設定ファイルを読めません：%s' % e})
+            return None
+        if self._origin_ok(c) is False:
+            self._send(403, {'ok': False, 'error': 'origin', 'msg': 'このページからの頼みは受け付けません'}, c)
+            return None
+        if self.headers.get('X-GN-Key', '') != c.get('key'):
+            self._send(401, {'ok': False, 'error': 'key', 'msg': '合言葉が違います'}, c)
+            return None
+        return c
+
+    def do_GET(self):
+        if self.path.split('?')[0] == '/ping':
+            c = load()
+            if self._origin_ok(c) is False:
+                return self._send(403, {'ok': False, 'error': 'origin'}, c)
+            return self._send(200, {'ok': True, 'app': 'gyomu-helper', 'version': VERSION}, c)
+        if self.path.split('?')[0] != '/list':
+            return self._send(404, {'ok': False, 'error': 'not found'})
+        c = self._check()
+        if not c:
+            return
+        out = []
+        for sc in c.get('shortcuts', []):
+            path = expand(sc.get('path', ''))
+            out.append({'id': str(sc.get('id', '')), 'name': sc.get('name') or sc.get('id'), 'kind': sc.get('kind', 'file'), 'group': sc.get('group', ''),
+                        'memo': sc.get('memo', ''), 'path': path, 'exists': bool(path) and os.path.exists(path)})
+        out.append({'id': '_config', 'name': '設定ファイル（shortcuts.json）を開く', 'kind': 'builtin', 'group': '手伝い役', 'memo': '書き換えたら、業務ノートで「読み直す」を押す', 'path': CONF, 'exists': True})
+        self._send(200, {'ok': True, 'version': VERSION, 'shortcuts': out}, c)
+
+    def do_POST(self):
+        if self.path.split('?')[0] != '/run':
+            return self._send(404, {'ok': False, 'error': 'not found'})
+        c = self._check()
+        if not c:
+            return
+        try:
+            n = int(self.headers.get('Content-Length') or 0)
+            req = json.loads(self.rfile.read(min(n, 4096)).decode('utf-8') or '{}')
+        except Exception:
+            return self._send(400, {'ok': False, 'error': 'bad request'}, c)
+        sid = str(req.get('id', ''))
+        sc = {'id': '_config', 'kind': 'builtin'} if sid == '_config' else next((s for s in c.get('shortcuts', []) if str(s.get('id')) == sid), None)
+        if not sc:
+            return self._send(404, {'ok': False, 'error': 'unknown', 'msg': '登録されていないショートカットです'}, c)
+        try:
+            msg = run(sc, c)
+            log('run %s ok' % sid)
+            self._send(200, {'ok': True, 'msg': msg}, c)
+        except Exception as e:
+            log('run %s error %s' % (sid, e))
+            self._send(200, {'ok': False, 'error': 'run', 'msg': str(e)}, c)
+
+
+def main():
+    c = load()
+    port = int(os.environ.get('GYOMU_HELPER_PORT') or c.get('port') or 8765)
+    try:
+        srv = ThreadingHTTPServer(('127.0.0.1', port), H)
+    except OSError as e:
+        log('start failed %s' % e)  # もう動いている（2 つ目は起動しない）
+        return
+    log('start port %d' % port)
+    srv.serve_forever()
+
+
+if __name__ == '__main__':
+    main()

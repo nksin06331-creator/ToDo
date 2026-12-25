@@ -1,0 +1,169 @@
+<style>
+  /* ショートカット集：PC の手伝い役（helper/gyomu_helper.pyw）に頼んで、登録したプログラムを動かし、フォルダーを開く。見た目はリンク集のカード（.lk）を使う */
+  .sc-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .sc-bar .search{flex:1;min-width:200px}
+  .sc-st{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--text-sub)}
+  .sc-st i{width:8px;height:8px;border-radius:50%;background:var(--text-muted)}
+  .sc-st.is-on i{background:var(--ok,#2E9E5B)}
+  .sc-st.is-off i{background:var(--ng,#D94B4B)}
+  .sc-grp{margin:0 0 8px;font-size:14px;font-weight:500;color:var(--text-sub)}
+  .sc-sec{margin-bottom:24px}
+  .lk.sc-it .go{gap:2px}
+  .lk.sc-it .go b{display:flex;align-items:center;gap:8px}
+  .lk.sc-it .go b svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--text-sub)}
+  .lk.sc-it .res{font-size:12px}
+  .lk.sc-it .res.is-ok{color:var(--ok,#2E9E5B)} .lk.sc-it .res.is-ng{color:var(--ng,#D94B4B)}
+  .lk.sc-it.is-miss .go b{color:var(--text-muted)}
+  .lk.sc-it.is-busy{opacity:.6;pointer-events:none}
+  .lk.sc-it.is-hit{animation:sc-hit .5s var(--spring,cubic-bezier(.34,1.56,.64,1))}
+  @keyframes sc-hit{40%{transform:scale(.97)}100%{transform:none}}
+  .sc-set{border:1px solid var(--inner-edge);border-radius:12px;background:var(--glass);padding:16px;margin-bottom:24px}
+  .sc-set h3{margin:0 0 8px;font-size:16px;font-weight:500}
+  .sc-set ol{margin:0 0 12px;padding-left:20px;line-height:1.6;font-size:14px}
+  .sc-set ol li{margin-bottom:4px}
+  .sc-set code{font-size:12px;padding:0 4px;border-radius:4px;background:var(--inner)}
+  .sc-set .row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:8px;align-items:center}
+  .sc-set .row small{color:var(--text-sub)}
+  .sc-msg{font-size:14px;color:var(--text-sub);margin:0 0 16px;line-height:1.6}
+  @media (max-width:767px){ .sc-set .row{grid-template-columns:minmax(0,1fr)} }
+  @media (prefers-reduced-motion:reduce){ .lk.sc-it.is-hit{animation:none} }
+</style>
+<script>
+/* ショートカット集の画面 */
+(function () {
+  var box = document.getElementById('scBox'); if (!box) return;
+  var KEY = 'gyomu-note.helper', CACHE = 'gyomu-note.helper-list', RUNS = 'gyomu-note.helper-runs';
+  var HELPER_URL = 'https://raw.githubusercontent.com/nksin06331-creator/ToDo/main/helper/gyomu_helper.pyw';
+  function get(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
+  function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function conf() { var c = get(KEY, {}); c.port = +c.port || 8765; c.key = c.key || ''; return c; }
+  function base() { return 'http://127.0.0.1:' + conf().port; }
+  function toast(m, fail) { document.dispatchEvent(new CustomEvent('gn:toast', { detail: { msg: m, fail: !!fail } })); }
+  function el(t, c, s) { var e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; }
+  var ICON = {
+    folder: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg>',
+    python: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 5 2 8l3 3M11 5l3 3-3 3M9.5 3.5l-3 9"/></svg>',
+    builtin: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2"/><path d="M8 2v2M8 12v2M2 8h2M12 8h2M3.8 3.8l1.4 1.4M10.8 10.8l1.4 1.4M3.8 12.2l1.4-1.4M10.8 5.2l1.4-1.4"/></svg>',
+    file: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"/><path d="M9 2v3h3"/></svg>'
+  };
+  var KIND = { folder: 'フォルダー', python: 'Python', program: 'プログラム', file: 'ファイル', builtin: '手伝い役' };
+
+  var state = 'idle', list = get(CACHE, []), q = '', err = '';
+  function req(path, opt) {
+    var c = conf(), ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var t = ctl && setTimeout(function () { ctl.abort(); }, 4000);
+    opt = opt || {}; opt.headers = Object.assign({ 'X-GN-Key': c.key }, opt.headers || {}); if (ctl) opt.signal = ctl.signal;
+    return fetch(base() + path, opt).then(function (r) { if (t) clearTimeout(t); return r.json().then(function (j) { j.status = r.status; return j; }); });
+  }
+  function connect() {
+    if (!conf().key) { state = 'setup'; render(); return; }
+    state = 'busy'; render();
+    req('/list').then(function (j) {
+      if (j.ok) { list = j.shortcuts || []; put(CACHE, list); state = 'on'; err = ''; }
+      else { state = 'off'; err = j.msg || '手伝い役に断られました'; }
+      render();
+    }).catch(function () { state = 'off'; err = '手伝い役につながりません。この PC で手伝い役が動いているか確かめてください（携帯など、手伝い役の無い端末ではパスのコピーだけ使えます）'; render(); });
+  }
+  function run(sc, card) {
+    if (state !== 'on') { copy(sc.path); return; }
+    card.classList.add('is-busy');
+    req('/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sc.id }) }).then(function (j) {
+      var runs = get(RUNS, {}); runs[sc.id] = { at: new Date().toISOString(), ok: !!j.ok, msg: j.msg || '' }; put(RUNS, runs);
+      toast((j.ok ? '' : 'できませんでした：') + sc.name + (j.msg ? '（' + j.msg + '）' : ''), !j.ok);
+      render(sc.id);
+    }).catch(function () { card.classList.remove('is-busy'); state = 'off'; err = '手伝い役につながりません'; toast('手伝い役につながりません', true); render(); });
+  }
+  function copy(p) {
+    if (!p) return;
+    (navigator.clipboard ? navigator.clipboard.writeText(p) : Promise.reject()).then(function () { toast('パスをコピーしました：' + p); }, function () { window.prompt('このパスをコピーしてください', p); });
+  }
+  function ago(iso) {
+    var d = new Date(iso), m = Math.round((Date.now() - d) / 60000);
+    if (m < 1) return 'たった今'; if (m < 60) return m + ' 分前'; if (m < 1440) return Math.round(m / 60) + ' 時間前';
+    return (d.getMonth() + 1) + '/' + d.getDate();
+  }
+
+  function setupBox(open) {
+    var c = conf(), s = el('details', 'sc-set'); if (open) s.open = true;
+    s.appendChild(el('summary', '', c.key ? '手伝い役の設定' : '最初の設定（PC で 1 回だけ）'));
+    var ol = el('ol');
+    ol.innerHTML = '<li>手伝い役 <a href="' + HELPER_URL + '" target="_blank" rel="noopener">gyomu_helper.pyw</a> を開いて「名前を付けて保存」し、PC の好きなフォルダーに置く（例：<code>ドキュメント\\業務ノート</code>）</li>'
+      + '<li>そのファイルをダブルクリックして動かす。同じフォルダーに <code>shortcuts.json</code>（設定ファイル）ができる。PC を起動したときに自動で動かすなら、ショートカットを <code>shell:startup</code> に入れる</li>'
+      + '<li><code>shortcuts.json</code> をメモ帳で開き、<code>"key"</code> の合言葉を下に貼る。<code>"shortcuts"</code> に動かしたいプログラムや開きたいフォルダーを書く</li>'
+      + '<li>「つなぐ」を押す。ブラウザに「ローカルのネットワークへのアクセス」を聞かれたら許可する</li>';
+    s.appendChild(ol);
+    var f = el('form', 'row'); f.id = 'scForm';
+    f.innerHTML = '<small>合言葉</small><input class="field" id="scKey" autocomplete="off" spellcheck="false" placeholder="shortcuts.json の key"><span></span>'
+      + '<small>番号（ポート）</small><input class="field" id="scPort" inputmode="numeric" placeholder="8765"><button class="btn btn-main" type="submit">つなぐ</button>';
+    s.appendChild(f);
+    f.querySelector('#scKey').value = c.key; f.querySelector('#scPort').value = c.port;
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var k = f.querySelector('#scKey').value.trim(), p = +f.querySelector('#scPort').value || 8765;
+      if (!k) { toast('合言葉を入れてください', true); return; }
+      put(KEY, { key: k, port: p }); connect();
+    });
+    return s;
+  }
+
+  function render(hit) {
+    box.innerHTML = '';
+    var bar = el('div', 'sc-bar');
+    var srch = el('label', 'search'); srch.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>';
+    var qi = el('input', 'field'); qi.type = 'search'; qi.id = 'scQ'; qi.placeholder = 'ショートカットを検索'; qi.setAttribute('aria-label', 'ショートカットを検索'); qi.value = q;
+    qi.addEventListener('input', function () { q = qi.value; draw(); });
+    srch.appendChild(qi); bar.appendChild(srch);
+    var st = el('span', 'sc-st' + (state === 'on' ? ' is-on' : state === 'off' ? ' is-off' : ''));
+    st.id = 'scState'; st.innerHTML = '<i aria-hidden="true"></i>';
+    st.appendChild(document.createTextNode(state === 'on' ? '手伝い役につながっています' : state === 'off' ? 'つながっていません' : state === 'busy' ? 'つないでいます…' : '未設定'));
+    bar.appendChild(st);
+    var rb = el('button', 'btn', state === 'on' ? '読み直す' : 'もう一度つなぐ'); rb.type = 'button'; rb.id = 'scReload'; rb.hidden = !conf().key;
+    rb.addEventListener('click', connect); bar.appendChild(rb);
+    box.appendChild(bar);
+    if (state === 'off' && err) box.appendChild(el('p', 'sc-msg', err));
+    if (state === 'setup' || state === 'idle' && !conf().key) box.appendChild(setupBox(true));
+    var listBox = el('div'); listBox.id = 'scList'; box.appendChild(listBox);
+    function draw() {
+      listBox.innerHTML = '';
+      var runs = get(RUNS, {}), words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      var items = list.filter(function (s) { var t = (s.name + ' ' + s.group + ' ' + s.path + ' ' + (s.memo || '')).toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); });
+      if (!list.length) { if (conf().key && state !== 'busy') listBox.appendChild(el('p', 'sc-msg', state === 'on' ? 'まだ登録がありません。shortcuts.json の "shortcuts" に書いて「読み直す」を押してください' : '前につないだときの一覧はありません')); return; }
+      if (!items.length) { listBox.appendChild(el('p', 'sc-msg', '「' + q + '」に合うショートカットはありません')); return; }
+      var groups = {}, order = [];
+      items.forEach(function (s) { var g = s.group || 'そのほか'; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(s); });
+      order.forEach(function (g) {
+        var sec = el('section', 'sc-sec'); sec.appendChild(el('h3', 'sc-grp', g));
+        var grid = el('div', 'lk-grid');
+        groups[g].forEach(function (s) {
+          var card = el('div', 'lk sc-it' + (s.exists === false ? ' is-miss' : '') + (hit === s.id ? ' is-hit' : '')); card.dataset.id = s.id;
+          var go = el('button', 'go'); go.type = 'button';
+          var b = el('b'); b.innerHTML = ICON[s.kind] || ICON.file; b.appendChild(document.createTextNode(s.name)); go.appendChild(b);
+          var r = runs[s.id];
+          var sub = el('small', '', s.exists === false ? '見つかりません：' + s.path : (KIND[s.kind] || 'ファイル') + '　' + (s.memo || s.path));
+          go.appendChild(sub);
+          if (r) go.appendChild(el('small', 'res ' + (r.ok ? 'is-ok' : 'is-ng'), (r.ok ? '最後に動かした：' : '失敗：') + ago(r.at) + (r.ok ? '' : '　' + r.msg)));
+          go.title = state === 'on' ? (s.kind === 'folder' ? 'フォルダーを開く' : '動かす') + '：' + s.path : 'パスをコピー：' + s.path;
+          go.setAttribute('aria-label', s.name + '、' + (state === 'on' ? (s.kind === 'folder' ? 'フォルダーを開く' : '動かす') : 'パスをコピー'));
+          go.addEventListener('click', function () { run(s, card); });
+          var ops = el('div', 'ops'), cp = el('button'); cp.type = 'button'; cp.title = 'パスをコピー'; cp.setAttribute('aria-label', s.name + 'のパスをコピー');
+          cp.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H10"/></svg>';
+          cp.addEventListener('click', function () { copy(s.path); });
+          ops.appendChild(cp); card.appendChild(go); card.appendChild(ops); grid.appendChild(card);
+        });
+        sec.appendChild(grid); listBox.appendChild(sec);
+      });
+    }
+    draw();
+    if (conf().key && state !== 'setup') box.appendChild(setupBox(false));
+  }
+
+  var started = false;
+  document.addEventListener('gn:view', function (e) {
+    if (!e.detail || e.detail.view !== 'sc') return;
+    if (!started || state !== 'on') { started = true; connect(); }
+  });
+  render();
+  if (location.hash === '#sc') { started = true; connect(); } /* いきなりこの画面で開いたとき */
+  window.GNShortcut = { connect: connect, state: function () { return state; } };
+})();
+</script>

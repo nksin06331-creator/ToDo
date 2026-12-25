@@ -9,7 +9,7 @@ OUT=$(mktemp -d)
 TESTS="gn/test gn/v2run-test gn/qa-test gn/fill-test gn/v2-test gn/motion-test gn/motion-rm gn/tip2-test
   gn/find-test gn/color-test gn/link-sync-test gn/sheet-test gn/gcal-test
   ag/ag ag/aw-test ag/mv ag/soft-test ag/pick-test ag/wx-geo ag/ai2-test ag/ai3-test ag/ai4-test ag/view-test ag/del-check
-  ag/irai-test ag/irai-list-test ag/irai-paste-test ag/dd-time-test ag/ai-pin-test ag/ai-mind-test ag/lv-test ag/lv-tap-test ag/link-test ag/ai-read-test ag/fix1221-test ag/ask-test ag/cal-phone-test ag/done-test ag/ai-live-test ag/shift-test ag/work-test ag/nav-test"
+  ag/irai-test ag/irai-list-test ag/irai-paste-test ag/dd-time-test ag/ai-pin-test ag/ai-mind-test ag/lv-test ag/lv-tap-test ag/link-test ag/ai-read-test ag/fix1221-test ag/ask-test ag/cal-phone-test ag/done-test ag/ai-live-test ag/shift-test ag/work-test ag/nav-test ag/sc-test"
 # 時間の待ち合わせに敏感な 2 本は、ほかと同時に流すと落ちることがあるので、最後に 1 本ずつ流す
 SERIAL="gn/photo-test gn/ai-test ag/wx-test"
 one() { timeout 400 node "$1.js" > "$2/$(echo "$1" | tr / _).txt" 2>&1; }
