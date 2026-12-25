@@ -12,7 +12,8 @@ const imgs = [0, 1, 2].map(i => __dirname + '/ph' + i + '.jpg');
     const ctx = await b.newContext({ viewport: { width: w || 1280, height: 860 } });
     await ctx.route(EXEC, r => r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, body: gas.post(r.request().postData()) }));
     const p = await ctx.newPage(); p.on('pageerror', e => log.push('PAGEERROR ' + e.message));
-    await p.addInitScript(v => { if (!sessionStorage.getItem('s')) { if (v) localStorage.setItem('gyomu-note.v1', v); sessionStorage.setItem('s', 1); } }, sd);
+    /* 準備は最初に 1 回だけ、空のページで入れる（再読み込みのたびに確かめる方法だと、入れ直して中身が戻ることがあった） */
+    await p.goto(PAGE.replace(/index\.html$/, 'tests/ag/blank.html')); if (sd) await p.evaluate(v => localStorage.setItem('gyomu-note.v1', v), sd);
     await p.goto(PAGE + '#data'); await p.waitForTimeout(300);
     if (connect) { await p.fill('#sheetUrl', EXEC); await p.fill('#sheetKey', gas.props.KEY); await p.click('#sheetConnect'); await p.waitForTimeout(800); }
     return p;

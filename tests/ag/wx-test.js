@@ -10,7 +10,9 @@ const shots = process.argv[2] === 'shots';
     p.code = opt.code; p.calls = 0; p.blocked = !!opt.blocked;
     await ctx.route('https://api.open-meteo.com/**', r => { p.calls++; if (p.blocked) return r.abort(); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ current: { weather_code: p.code, is_day: p.day === false ? 0 : 1, temperature_2m: 11.6 }, daily: { temperature_2m_max: [15.2], temperature_2m_min: [3.7] } }) }); });
     await ctx.route('https://geocoding-api.open-meteo.com/**', r => { if (p.blocked) return r.abort(); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ results: [{ name: '見本市', latitude: 35.08, longitude: 137.15, admin1: '見本県', country: '日本' }, { name: '見本町', latitude: 34.1, longitude: 135.2, admin1: '別の県', country: '日本' }] }) }); });
-    await p.addInitScript(([s, o]) => { if (!localStorage.getItem('x-seeded')) { localStorage.clear(); localStorage.setItem('x-seeded', '1'); localStorage.setItem('gyomu-note.v1', JSON.stringify(s)); localStorage.setItem('gyomu-note.motion', 'on'); if (o.theme) localStorage.setItem('gyomu-note.theme', o.theme); if (o.place) localStorage.setItem('gyomu-note.weather', JSON.stringify({ on: true, lat: 35.08, lon: 137.15, name: '見本市' })); } }, [seed, opt]);
+    /* 準備は最初に 1 回だけ、空のページで入れる（毎回の読み込みで確かめる方法だと、再読み込みの瞬間に入れ直して設定が消えることがあった） */
+    await p.goto('file://' + ROOT + '/tests/ag/blank.html');
+    await p.evaluate(([s, o]) => { { localStorage.clear(); localStorage.setItem('x-seeded', '1'); localStorage.setItem('gyomu-note.v1', JSON.stringify(s)); localStorage.setItem('gyomu-note.motion', 'on'); if (o.theme) localStorage.setItem('gyomu-note.theme', o.theme); if (o.place) localStorage.setItem('gyomu-note.weather', JSON.stringify({ on: true, lat: 35.08, lon: 137.15, name: '見本市' })); } }, [seed, opt]);
     await p.goto('file://' + ROOT + '/index.html#today'); await p.waitForTimeout(1200);
     return p;
   }
