@@ -3471,8 +3471,9 @@ var GN = (function () {
     data.routines.forEach(function (r) { r.checked = false; if (String(r.updated_at || '') < at) r.updated_at = at; });
   }
   function rollDaily() {
-    var t = ymd(new Date()), prev = data.last_open_date || t;
+    var t = ymd(window.gnBizNow ? gnBizNow() : new Date()), prev = data.last_open_date || t;
     if (prev === t) return false;
+    if (prev > t) { data.last_open_date = t; return false; } /* 夜勤の区別を入れた直後などで日付が戻ったときは、リセットしない */
     if (!data.daily_history[prev]) data.daily_history[prev] = stat();
     uncheckAll(t + 'T00:00:00');
     data.last_open_date = t; return true;
@@ -6250,10 +6251,19 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
   }
   function renderLine() {
     if (!box || box.closest('[hidden]')) return;
-    var now = new Date(), k = GN.ymd(now), nowM = now.getHours() * 60 + now.getMinutes(), r = dayItems(k);
-    var lo = 6 * 60, hi = 22 * 60;
+    var now = new Date(), biz = window.gnBizNow ? gnBizNow() : now, k = GN.ymd(biz), nowM = now.getHours() * 60 + now.getMinutes(), r = dayItems(k);
+    var sc0 = window.GNShift ? GNShift.conf() : { on: false }, night = sc0.on && GNShift.isNight(biz), cut = 0;
+    if (night) {
+      /* 夜勤の日：次の日の夜勤の終わりまでを、24 時より後（25:00 など）として同じ線に並べる */
+      var cp = sc0.cut.split(':'); cut = +cp[0] * 60 + +cp[1];
+      var nk = GN.ymd(new Date(biz.getFullYear(), biz.getMonth(), biz.getDate() + 1)), r2 = dayItems(nk);
+      r2.items.forEach(function (it) { if (it.a < cut) { it.a += 1440; it.b += 1440; it.next = nk; r.items.push(it); } });
+      r.items.sort(function (x, y) { return x.a - y.a || y.b - x.b; });
+      if (k !== GN.ymd(now)) nowM += 1440;
+    }
+    var lo = night ? 18 * 60 : 6 * 60, hi = night ? 1440 + cut : 22 * 60, maxM = night ? 1440 + cut : 1440;
     r.items.forEach(function (it) { lo = Math.min(lo, it.a); hi = Math.max(hi, it.b); });
-    lo = Math.max(0, Math.floor(Math.min(lo, nowM - 60) / 60) * 60); hi = Math.min(1440, Math.ceil(Math.max(hi, nowM + 120) / 60) * 60);
+    lo = Math.max(0, Math.floor(Math.min(lo, nowM - 60) / 60) * 60); hi = Math.min(maxM, Math.ceil(Math.max(hi, nowM + 120) / 60) * 60);
     var span = hi - lo, hours = span / 60, pct = function (m) { return ((m - lo) / span * 100).toFixed(3) + '%'; };
     /* 帯は最低 96px（名前を読めるように）。見た目の長さで段を分け、重ならないように積む */
     var narrow0 = matchMedia('(max-width:767px)').matches, wpx = narrow0 ? hours * 56 : Math.max(320, box.clientWidth - 48), minM = 100 / (wpx / span);
@@ -6261,7 +6271,7 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
     r.lanes = Math.max(1, lanesEnd.length);
     var keepScroll = box.querySelector('.tl-sc') ? box.querySelector('.tl-sc').scrollLeft : null;
     box.innerHTML = '';
-    var h = el('div', 'tl-h'); h.appendChild(el('h2', '', '今日の時間軸'));
+    var h = el('div', 'tl-h'); h.appendChild(el('h2', '', night ? '今日の時間軸（夜勤）' : '今日の時間軸'));
     h.appendChild(el('small', '', r.items.length ? '時刻つき ' + r.items.length + '件' : ''));
     if (r.overlaps.length) { var o = el('span', 'tl-ov'); o.innerHTML = '<i aria-hidden="true"></i>'; o.appendChild(document.createTextNode('重なり ' + r.overlaps.length + ' か所')); h.appendChild(o); }
     box.appendChild(h);
@@ -6273,7 +6283,7 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
     var sc = el('div', 'tl-sc'), tl = el('div', 'timeline'), ticks = el('div', 'ticks'), lanes = el('div', 'lanes');
     var narrow = matchMedia('(max-width:767px)').matches;
     tl.style.minWidth = narrow ? (hours * 56) + 'px' : '100%';
-    for (var m = lo; m < hi; m += 60) { var tk = el('span', '', pad(m / 60) + ':00'); tk.style.left = pct(m); if (!narrow && hours > 18 && (m / 60) % 2) tk.style.visibility = 'hidden'; ticks.appendChild(tk); }
+    for (var m = lo; m < hi; m += 60) { var tk = el('span', '', pad((m / 60) % 24) + ':00'); tk.style.left = pct(m); if (!narrow && hours > 18 && (m / 60) % 2) tk.style.visibility = 'hidden'; ticks.appendChild(tk); }
     lanes.style.height = (r.items.length ? r.lanes * 48 + 4 : 24) + 'px';
     lanes.style.setProperty('--hw', (100 / hours).toFixed(4) + '%'); lanes.style.backgroundSize = (100 / hours).toFixed(4) + '% 100%';
     r.overlaps.forEach(function (v) { var x = el('div', 'overlap'); x.style.left = pct(v[0]); x.style.width = ((v[1] - v[0]) / span * 100).toFixed(3) + '%'; lanes.appendChild(x); });
@@ -6295,8 +6305,9 @@ html:not(.gn-rm) .boot.is-out{opacity:0;transition:opacity .35s var(--ux-ease)}h
     lanes.title = '空いている時間を押すと、その時刻で予定を追加します';
     lanes.addEventListener('click', function (e) {
       if (e.target !== lanes) return;
-      var rc = lanes.getBoundingClientRect(), mm = Math.round((lo + (e.clientX - rc.left) / rc.width * span) / 15) * 15; mm = Math.max(0, Math.min(1425, mm));
-      GNAdd.open({ type: '予定', date: k, time: pad(Math.floor(mm / 60)) + ':' + pad(mm % 60) });
+      var rc = lanes.getBoundingClientRect(), mm = Math.round((lo + (e.clientX - rc.left) / rc.width * span) / 15) * 15; mm = Math.max(0, Math.min(maxM - 15, mm));
+      var dk = k; if (mm >= 1440) { mm -= 1440; dk = GN.ymd(new Date(biz.getFullYear(), biz.getMonth(), biz.getDate() + 1)); }
+      GNAdd.open({ type: '予定', date: dk, time: pad(Math.floor(mm / 60)) + ':' + pad(mm % 60) });
     });
     tl.appendChild(ticks); tl.appendChild(lanes); sc.appendChild(tl); box.appendChild(sc);
     if (!r.items.length) box.appendChild(el('p', 'tl-empty', '時刻つきの予定はありません。線の上を押すと、その時刻で追加できます'));
