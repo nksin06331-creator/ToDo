@@ -24,7 +24,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = 2  # 2：業務ノートの画面から追加・削除できる
+VERSION = 3  # 2：画面から追加・削除　3：PC を起動したときに自動で動かす
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONF = os.environ.get('GYOMU_HELPER_CONF') or os.path.join(HERE, 'shortcuts.json')
 LOG = os.path.join(os.path.dirname(CONF), 'gyomu_helper.log')
@@ -75,6 +75,39 @@ def save(c):
 
 
 KINDS = ('python', 'folder', 'file', 'program')
+
+
+def startup_dir():
+    """Windows の「スタートアップ」フォルダー（ここに置いたものは、PC にサインインしたときに動く）"""
+    d = os.environ.get('GYOMU_HELPER_STARTUP')  # テスト用
+    if d:
+        return d
+    if sys.platform.startswith('win') and os.environ.get('APPDATA'):
+        return os.path.join(os.environ['APPDATA'], 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup')
+    return None
+
+
+def startup_file():
+    d = startup_dir()
+    return os.path.join(d, 'gyomu_helper_start.pyw') if d else None
+
+
+def autostart_on():
+    f = startup_file()
+    return bool(f and os.path.exists(f))
+
+
+def set_autostart(on):
+    f = startup_file()
+    if not f:
+        raise OSError('この PC では自動で動かす設定ができません（Windows だけ）')
+    if on:
+        me = os.path.abspath(__file__)
+        with open(f, 'w', encoding='utf-8') as w:
+            w.write('# 業務ノートの手伝い役を、PC を起動したときに動かす（業務ノートの「ショートカット集」で作りました。消すと自動では動かなくなります）\n'
+                    'import runpy\nrunpy.run_path(%r, run_name="__main__")\n' % me)
+    elif os.path.exists(f):
+        os.remove(f)
 
 
 def clean(req, old=None):
@@ -219,11 +252,11 @@ class H(BaseHTTPRequestHandler):
                         'memo': sc.get('memo', ''), 'path': path, 'raw': sc.get('path', ''), 'args': sc.get('args', []), 'hidden': bool(sc.get('hidden')),
                         'exists': bool(path) and os.path.exists(path)})
         out.append({'id': '_config', 'name': '設定ファイル（shortcuts.json）を開く', 'kind': 'builtin', 'group': '手伝い役', 'memo': '書き換えたら、業務ノートで「読み直す」を押す', 'path': CONF, 'exists': True})
-        self._send(200, {'ok': True, 'version': VERSION, 'shortcuts': out}, c)
+        self._send(200, {'ok': True, 'version': VERSION, 'shortcuts': out, 'autostart': autostart_on(), 'can_autostart': bool(startup_dir())}, c)
 
     def do_POST(self):
         route = self.path.split('?')[0]
-        if route not in ('/run', '/add', '/delete'):
+        if route not in ('/run', '/add', '/delete', '/autostart'):
             return self._send(404, {'ok': False, 'error': 'not found'})
         c = self._check()
         if not c:
@@ -237,6 +270,13 @@ class H(BaseHTTPRequestHandler):
             return self._add(c, req)
         if route == '/delete':
             return self._delete(c, req)
+        if route == '/autostart':
+            try:
+                set_autostart(bool(req.get('on')))
+            except OSError as e:
+                return self._send(200, {'ok': False, 'error': 'autostart', 'msg': str(e)}, c)
+            log('autostart %s' % bool(req.get('on')))
+            return self._send(200, {'ok': True, 'autostart': autostart_on(), 'msg': '自動で動かします' if req.get('on') else '自動では動かしません'}, c)
         sid = str(req.get('id', ''))
         sc = {'id': '_config', 'kind': 'builtin'} if sid == '_config' else next((s for s in c.get('shortcuts', []) if str(s.get('id')) == sid), None)
         if not sc:

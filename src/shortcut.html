@@ -8,14 +8,41 @@
   .sc-st.is-off i{background:var(--ng,#D94B4B)}
   .sc-grp{margin:0 0 8px;font-size:14px;font-weight:500;color:var(--text-sub)}
   .sc-sec{margin-bottom:24px}
-  .lk.sc-it .go{gap:2px}
-  .lk.sc-it .go b{display:flex;align-items:center;gap:8px}
-  .lk.sc-it .go b svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--text-sub)}
-  .lk.sc-it .res{font-size:12px}
-  .lk.sc-it .res.is-ok{color:var(--ok,#2E9E5B)} .lk.sc-it .res.is-ng{color:var(--ng,#D94B4B)}
-  .lk.sc-it.is-miss .go b{color:var(--text-muted)}
-  .lk.sc-it.is-busy{opacity:.6;pointer-events:none}
-  .lk.sc-it.is-hit{animation:sc-hit .5s var(--spring,cubic-bezier(.34,1.56,.64,1))}
+  .sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+  .sc-card{position:relative;display:flex;align-items:stretch;min-height:72px;border:1px solid var(--inner-edge);border-radius:12px;background:var(--glass);transition:border-color .2s,transform .2s var(--spring,ease)}
+  .sc-card:hover{border-color:var(--line-strong,var(--text-muted))}
+  .sc-card .go{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px;border:0;background:none;color:var(--text);text-align:left;border-radius:12px 0 0 12px;cursor:pointer}
+  .sc-card .go:active{transform:scale(.98)}
+  .sc-ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--sc-c);color:#fff}
+  .sc-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sc-card.k-python{--sc-c:#3B6FD8} .sc-card.k-folder{--sc-c:#D99A1E} .sc-card.k-file{--sc-c:#2E9E8F} .sc-card.k-builtin{--sc-c:#7A7A7A}
+  .sc-card.is-miss .sc-ic{background:var(--inner);color:var(--text-muted)}
+  .sc-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .sc-tx b{font-size:16px;font-weight:500;line-height:1.4;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .sc-tx small{font-size:12px;color:var(--text-muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .sc-tx .res.is-ok{color:var(--ok,#2E9E5B)} .sc-tx .res.is-ng{color:var(--ng,#D94B4B)}
+  .sc-card.is-miss .sc-tx b{color:var(--text-muted)}
+  .sc-verb{flex:none;min-width:56px;height:36px;padding:0 12px;border-radius:999px;display:grid;place-items:center;font-size:14px;font-weight:500;background:var(--sc-c);color:#fff}
+  .sc-card.is-miss .sc-verb{background:var(--inner);color:var(--text-muted)}
+  .sc-card .go:hover .sc-verb{filter:brightness(1.08)}
+  .sc-more{flex:none;width:44px;border:0;border-left:1px solid var(--inner-edge);background:none;color:var(--text-sub);border-radius:0 12px 12px 0;display:grid;place-items:center}
+  .sc-more:hover,.sc-more[aria-expanded="true"]{background:var(--inner);color:var(--text)}
+  .sc-more svg{width:16px;height:16px;fill:currentColor}
+  .sc-menu{position:absolute;right:4px;top:calc(100% + 4px);z-index:20;min-width:180px;padding:4px;border:1px solid var(--inner-edge);border-radius:12px;background:var(--kw,var(--glass));box-shadow:0 8px 24px rgba(0,0,0,.14);display:flex;flex-direction:column;animation:sc-in .2s var(--spring,ease)}
+  .sc-menu button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--text);font-size:14px;text-align:left}
+  .sc-menu button:hover,.sc-menu button:focus-visible{background:var(--inner)}
+  .sc-menu button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sc-menu .is-del{color:var(--ng,#D94B4B)}
+  .sc-card.is-asking .go,.sc-card.is-asking .sc-more{visibility:hidden}
+  .sc-card .sc-ask{position:absolute;inset:0;justify-content:center;border-radius:12px;background:var(--glass);font-size:14px}
+  .sc-card.is-busy{opacity:.6;pointer-events:none}
+  .sc-card.is-hit{animation:sc-hit .5s var(--spring,cubic-bezier(.34,1.56,.64,1))}
+  .sc-auto{display:flex;align-items:center;gap:16px;padding:16px;margin-bottom:12px;border:1px solid var(--inner-edge);border-radius:12px;background:var(--glass)}
+  .sc-auto-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .sc-auto-t b{font-size:14px;font-weight:500} .sc-auto-t small{font-size:12px;color:var(--text-muted)}
+  .sc-sw{flex:none;position:relative;width:52px;height:32px;border:0;border-radius:999px;background:var(--inner-edge);transition:background .2s}
+  .sc-sw::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .25s var(--spring,ease)}
+  .sc-sw[aria-checked="true"]{background:var(--ok,#2E9E5B)} .sc-sw[aria-checked="true"]::after{transform:translateX(20px)}
   @keyframes sc-hit{40%{transform:scale(.97)}100%{transform:none}}
   .sc-set{border:1px solid var(--inner-edge);border-radius:12px;background:var(--glass);padding:16px;margin-bottom:24px}
   .sc-set h3{margin:0 0 8px;font-size:16px;font-weight:500}
@@ -40,12 +67,12 @@
   .sc-form .chk{flex-direction:row;align-items:center;gap:8px;min-height:44px;font-size:14px}
   .sc-form .chk input{width:20px;height:20px}
   .sc-form .acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
-  .lk.sc-it .ops .is-del{color:var(--ng,#D94B4B)}
   .sc-ask{display:flex;align-items:center;gap:8px;padding:0 8px;font-size:12px;white-space:nowrap}
   .sc-ask button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--inner-edge);background:var(--glass);color:var(--text)}
   .sc-ask .yes{border-color:var(--ng,#D94B4B);color:var(--ng,#D94B4B)}
   @media (max-width:767px){ .sc-set .row{grid-template-columns:minmax(0,1fr)} .sc-form .grid{grid-template-columns:minmax(0,1fr)} }
-  @media (prefers-reduced-motion:reduce){ .lk.sc-it.is-hit,.sc-form{animation:none} }
+  @media (prefers-reduced-motion:reduce){ .sc-form,.sc-card.is-hit,.sc-menu{animation:none} .sc-sw::after{transition:none} }
+  @media (max-width:767px){ .sc-grid{grid-template-columns:minmax(0,1fr)} }
 </style>
 <script>
 /* ショートカット集の画面 */
@@ -67,21 +94,22 @@
   };
   var KIND = { folder: 'フォルダー', python: 'Python', program: 'プログラム', file: 'ファイル', builtin: '手伝い役' };
 
-  var state = 'idle', list = get(CACHE, []), q = '', err = '', ver = 0, editing = null; /* editing：null＝窓なし、{}＝追加、{id:…}＝書き換え */
+  var state = 'idle', list = get(CACHE, []), q = '', err = '', ver = 0, auto = null, canAuto = false, editing = null; /* editing：null＝窓なし、{}＝追加、{id:…}＝書き換え */
   function req(path, opt) {
     var c = conf(), ctl = typeof AbortController === 'function' ? new AbortController() : null;
     var t = ctl && setTimeout(function () { ctl.abort(); }, 4000);
     opt = opt || {}; opt.headers = Object.assign({ 'X-GN-Key': c.key }, opt.headers || {}); if (ctl) opt.signal = ctl.signal;
     return fetch(base() + path, opt).then(function (r) { if (t) clearTimeout(t); return r.json().then(function (j) { j.status = r.status; return j; }); });
   }
-  function connect() {
+  function connect(quiet) {
+    if (quiet && quiet.type) quiet = false; /* ボタンから呼ばれたとき */
     if (!conf().key) { state = 'setup'; render(); return; }
-    state = 'busy'; render();
+    if (!quiet) { state = 'busy'; render(); }
     req('/list').then(function (j) {
-      if (j.ok) { list = j.shortcuts || []; put(CACHE, list); state = 'on'; err = ''; ver = +j.version || 1; }
+      if (j.ok) { list = j.shortcuts || []; put(CACHE, list); state = 'on'; err = ''; ver = +j.version || 1; auto = j.autostart; canAuto = !!j.can_autostart; }
       else { state = 'off'; err = j.msg || '手伝い役に断られました'; }
       render();
-    }).catch(function () { state = 'off'; err = '手伝い役につながりません。この PC で手伝い役が動いているか確かめてください（携帯など、手伝い役の無い端末ではパスのコピーだけ使えます）'; render(); });
+    }).catch(function () { if (quiet && state === 'off') return; state = 'off'; err = '手伝い役につながりません。この PC で手伝い役が動いているか確かめてください（携帯など、手伝い役の無い端末ではパスのコピーだけ使えます）'; render(); });
   }
   function run(sc, card) {
     if (state !== 'on') { copy(sc.path); return; }
@@ -181,11 +209,28 @@
     setTimeout(function () { var n = f.querySelector(e.id ? '#scName' : '#scName'); if (n) n.focus({ preventScroll: true }); }, 0);
     return f;
   }
+  var openMenu = null;
+  function closeMenu() { if (openMenu) { openMenu.btn.setAttribute('aria-expanded', 'false'); openMenu.el.remove(); openMenu = null; } }
+  document.addEventListener('click', function (e) { if (openMenu && !openMenu.el.contains(e.target)) closeMenu(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openMenu) { var b = openMenu.btn; closeMenu(); b.focus(); } });
+  function menu(s, card, btn) {
+    if (openMenu && openMenu.btn === btn) { closeMenu(); return; }
+    closeMenu();
+    var m = el('div', 'sc-menu'); m.setAttribute('role', 'menu');
+    function item(label, svg, fn, cls) { var b = el('button', cls || ''); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.innerHTML = svg; b.appendChild(document.createTextNode(label)); b.addEventListener('click', function () { closeMenu(); fn(); }); m.appendChild(b); return b; }
+    item('パスをコピー', '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H10"/></svg>', function () { copy(s.path); });
+    if (state === 'on' && ver >= 2 && s.kind !== 'builtin') {
+      item('直す', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13h2.5l7-7L10 3.5l-7 7z"/></svg>', function () { editing = s; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      item('削除', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg>', function () { remove(s, card); }, 'is-del');
+    }
+    card.appendChild(m); btn.setAttribute('aria-expanded', 'true'); openMenu = { el: m, btn: btn };
+    var f = m.querySelector('button'); if (f) f.focus();
+  }
   function remove(s, card) {
-    var ops = card.querySelector('.ops'), keep = ops.innerHTML, ask = el('div', 'sc-ask');
+    var ask = el('div', 'sc-ask');
     ask.appendChild(document.createTextNode('削除する？'));
     var y = el('button', 'yes', '削除'); y.type = 'button'; var n = el('button', '', 'やめる'); n.type = 'button';
-    ask.appendChild(y); ask.appendChild(n); ops.innerHTML = ''; ops.appendChild(ask); n.focus();
+    ask.appendChild(y); ask.appendChild(n); card.appendChild(ask); card.classList.add('is-asking'); n.focus();
     n.addEventListener('click', function () { render(); });
     y.addEventListener('click', function () {
       req('/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: s.id }) }).then(function (j) {
@@ -227,36 +272,45 @@
       items.forEach(function (s) { var g = s.group || 'そのほか'; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(s); });
       order.forEach(function (g) {
         var sec = el('section', 'sc-sec'); sec.appendChild(el('h3', 'sc-grp', g));
-        var grid = el('div', 'lk-grid');
+        var grid = el('div', 'sc-grid');
         groups[g].forEach(function (s) {
-          var card = el('div', 'lk sc-it' + (s.exists === false ? ' is-miss' : '') + (hit === s.id ? ' is-hit' : '')); card.dataset.id = s.id;
+          var card = el('div', 'sc-card k-' + (s.kind === 'program' ? 'file' : s.kind) + (s.exists === false ? ' is-miss' : '') + (hit === s.id ? ' is-hit' : '')); card.dataset.id = s.id;
+          var verb = s.kind === 'folder' ? '開く' : s.kind === 'python' ? '実行' : s.kind === 'builtin' ? '開く' : '開く';
           var go = el('button', 'go'); go.type = 'button';
-          var b = el('b'); b.innerHTML = ICON[s.kind] || ICON.file; b.appendChild(document.createTextNode(s.name)); go.appendChild(b);
+          var ic = el('span', 'sc-ic'); ic.innerHTML = ICON[s.kind] || ICON.file; go.appendChild(ic);
+          var tx = el('span', 'sc-tx'); go.appendChild(tx);
+          tx.appendChild(el('b', '', s.name));
           var r = runs[s.id];
-          var sub = el('small', '', s.exists === false ? '見つかりません：' + s.path : (KIND[s.kind] || 'ファイル') + '　' + (s.memo || s.path));
-          go.appendChild(sub);
-          if (r) go.appendChild(el('small', 'res ' + (r.ok ? 'is-ok' : 'is-ng'), (r.ok ? '最後に動かした：' : '失敗：') + ago(r.at) + (r.ok ? '' : '　' + r.msg)));
-          go.title = state === 'on' ? (s.kind === 'folder' ? 'フォルダーを開く' : '動かす') + '：' + s.path : 'パスをコピー：' + s.path;
-          go.setAttribute('aria-label', s.name + '、' + (state === 'on' ? (s.kind === 'folder' ? 'フォルダーを開く' : '動かす') : 'パスをコピー'));
+          tx.appendChild(el('small', '', s.exists === false ? '見つかりません：' + s.path : (KIND[s.kind] || 'ファイル') + '　' + (s.memo || s.path)));
+          if (r) tx.appendChild(el('small', 'res ' + (r.ok ? 'is-ok' : 'is-ng'), (r.ok ? '最後に' + verb + '：' : '失敗：') + ago(r.at) + (r.ok ? '' : '　' + r.msg)));
+          var pl = el('span', 'sc-verb', state === 'on' ? verb : 'コピー'); pl.setAttribute('aria-hidden', 'true'); go.appendChild(pl);
+          go.title = state === 'on' ? verb + '：' + s.path : 'パスをコピー：' + s.path;
+          go.setAttribute('aria-label', s.name + '、' + (state === 'on' ? verb : 'パスをコピー'));
           go.addEventListener('click', function () { run(s, card); });
-          var ops = el('div', 'ops'), cp = el('button'); cp.type = 'button'; cp.title = 'パスをコピー'; cp.setAttribute('aria-label', s.name + 'のパスをコピー');
-          cp.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H10"/></svg>';
-          cp.addEventListener('click', function () { copy(s.path); });
-          ops.appendChild(cp);
-          if (state === 'on' && ver >= 2 && s.kind !== 'builtin') {
-            var ed = el('button'); ed.type = 'button'; ed.title = '直す'; ed.setAttribute('aria-label', s.name + 'を直す');
-            ed.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13h2.5l7-7L10 3.5l-7 7z"/></svg>';
-            ed.addEventListener('click', function () { editing = s; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-            var dx = el('button', 'is-del'); dx.type = 'button'; dx.title = '削除'; dx.setAttribute('aria-label', s.name + 'を削除');
-            dx.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg>';
-            dx.addEventListener('click', function () { remove(s, card); });
-            ops.appendChild(ed); ops.appendChild(dx);
-          } card.appendChild(go); card.appendChild(ops); grid.appendChild(card);
+          card.appendChild(go);
+          var mb = el('button', 'sc-more'); mb.type = 'button'; mb.title = 'そのほかの操作'; mb.setAttribute('aria-label', s.name + 'のそのほかの操作'); mb.setAttribute('aria-haspopup', 'menu'); mb.setAttribute('aria-expanded', 'false');
+          mb.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg>';
+          mb.addEventListener('click', function (ev) { ev.stopPropagation(); menu(s, card, mb); });
+          card.appendChild(mb);
+          grid.appendChild(card);
         });
         sec.appendChild(grid); listBox.appendChild(sec);
       });
     }
     draw();
+    if (state === 'on' && ver >= 3 && canAuto) {
+      var as = el('div', 'sc-auto'); as.id = 'scAuto';
+      var t = el('span', 'sc-auto-t'); t.appendChild(el('b', '', 'PC を起動したときに、手伝い役を自動で動かす')); t.appendChild(el('small', '', auto ? 'オン：PC の電源を入れ直しても、そのまま使えます' : 'オフ：PC を起動するたびに、手伝い役をダブルクリックで動かす必要があります'));
+      var sw = el('button', 'sc-sw'); sw.type = 'button'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(!!auto)); sw.setAttribute('aria-label', 'PC を起動したときに自動で動かす');
+      sw.addEventListener('click', function () {
+        sw.disabled = true;
+        req('/autostart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: !auto }) }).then(function (j) {
+          if (j.ok) { auto = !!j.autostart; toast(j.msg); } else toast(j.msg || '設定できませんでした', true);
+          render();
+        }).catch(function () { toast('手伝い役につながりません', true); render(); });
+      });
+      as.appendChild(t); as.appendChild(sw); box.appendChild(as);
+    } else if (state === 'on' && ver < 3) box.appendChild(el('p', 'sc-msg', '手伝い役を新しくすると、PC を起動したときに自動で動かせます（下の「手伝い役の設定」のリンクから保存し直す）'));
     if (conf().key && state !== 'setup') box.appendChild(setupBox(false));
   }
 
@@ -265,6 +319,10 @@
     if (!e.detail || e.detail.view !== 'sc') return;
     if (!started || state !== 'on') { started = true; connect(); }
   });
+  /* つながらないとき：この画面を見ている間は 15 秒ごとに、画面に戻ったときはすぐ、つなぎ直す（PC を起動した直後など） */
+  function onScreen() { var v = document.getElementById('v-sc'); return v && !v.hidden && !document.hidden; }
+  if (window.GNClock) GNClock.every(15000, function () { if (state === 'off' && conf().key && onScreen()) connect(true); });
+  document.addEventListener('visibilitychange', function () { if (state === 'off' && conf().key && onScreen()) connect(true); });
   render();
   if (location.hash === '#sc') { started = true; connect(); } /* いきなりこの画面で開いたとき */
   window.GNShortcut = { connect: connect, state: function () { return state; } };

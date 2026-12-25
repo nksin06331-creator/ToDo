@@ -250,6 +250,8 @@ AI（Claude Duet・Claude・Muse）専用の書き込み場所です。スプレ
 
 `shortcuts.json` を直接書き換えてもかまいません（書き換えたら「読み直す」を押す）。
 
+PC の電源を落としても、合言葉はブラウザに残るので入れ直しは要りません。ただし手伝い役は PC と一緒に止まるので、ショートカット集の「PC を起動したときに、手伝い役を自動で動かす」をオンにしておきます（Windows の「スタートアップ」に小さな起動用ファイル `gyomu_helper_start.pyw` を置きます。オフにすると消します）。業務ノートは、つながらない間も 15 秒ごとにつなぎ直すので、PC を起動したあとに押し直す必要はありません。
+
 ```json
 {"id": "report", "name": "日報の集計", "kind": "python", "path": "C:/work/tools/report.py", "args": [], "cwd": "", "group": "自作プログラム", "memo": "", "hidden": false}
 {"id": "share", "name": "共有フォルダー", "kind": "folder", "path": "\\\\server\\share", "group": "フォルダー"}
