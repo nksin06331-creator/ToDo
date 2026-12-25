@@ -246,7 +246,9 @@ AI（Claude Duet・Claude・Muse）専用の書き込み場所です。スプレ
 
 1. `helper/gyomu_helper.pyw` を PC の好きなフォルダーに保存して、ダブルクリックで動かす（Python の標準の部品だけで動きます）。PC を起動したときに自動で動かすなら、ショートカットを `shell:startup` に入れる
 2. 同じフォルダーにできる `shortcuts.json` を開き、`"key"`（合言葉）を業務ノートの「ショートカット集」の設定に貼って「つなぐ」を押す
-3. `"shortcuts"` に、動かしたいものを書く。書き換えたら業務ノートで「読み直す」を押す
+3. 「追加」を押して、種類（Python のプログラム／フォルダー／ファイル・アプリ）・名前・場所を入れる。場所は、エクスプローラーで Shift＋右クリック →「パスのコピー」で取ったものをそのまま貼れる。登録したものは、カードの鉛筆で直し、ごみ箱で削除できる（どれも `shortcuts.json` に書き込まれる）
+
+`shortcuts.json` を直接書き換えてもかまいません（書き換えたら「読み直す」を押す）。
 
 ```json
 {"id": "report", "name": "日報の集計", "kind": "python", "path": "C:/work/tools/report.py", "args": [], "cwd": "", "group": "自作プログラム", "memo": "", "hidden": false}

@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="gn-build" content="63181e8349f6">
+<meta name="gn-build" content="0f94c4c1e712">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>業務ノート</title>
 <style>/* THEME-PALETTE */
@@ -9480,8 +9480,27 @@ window.GNLink = (function () {
   .sc-set .row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:8px;align-items:center}
   .sc-set .row small{color:var(--text-sub)}
   .sc-msg{font-size:14px;color:var(--text-sub);margin:0 0 16px;line-height:1.6}
-  @media (max-width:767px){ .sc-set .row{grid-template-columns:minmax(0,1fr)} }
-  @media (prefers-reduced-motion:reduce){ .lk.sc-it.is-hit{animation:none} }
+  .sc-form{border:1px solid var(--inner-edge);border-radius:12px;background:var(--glass);padding:16px;margin-bottom:24px;animation:sc-in .32s var(--spring,cubic-bezier(.34,1.56,.64,1))}
+  @keyframes sc-in{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
+  .sc-form h3{margin:0 0 12px;font-size:16px;font-weight:500}
+  .sc-form .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .sc-form label{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .sc-form label>small{font-size:12px;color:var(--text-sub)}
+  .sc-form .wide{grid-column:1/-1}
+  .sc-kinds{display:flex;gap:8px;flex-wrap:wrap}
+  .sc-kinds button{min-height:44px;padding:0 16px;border:1px solid var(--inner-edge);border-radius:999px;background:var(--glass);color:var(--text-sub);display:inline-flex;align-items:center;gap:8px}
+  .sc-kinds button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sc-kinds button[aria-pressed="true"]{border-color:var(--text);color:var(--text);background:var(--inner)}
+  .sc-form .hint{margin:-4px 0 0;font-size:12px;color:var(--text-muted);line-height:1.6}
+  .sc-form .chk{flex-direction:row;align-items:center;gap:8px;min-height:44px;font-size:14px}
+  .sc-form .chk input{width:20px;height:20px}
+  .sc-form .acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .lk.sc-it .ops .is-del{color:var(--ng,#D94B4B)}
+  .sc-ask{display:flex;align-items:center;gap:8px;padding:0 8px;font-size:12px;white-space:nowrap}
+  .sc-ask button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--inner-edge);background:var(--glass);color:var(--text)}
+  .sc-ask .yes{border-color:var(--ng,#D94B4B);color:var(--ng,#D94B4B)}
+  @media (max-width:767px){ .sc-set .row{grid-template-columns:minmax(0,1fr)} .sc-form .grid{grid-template-columns:minmax(0,1fr)} }
+  @media (prefers-reduced-motion:reduce){ .lk.sc-it.is-hit,.sc-form{animation:none} }
 </style>
 <script>
 /* ショートカット集の画面 */
@@ -9503,7 +9522,7 @@ window.GNLink = (function () {
   };
   var KIND = { folder: 'フォルダー', python: 'Python', program: 'プログラム', file: 'ファイル', builtin: '手伝い役' };
 
-  var state = 'idle', list = get(CACHE, []), q = '', err = '';
+  var state = 'idle', list = get(CACHE, []), q = '', err = '', ver = 0, editing = null; /* editing：null＝窓なし、{}＝追加、{id:…}＝書き換え */
   function req(path, opt) {
     var c = conf(), ctl = typeof AbortController === 'function' ? new AbortController() : null;
     var t = ctl && setTimeout(function () { ctl.abort(); }, 4000);
@@ -9514,7 +9533,7 @@ window.GNLink = (function () {
     if (!conf().key) { state = 'setup'; render(); return; }
     state = 'busy'; render();
     req('/list').then(function (j) {
-      if (j.ok) { list = j.shortcuts || []; put(CACHE, list); state = 'on'; err = ''; }
+      if (j.ok) { list = j.shortcuts || []; put(CACHE, list); state = 'on'; err = ''; ver = +j.version || 1; }
       else { state = 'off'; err = j.msg || '手伝い役に断られました'; }
       render();
     }).catch(function () { state = 'off'; err = '手伝い役につながりません。この PC で手伝い役が動いているか確かめてください（携帯など、手伝い役の無い端末ではパスのコピーだけ使えます）'; render(); });
@@ -9561,7 +9580,78 @@ window.GNLink = (function () {
     return s;
   }
 
+  var KIND_BTN = [['python', 'Python のプログラム'], ['folder', 'フォルダー'], ['file', 'ファイル・アプリ']];
+  function form() {
+    var e = editing, f = el('form', 'sc-form'); f.id = 'scAdd'; f.noValidate = true;
+    var kind = e.kind === 'program' ? 'file' : e.kind || 'python';
+    f.appendChild(el('h3', '', e.id ? 'ショートカットを直す' : 'ショートカットを追加'));
+    var g = el('div', 'grid'); f.appendChild(g);
+    var kw = el('div', 'wide'), kb = el('div', 'sc-kinds'); kb.setAttribute('role', 'group'); kb.setAttribute('aria-label', '種類');
+    KIND_BTN.forEach(function (k) {
+      var b = el('button'); b.type = 'button'; b.dataset.k = k[0]; b.innerHTML = ICON[k[0]] || ICON.file; b.appendChild(document.createTextNode(k[1]));
+      b.setAttribute('aria-pressed', String(k[0] === kind));
+      b.addEventListener('click', function () { kind = k[0]; kb.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); sync(); });
+      kb.appendChild(b);
+    });
+    kw.appendChild(kb); g.appendChild(kw);
+    function fld(id, label, ph, wide, val) {
+      var l = el('label', wide ? 'wide' : ''); l.appendChild(el('small', '', label));
+      var i = el('input', 'field'); i.id = id; i.placeholder = ph; i.value = val || ''; i.autocomplete = 'off'; i.spellcheck = false; l.appendChild(i); g.appendChild(l); return l;
+    }
+    var lName = fld('scName', '名前', '例：日報の集計', false, e.name);
+    var lGroup = fld('scGroup', 'グループ（空欄可）', '例：自作プログラム', false, e.group);
+    var lPath = fld('scPath', '場所', '', true, e.raw || e.path);
+    var hint = el('p', 'hint wide'); g.appendChild(hint);
+    var lArgs = fld('scArgs', '渡す値（空欄可・空白で区切る）', '例：--today', true, (e.args || []).join(' '));
+    var lHid = el('label', 'chk wide'), hid = el('input'); hid.type = 'checkbox'; hid.id = 'scHidden'; hid.checked = !!e.hidden;
+    lHid.appendChild(hid); lHid.appendChild(document.createTextNode('黒い窓を出さずに動かす')); g.appendChild(lHid);
+    var dl = el('datalist'); dl.id = 'scGroups'; f.appendChild(dl);
+    list.map(function (x) { return x.group; }).filter(function (x, i, a) { return x && a.indexOf(x) === i && x !== '手伝い役'; }).forEach(function (x) { var o = el('option'); o.value = x; dl.appendChild(o); });
+    lGroup.querySelector('input').setAttribute('list', 'scGroups');
+    function sync() {
+      var py = kind === 'python', pi = lPath.querySelector('input');
+      pi.placeholder = py ? '例：C:\\work\\tools\\report.py' : kind === 'folder' ? '例：C:\\Users\\自分\\Documents\\日報  または  \\\\server\\share' : '例：C:\\work\\日報.xlsx';
+      hint.textContent = 'エクスプローラーで' + (kind === 'folder' ? 'フォルダー' : 'ファイル') + 'を Shift＋右クリック →「パスのコピー」で取って、そのまま貼り付けられます（前後の " は外します）';
+      lArgs.hidden = !py; lHid.hidden = !py;
+    }
+    sync();
+    var acts = el('div', 'acts');
+    var ok = el('button', 'btn btn-main', e.id ? '保存' : '追加'); ok.type = 'submit'; acts.appendChild(ok);
+    var no = el('button', 'btn', 'やめる'); no.type = 'button'; no.addEventListener('click', function () { editing = null; render(); }); acts.appendChild(no);
+    f.appendChild(acts);
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var body = { id: e.id || '', kind: kind, name: f.querySelector('#scName').value, group: f.querySelector('#scGroup').value, path: f.querySelector('#scPath').value,
+        args: kind === 'python' ? f.querySelector('#scArgs').value : '', hidden: kind === 'python' && hid.checked, memo: e.memo || '' };
+      if (!body.name.trim()) { toast('名前を入れてください', true); f.querySelector('#scName').focus(); return; }
+      if (!body.path.trim()) { toast('場所を入れてください', true); f.querySelector('#scPath').focus(); return; }
+      ok.disabled = true;
+      req('/add', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (j) {
+        ok.disabled = false;
+        if (!j.ok) { toast(j.msg || '登録できませんでした', true); return; }
+        toast(body.name.trim() + 'を' + (e.id ? '直しました' : '登録しました') + (j.exists === false ? '（この場所は今は見つかりません）' : ''), j.exists === false);
+        editing = null; lastHit = j.id; connect();
+      }).catch(function () { ok.disabled = false; toast('手伝い役につながりません', true); });
+    });
+    setTimeout(function () { var n = f.querySelector(e.id ? '#scName' : '#scName'); if (n) n.focus({ preventScroll: true }); }, 0);
+    return f;
+  }
+  function remove(s, card) {
+    var ops = card.querySelector('.ops'), keep = ops.innerHTML, ask = el('div', 'sc-ask');
+    ask.appendChild(document.createTextNode('削除する？'));
+    var y = el('button', 'yes', '削除'); y.type = 'button'; var n = el('button', '', 'やめる'); n.type = 'button';
+    ask.appendChild(y); ask.appendChild(n); ops.innerHTML = ''; ops.appendChild(ask); n.focus();
+    n.addEventListener('click', function () { render(); });
+    y.addEventListener('click', function () {
+      req('/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: s.id }) }).then(function (j) {
+        if (!j.ok) { toast(j.msg || '削除できませんでした', true); render(); return; }
+        toast(s.name + 'を削除しました'); connect();
+      }).catch(function () { toast('手伝い役につながりません', true); render(); });
+    });
+  }
+  var lastHit = null;
   function render(hit) {
+    if (hit === undefined && lastHit) { hit = lastHit; lastHit = null; }
     box.innerHTML = '';
     var bar = el('div', 'sc-bar');
     var srch = el('label', 'search'); srch.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>';
@@ -9574,15 +9664,19 @@ window.GNLink = (function () {
     bar.appendChild(st);
     var rb = el('button', 'btn', state === 'on' ? '読み直す' : 'もう一度つなぐ'); rb.type = 'button'; rb.id = 'scReload'; rb.hidden = !conf().key;
     rb.addEventListener('click', connect); bar.appendChild(rb);
+    var ab = el('button', 'btn btn-main', '追加'); ab.type = 'button'; ab.id = 'scNew'; ab.hidden = state !== 'on' || ver < 2;
+    ab.addEventListener('click', function () { editing = {}; render(); }); bar.appendChild(ab);
     box.appendChild(bar);
     if (state === 'off' && err) box.appendChild(el('p', 'sc-msg', err));
+    if (state === 'on' && ver < 2) box.appendChild(el('p', 'sc-msg', '画面から追加するには、手伝い役を新しくしてください（下の「手伝い役の設定」のリンクから保存し直して、動かし直す）。今の shortcuts.json はそのまま使えます'));
+    if (editing && state === 'on') box.appendChild(form());
     if (state === 'setup' || state === 'idle' && !conf().key) box.appendChild(setupBox(true));
     var listBox = el('div'); listBox.id = 'scList'; box.appendChild(listBox);
     function draw() {
       listBox.innerHTML = '';
       var runs = get(RUNS, {}), words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
       var items = list.filter(function (s) { var t = (s.name + ' ' + s.group + ' ' + s.path + ' ' + (s.memo || '')).toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); });
-      if (!list.length) { if (conf().key && state !== 'busy') listBox.appendChild(el('p', 'sc-msg', state === 'on' ? 'まだ登録がありません。shortcuts.json の "shortcuts" に書いて「読み直す」を押してください' : '前につないだときの一覧はありません')); return; }
+      if (!list.length) { if (conf().key && state !== 'busy') listBox.appendChild(el('p', 'sc-msg', state === 'on' ? 'まだ登録がありません。「追加」から登録してください' : '前につないだときの一覧はありません')); return; }
       if (!items.length) { listBox.appendChild(el('p', 'sc-msg', '「' + q + '」に合うショートカットはありません')); return; }
       var groups = {}, order = [];
       items.forEach(function (s) { var g = s.group || 'そのほか'; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(s); });
@@ -9603,7 +9697,16 @@ window.GNLink = (function () {
           var ops = el('div', 'ops'), cp = el('button'); cp.type = 'button'; cp.title = 'パスをコピー'; cp.setAttribute('aria-label', s.name + 'のパスをコピー');
           cp.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H10"/></svg>';
           cp.addEventListener('click', function () { copy(s.path); });
-          ops.appendChild(cp); card.appendChild(go); card.appendChild(ops); grid.appendChild(card);
+          ops.appendChild(cp);
+          if (state === 'on' && ver >= 2 && s.kind !== 'builtin') {
+            var ed = el('button'); ed.type = 'button'; ed.title = '直す'; ed.setAttribute('aria-label', s.name + 'を直す');
+            ed.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13h2.5l7-7L10 3.5l-7 7z"/></svg>';
+            ed.addEventListener('click', function () { editing = s; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+            var dx = el('button', 'is-del'); dx.type = 'button'; dx.title = '削除'; dx.setAttribute('aria-label', s.name + 'を削除');
+            dx.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg>';
+            dx.addEventListener('click', function () { remove(s, card); });
+            ops.appendChild(ed); ops.appendChild(dx);
+          } card.appendChild(go); card.appendChild(ops); grid.appendChild(card);
         });
         sec.appendChild(grid); listBox.appendChild(sec);
       });

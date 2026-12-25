@@ -21,6 +21,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   r = await fetch('http://127.0.0.1:' + port + '/list', { headers: { 'X-GN-Key': 'testkey123', Origin: 'https://evil.example' } }); ok(r.status === 403, 'helper refuses other sites');
   r = await fetch('http://127.0.0.1:' + port + '/run', { method: 'POST', headers: { 'X-GN-Key': 'testkey123', Origin: 'null', 'Content-Type': 'application/json' }, body: JSON.stringify({ id: 'rm -rf /' }) });
   ok(r.status === 404, 'helper runs only registered ids');
+  r = await fetch('http://127.0.0.1:' + port + '/add', { method: 'POST', headers: { 'X-GN-Key': 'wrong', Origin: 'null', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'x', kind: 'python', path: '/bin/sh' }) });
+  ok(r.status === 401, 'helper refuses add without key');
+  r = await fetch('http://127.0.0.1:' + port + '/add', { method: 'POST', headers: { 'X-GN-Key': 'testkey123', Origin: 'null', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'x', kind: 'shell', path: '/bin/sh' }) });
+  ok((await r.json()).ok === false, 'helper refuses unknown kind');
   const b = await chromium.launch();
   for (const w of [1280, 390]) {
     const P = w + ' ';
@@ -45,6 +49,37 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     ok((await p.textContent('.sc-it[data-id="hello"]')).includes('最後に動かした'), P + 'last run shown');
     await p.click('.sc-it[data-id="gone"] .go'); await p.waitForTimeout(700);
     ok((await p.textContent('.sc-it[data-id="gone"]')).includes('失敗'), P + 'failure shown');
+    // 画面から追加 → shortcuts.json に書かれる → 動かせる
+    const m2 = path.join(dir, 'ran2-' + w + '.txt');
+    await p.click('#scNew'); await p.waitForTimeout(300);
+    ok(await p.isVisible('#scAdd'), P + 'add form opens');
+    if (shots) await p.screenshot({ path: __dirname + '/shots/sc-add-' + w + '.png', fullPage: true });
+    await p.fill('#scName', '見本：追加したプログラム'); await p.fill('#scGroup', '自作プログラム');
+    await p.fill('#scPath', '"' + script + '"'); await p.fill('#scArgs', m2 + ' B2');
+    await p.click('#scAdd button[type=submit]'); await p.waitForTimeout(1200);
+    let saved = JSON.parse(fs.readFileSync(conf, 'utf8')).shortcuts.find(x => x.name === '見本：追加したプログラム');
+    ok(saved && saved.path === script && saved.kind === 'python' && saved.args.join(' ') === m2 + ' B2', P + 'add writes shortcuts.json ' + JSON.stringify(saved));
+    ok(!(await p.isVisible('#scAdd')) && await p.locator('.sc-it').count() === 5, P + 'new card listed');
+    await p.click('.sc-it[data-id="' + saved.id + '"] .go');
+    for (let i = 0; i < 30 && !fs.existsSync(m2); i++) await wait(150);
+    ok(fs.existsSync(m2) && fs.readFileSync(m2, 'utf8') === 'ok:B2', P + 'added program runs');
+    // 直す（種類をフォルダーに）
+    await p.click('.sc-it[data-id="' + saved.id + '"] .ops button[title="直す"]'); await p.waitForTimeout(300);
+    ok(await p.inputValue('#scName') === '見本：追加したプログラム', P + 'edit form prefilled');
+    await p.click('.sc-kinds button[data-k="folder"]'); await p.fill('#scName', '見本：作業フォルダー'); await p.fill('#scPath', dir);
+    ok(!(await p.isVisible('#scArgs')), P + 'folder hides args');
+    await p.click('#scAdd button[type=submit]'); await p.waitForTimeout(1200);
+    saved = JSON.parse(fs.readFileSync(conf, 'utf8')).shortcuts.find(x => x.id === saved.id);
+    ok(saved && saved.kind === 'folder' && saved.name === '見本：作業フォルダー' && saved.path === dir, P + 'edit saved');
+    // 入れ忘れ
+    await p.click('#scNew'); await p.click('#scAdd button[type=submit]'); await p.waitForTimeout(300);
+    ok(await p.isVisible('#scAdd'), P + 'empty name stays open');
+    await p.click('#scAdd .acts .btn:not(.btn-main)'); await p.waitForTimeout(200);
+    // 削除（確かめてから）
+    await p.click('.sc-it[data-id="' + saved.id + '"] .ops .is-del'); await p.waitForTimeout(200);
+    ok(await p.isVisible('.sc-ask'), P + 'delete asks first');
+    await p.click('.sc-ask .yes'); await p.waitForTimeout(1200);
+    ok(!JSON.parse(fs.readFileSync(conf, 'utf8')).shortcuts.some(x => x.id === saved.id) && await p.locator('.sc-it').count() === 4, P + 'delete removes from shortcuts.json');
     // 検索
     await p.fill('#scQ', '集計'); await p.waitForTimeout(200);
     ok(await p.locator('.sc-it').count() === 1, P + 'search filters');

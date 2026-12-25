@@ -11,6 +11,7 @@
   ・動かすのは、設定ファイル shortcuts.json に書いたものだけ。業務ノートからは「何番を動かして」としか頼めない
   ・合言葉（shortcuts.json の "key"）が合わない頼みは断る
   ・決めたサイト（"origins"）以外のページからの頼みは断る
+  ・業務ノートの画面から追加・削除したときも、書き込むのはこの shortcuts.json だけ
 
 使い方は README の「ショートカット集」を見てください。Python の標準の部品だけで動きます（追加のインストールは不要）。
 """
@@ -23,7 +24,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = 1
+VERSION = 2  # 2：業務ノートの画面から追加・削除できる
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONF = os.environ.get('GYOMU_HELPER_CONF') or os.path.join(HERE, 'shortcuts.json')
 LOG = os.path.join(os.path.dirname(CONF), 'gyomu_helper.log')
@@ -63,6 +64,39 @@ def load():
         with open(CONF, 'w', encoding='utf-8') as f:
             json.dump(c, f, ensure_ascii=False, indent=2)
     return c
+
+
+def save(c):
+    """設定を書き戻す（途中で止まっても壊れないよう、別のファイルに書いてから置き換える）"""
+    tmp = CONF + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(c, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, CONF)
+
+
+KINDS = ('python', 'folder', 'file', 'program')
+
+
+def clean(req, old=None):
+    """業務ノートから届いた中身を確かめて、登録する形にする"""
+    name = str(req.get('name') or '').strip()[:60]
+    path = str(req.get('path') or '').strip().strip('"')[:400]
+    kind = str(req.get('kind') or '')
+    if not name:
+        raise ValueError('名前を入れてください')
+    if not path:
+        raise ValueError('場所を入れてください')
+    if kind not in KINDS:
+        raise ValueError('種類が正しくありません')
+    sc = dict(old or {})
+    sc.update({'name': name, 'kind': kind, 'path': path,
+               'group': str(req.get('group') or '').strip()[:40], 'memo': str(req.get('memo') or '').strip()[:120]})
+    args = req.get('args') or []
+    if isinstance(args, str):
+        args = [a for a in args.split(' ') if a]
+    sc['args'] = [str(a)[:200] for a in args][:20]
+    sc['hidden'] = bool(req.get('hidden'))
+    return sc
 
 
 def expand(p):
@@ -182,21 +216,27 @@ class H(BaseHTTPRequestHandler):
         for sc in c.get('shortcuts', []):
             path = expand(sc.get('path', ''))
             out.append({'id': str(sc.get('id', '')), 'name': sc.get('name') or sc.get('id'), 'kind': sc.get('kind', 'file'), 'group': sc.get('group', ''),
-                        'memo': sc.get('memo', ''), 'path': path, 'exists': bool(path) and os.path.exists(path)})
+                        'memo': sc.get('memo', ''), 'path': path, 'raw': sc.get('path', ''), 'args': sc.get('args', []), 'hidden': bool(sc.get('hidden')),
+                        'exists': bool(path) and os.path.exists(path)})
         out.append({'id': '_config', 'name': '設定ファイル（shortcuts.json）を開く', 'kind': 'builtin', 'group': '手伝い役', 'memo': '書き換えたら、業務ノートで「読み直す」を押す', 'path': CONF, 'exists': True})
         self._send(200, {'ok': True, 'version': VERSION, 'shortcuts': out}, c)
 
     def do_POST(self):
-        if self.path.split('?')[0] != '/run':
+        route = self.path.split('?')[0]
+        if route not in ('/run', '/add', '/delete'):
             return self._send(404, {'ok': False, 'error': 'not found'})
         c = self._check()
         if not c:
             return
         try:
             n = int(self.headers.get('Content-Length') or 0)
-            req = json.loads(self.rfile.read(min(n, 4096)).decode('utf-8') or '{}')
+            req = json.loads(self.rfile.read(min(n, 8192)).decode('utf-8') or '{}')
         except Exception:
             return self._send(400, {'ok': False, 'error': 'bad request'}, c)
+        if route == '/add':
+            return self._add(c, req)
+        if route == '/delete':
+            return self._delete(c, req)
         sid = str(req.get('id', ''))
         sc = {'id': '_config', 'kind': 'builtin'} if sid == '_config' else next((s for s in c.get('shortcuts', []) if str(s.get('id')) == sid), None)
         if not sc:
@@ -208,6 +248,44 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:
             log('run %s error %s' % (sid, e))
             self._send(200, {'ok': False, 'error': 'run', 'msg': str(e)}, c)
+
+
+    def _add(self, c, req):
+        """追加（id があれば書き換え）"""
+        lst = c.setdefault('shortcuts', [])
+        sid = str(req.get('id') or '')
+        old = next((s for s in lst if str(s.get('id')) == sid), None) if sid else None
+        try:
+            sc = clean(req, old)
+        except ValueError as e:
+            return self._send(200, {'ok': False, 'error': 'input', 'msg': str(e)}, c)
+        if old:
+            old.clear()
+            old.update(sc)
+            old['id'] = sid
+        else:
+            used = {str(s.get('id')) for s in lst}
+            sid = 's' + time.strftime('%y%m%d%H%M%S')
+            while sid in used:
+                sid += 'x'
+            sc['id'] = sid
+            lst.append(sc)
+        save(c)
+        log('add %s' % sid)
+        path = expand(sc['path'])
+        self._send(200, {'ok': True, 'id': sid, 'exists': os.path.exists(path),
+                         'msg': '登録しました' + ('' if os.path.exists(path) else '（この場所は今は見つかりません）')}, c)
+
+    def _delete(self, c, req):
+        sid = str(req.get('id') or '')
+        lst = c.get('shortcuts', [])
+        keep = [s for s in lst if str(s.get('id')) != sid]
+        if len(keep) == len(lst):
+            return self._send(404, {'ok': False, 'error': 'unknown', 'msg': '登録されていないショートカットです'}, c)
+        c['shortcuts'] = keep
+        save(c)
+        log('delete %s' % sid)
+        self._send(200, {'ok': True, 'msg': '削除しました'}, c)
 
 
 def main():
